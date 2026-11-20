@@ -1,0 +1,26 @@
+{
+  "name": "piem",
+  "private": true,
+  "version": "0.2.0",
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --prefix web",
+    "build": "npm run build --prefix web",
+    "wasm": "npm run wasm --prefix web",
+    "tauri": "tauri",
+    "desktop": "tauri dev",
+    "server": "cargo run -p piem-server --release",
+    "model": "\"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe\" --background --factory-startup --python blender/build_piano.py",
+    "release": "node scripts/release.mjs",
+    "release:android": "node scripts/android-release.mjs",
+    "secrets": "node scripts/secrets.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.6"
+  },
+  "allowScripts": {
+    "wasm-pack@0.15.1": true
+  }
+}

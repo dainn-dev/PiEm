@@ -1,0 +1,8 @@
+node_modules/
+target/
+web/dist/
+web/src/wasm/
+apps/desktop/src-tauri/gen/schemas/
+*.blend1
+omr-out/
+release/

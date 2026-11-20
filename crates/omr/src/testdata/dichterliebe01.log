@@ -1,0 +1,126 @@
+INFO  []                      Main 259  | Running in batch mode
+WARN  []                 Languages 142  | *** No installed OCR languages ***
+INFO  []             AliasPatterns 146  | Alias patterns: [(IMSLP[0-9]*)-.*]
+INFO  []                      Main 194  | Submitting 1 task(s) in sequence:
+    Input "C:\work\Dichterliebe01.pdf"
+INFO  [Dichterliebe01]                      Book 560  | 2 sheets in C:\work\Dichterliebe01.pdf
+INFO  []                      Book 2565 | Stored /book.xml
+INFO  []                      Book 2525 | Book stored as C:\work\Dichterliebe01.omr
+INFO  []                      Book 1929 | Book reaching PAGE on sheets:[#1#2]
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | LOAD
+INFO  [Dichterliebe01#1]                 SheetStub 1278 | Loaded image #1 2550x3299 from C:\work\Dichterliebe01.pdf
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | BINARY
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | SCALE
+INFO  [Dichterliebe01#1]              ScaleBuilder 254  | Beam  guessed height: 11 -- 0.25 of [9..18] range
+INFO  [Dichterliebe01#1]              ScaleBuilder 271  | Beam measured height: 10 -- 0.11 of [9..18] range at 608% of needed quorum
+INFO  [Dichterliebe01#1]              ScaleBuilder 401  | Normalized black jitter: 10.53 %
+INFO  [Dichterliebe01#1]                 ScaleStep 65   | Scale{ small_interline(13,14,15) interline(18,19,19) line(2,3,4) beam(10)}
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | GRID
+INFO  [Dichterliebe01#1]            LinesRetriever 1508 | Global slope: 0.00000
+INFO  [Dichterliebe01#1]         ClustersRetriever 326  | Retrieved raw line clusters: 9 of sizes [5] with interline(18,19,19)
+INFO  [Dichterliebe01#1]            LinesRetriever 1524 | Searching clusters with smallInterline: 14
+INFO  [Dichterliebe01#1]         ClustersRetriever 326  | Retrieved raw line clusters: 0 of sizes [5] with interline(13,14,15)
+INFO  [Dichterliebe01#1]                 PeakGraph 310  | Systems: #1[1, 2, 3] #2[4, 5, 6] #3[7, 8, 9]
+INFO  [Dichterliebe01#1]             SystemManager 134  | Indentation detected for system #1
+INFO  [Dichterliebe01#1]             SystemManager 800  | 2 parts along 3 systems
+INFO  [Dichterliebe01#1]                      Book 543  | Created scores: [{Score 1}]
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | HEADERS
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | STEM_SEEDS
+INFO  [Dichterliebe01#1]             StemSeedsStep 86   | stem(2 max:3)
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | BEAMS
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | LEDGERS
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | HEADS
+INFO  [Dichterliebe01#1]             HeadSeedTally 235  | Scale information: HeadSeeds{NOTEHEAD_BLACK[L:-0.5,R:-0.5]}
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | STEMS
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | REDUCTION
+INFO  [Dichterliebe01#1]             ReductionStep 105  | Stems free length median value: 66 pixels, 3.5 interlines
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | CUE_BEAMS
+INFO  [Dichterliebe01#1]              CueBeamsStep 81   | Step CUE_BEAMS is skipped because small heads switch is off
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | TEXTS
+WARN  [Dichterliebe01#1]              TesseractOCR 335  | The collection of supported languages is empty
+INFO  [Dichterliebe01#1]                   OcrUtil 106  | Missing support for 'eng' language(s)
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | MEASURES
+INFO  [Dichterliebe01#1]                      Page 307  | 12 raw measures: [4 in system#1, 4 in system#2, 4 in system#3]
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | CHORDS
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | CURVES
+INFO  [Dichterliebe01#1]              SlursBuilder 240  | Slurs: 54
+INFO  [Dichterliebe01#1]           SegmentsBuilder 155  | Segments: 14
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | SYMBOLS
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | LINKS
+INFO  [Dichterliebe01#1]             SymbolsLinker 258  | No chord linked to OctaveShiftInter#6016{(0.362) staff:1 QUINDICESIMA ALTA} at java.awt.Point[x=2148,y=463]
+INFO  [Dichterliebe01#1]             SymbolsLinker 258  | No chord linked to OctaveShiftInter#6310{(0.121) staff:7 QUINDICESIMA BASSA} at java.awt.Point[x=1093,y=2498]
+INFO  [Dichterliebe01#1]             SymbolsLinker 258  | No chord linked to OctaveShiftInter#6394{(0.124) staff:7 QUINDICESIMA BASSA} at java.awt.Point[x=1396,y=2503]
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | RHYTHMS
+INFO  [Dichterliebe01#1]                     Voice 257  | Measure{#11P2} Voice{#2 excess:1/32} too long
+INFO  [Dichterliebe01#1]                     Voice 257  | Measure{#11P2} Voice{#6 excess:1/32} too long
+INFO  [Dichterliebe01#1]               StackRhythm 224  | S3 MeasureStack#11 no correct rhythm
+INFO  [Dichterliebe01#1]            StepMonitoring 98   | PAGE
+INFO  [Dichterliebe01#1]                     Voice 257  | Measure{#11P2} Voice{#2 excess:1/32} too long
+INFO  [Dichterliebe01#1]                     Voice 257  | Measure{#11P2} Voice{#6 excess:1/32} too long
+INFO  [Dichterliebe01#1]                      Book 2584 | Book{Dichterliebe01} storing
+INFO  [Dichterliebe01#1]                      Book 2565 | Stored /book.xml
+INFO  [Dichterliebe01#1]                DataHolder 348  | Stored /sheet#1/BINARY.png
+INFO  [Dichterliebe01#1]                     Sheet 1583 | Stored /sheet#1/sheet#1.xml
+INFO  [Dichterliebe01#1]                      Book 2525 | Book stored as C:\work\Dichterliebe01.omr
+INFO  [Dichterliebe01#1]                 SheetStub 1655 | Sheet#1 disposed
+INFO  [Dichterliebe01#1]                      Book 2050 | End of Stub#1
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | LOAD
+INFO  [Dichterliebe01#2]                 SheetStub 1278 | Loaded image #2 2550x3299 from C:\work\Dichterliebe01.pdf
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | BINARY
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | SCALE
+INFO  [Dichterliebe01#2]              ScaleBuilder 254  | Beam  guessed height: 11 -- 0.25 of [9..18] range
+INFO  [Dichterliebe01#2]              ScaleBuilder 271  | Beam measured height: 10 -- 0.11 of [9..18] range at 591% of needed quorum
+INFO  [Dichterliebe01#2]              ScaleBuilder 401  | Normalized black jitter: 10.53 %
+INFO  [Dichterliebe01#2]                 ScaleStep 65   | Scale{ small_interline(13,14,15) interline(18,19,19) line(2,3,4) beam(10)}
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | GRID
+INFO  [Dichterliebe01#2]            LinesRetriever 1508 | Global slope: 0.00000
+INFO  [Dichterliebe01#2]         ClustersRetriever 326  | Retrieved raw line clusters: 12 of sizes [5] with interline(18,19,19)
+INFO  [Dichterliebe01#2]            LinesRetriever 1524 | Searching clusters with smallInterline: 14
+INFO  [Dichterliebe01#2]         ClustersRetriever 326  | Retrieved raw line clusters: 0 of sizes [5] with interline(13,14,15)
+INFO  [Dichterliebe01#2]                 PeakGraph 310  | Systems: #1[1, 2, 3] #2[4, 5, 6] #3[7, 8, 9] #4[10, 11, 12]
+INFO  [Dichterliebe01#2]             SystemManager 800  | 2 parts along 4 systems
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | HEADERS
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | STEM_SEEDS
+INFO  [Dichterliebe01#2]             StemSeedsStep 86   | stem(2 max:3)
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | BEAMS
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | LEDGERS
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | HEADS
+INFO  [Dichterliebe01#2]             HeadSeedTally 235  | Scale information: HeadSeeds{NOTEHEAD_BLACK[L:-0.5,R:-0.5]}
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | STEMS
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | REDUCTION
+INFO  [Dichterliebe01#2]             ReductionStep 105  | Stems free length median value: 65 pixels, 3.4 interlines
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | CUE_BEAMS
+INFO  [Dichterliebe01#2]              CueBeamsStep 81   | Step CUE_BEAMS is skipped because small heads switch is off
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | TEXTS
+WARN  [Dichterliebe01#2]              TesseractOCR 335  | The collection of supported languages is empty
+INFO  [Dichterliebe01#2]                   OcrUtil 106  | Missing support for 'eng' language(s)
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | MEASURES
+INFO  [Dichterliebe01#2]                      Page 307  | 15 raw measures: [4 in system#1, 4 in system#2, 3 in system#3, 4 in system#4]
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | CHORDS
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | CURVES
+INFO  [Dichterliebe01#2]              SlursBuilder 240  | Slurs: 56
+INFO  [Dichterliebe01#2]           SegmentsBuilder 155  | Segments: 39
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | SYMBOLS
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | LINKS
+INFO  [Dichterliebe01#2]             SymbolsLinker 258  | No chord linked to OctaveShiftInter#7860{(0.215) staff:4 QUINDICESIMA BASSA} at java.awt.Point[x=1903,y=1135]
+INFO  [Dichterliebe01#2]             SymbolsLinker 258  | No chord linked to OctaveShiftInter#7953{(0.293) staff:7 QUINDICESIMA BASSA} at java.awt.Point[x=377,y=1873]
+INFO  [Dichterliebe01#2]             SymbolsLinker 258  | No chord linked to OctaveShiftInter#8013{(0.213) staff:7 QUINDICESIMA BASSA} at java.awt.Point[x=626,y=1873]
+INFO  [Dichterliebe01#2]             SymbolsLinker 258  | No chord linked to OctaveShiftInter#8030{(0.155) staff:7 QUINDICESIMA BASSA} at java.awt.Point[x=626,y=1873]
+INFO  [Dichterliebe01#2]             SymbolsLinker 258  | No chord linked to OctaveShiftInter#8276{(0.123) staff:7 QUINDICESIMA BASSA} at java.awt.Point[x=1736,y=1873]
+INFO  [Dichterliebe01#2]             SymbolsLinker 258  | No chord linked to OctaveShiftInter#8334{(0.124) staff:7 QUINDICESIMA BASSA} at java.awt.Point[x=2336,y=1878]
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | RHYTHMS
+INFO  [Dichterliebe01#2]                PageRhythm 199  | {Page#2.1} Time value reused from sheet#1
+INFO  [Dichterliebe01#2]            StepMonitoring 98   | PAGE
+INFO  [Dichterliebe01#2]                      Book 2584 | Book{Dichterliebe01} storing
+INFO  [Dichterliebe01#2]                      Book 2565 | Stored /book.xml
+INFO  [Dichterliebe01#2]                DataHolder 348  | Stored /sheet#2/BINARY.png
+INFO  [Dichterliebe01#2]                     Sheet 1583 | Stored /sheet#2/sheet#2.xml
+INFO  [Dichterliebe01#2]                      Book 2525 | Book stored as C:\work\Dichterliebe01.omr
+INFO  [Dichterliebe01#2]                 SheetStub 1655 | Sheet#2 disposed
+INFO  [Dichterliebe01#2]                      Book 2050 | End of Stub#2
+INFO  [Dichterliebe01]                      Book 2057 | End of Book{Dichterliebe01}
+INFO  [Dichterliebe01]                 SheetStub 1000 | Loaded /sheet#1/sheet#1.xml
+INFO  [Dichterliebe01]                 SheetStub 1000 | Loaded /sheet#2/sheet#2.xml
+INFO  [Dichterliebe01]           PartwiseBuilder 2707 | Exporting sheet(s): [#1#2]
+INFO  [Dichterliebe01]             ScoreExporter 164  | Score Dichterliebe01 exported to C:\work\Dichterliebe01.mxl
+INFO  [Dichterliebe01]                     Score 181  | Closing {Score 1}

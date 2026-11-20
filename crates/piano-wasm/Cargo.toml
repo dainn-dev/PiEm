@@ -1,0 +1,17 @@
+[package]
+name = "piano-wasm"
+description = "Bindings wasm-bindgen của piano-core cho frontend"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+piano-core = { path = "../piano-core" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde-wasm-bindgen = "0.6.5"
+wasm-bindgen = "0.2"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

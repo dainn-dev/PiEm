@@ -1,0 +1,532 @@
+// Bộ phát bản nhạc.
+//
+// Mô hình đồng hồ
+// ---------------
+// Đồng hồ chính là giờ AudioContext (`ctx`, giây). Vị trí trong bài được suy ra từ một chuỗi "mốc"
+// (Anchor): từ mốc {ctx, pos, rate, loop}, tại giờ t ≥ ctx thì vị trí "ảo" v = pos + (t − ctx)·rate.
+// Vị trí ảo tăng mãi; khi có loop [a, b] thì vị trí thật là wrapTime(v): qua b thì quay về a. Nhờ vậy
+// ánh xạ giữa vị trí và giờ AudioContext luôn tuyến tính trong một mốc → lên lịch chính xác qua biên loop.
+//
+// - Bộ lập lịch (setInterval ~25 ms) lên lịch mọi nốt trong khoảng [scheduledUntil, v(now + lookahead))
+//   tại đúng giờ AudioContext. Hình ảnh không dùng timer: UI đọc `player.time` mỗi frame.
+// - `time` = vị trí đang được NGHE: tiếng lên lịch tại t ra loa ở t + độ trễ, nên time = wrap(v(now − latency)).
+// - Đổi tốc độ/loop khi đang phát: các nốt đã lên lịch (đến giờ H ứng với scheduledUntil) giữ nguyên,
+//   thêm mốc mới bắt đầu tại H với tốc độ/loop mới. Không nốt nào bị phát hai lần hay bị mất; tiếng
+//   đổi tốc độ sau tối đa một lookahead, còn `time` liên tục vì đọc theo mốc có hiệu lực ở từng thời điểm.
+// - seek/pause/load/kết thúc: dừng nhanh mọi tiếng của bài (không đụng tiếng người chơi), mốc mới.
+//
+// Đầu ra (VoiceSink): PianoSampler (Web Audio) hoặc MidiOutSink (MIDI ra đàn). Player chỉ dùng đồng hồ
+// `sink.now()` nên mỗi sink có thể có đồng hồ riêng; đổi sink bằng setOutput(). Pedal của bài luôn được
+// tính vào thời điểm nhả (prepareNotes), kể cả khi ra MIDI: không gửi CC64, chỉ trì hoãn note-off.
+
+import type { Hand, Song, SongNote } from '../core/song';
+import type { PlaybackEngine, Voice, VoiceSink } from './types';
+
+export const MIN_RATE = 0.25;
+export const MAX_RATE = 1.5;
+/** Chu kỳ bộ lập lịch (ms). */
+const TICK_MS = 25;
+/** Lên lịch trước bao xa (giây giờ AudioContext). Tự nới ra nếu timer bị trình duyệt làm chậm (tab ẩn). */
+const LOOKAHEAD = 0.15;
+const MAX_LOOKAHEAD = 2;
+/** Khoảng đệm khi bắt đầu phát/seek để kịp lên lịch nốt đầu tiên. */
+const START_DELAY = 0.05;
+/** Nốt trễ quá mức này (timer bị nghẽn) thì bỏ, không phát dồn. */
+const LATE_DROP = 0.25;
+/** Loop ngắn hơn mức này bị coi là không hợp lệ. */
+const MIN_LOOP = 0.05;
+
+// ───────────────────────── Hàm thuần: thời gian & lập lịch ─────────────────────────
+
+export type Loop = [number, number] | null;
+
+export interface Anchor {
+  ctx: number; // giờ AudioContext
+  pos: number; // vị trí ảo tại ctx
+  rate: number;
+  loop: Loop;
+}
+
+/** Vị trí ảo → vị trí thật trong bài (quay vòng trong loop sau khi chạm b). */
+export function wrapTime(v: number, loop: Loop): number {
+  if (!loop || v < loop[1]) return v;
+  const [a, b] = loop;
+  return a + ((v - b) % (b - a));
+}
+
+/** Vị trí ảo tại giờ t theo một mốc. */
+export function virtualAt(anchor: Anchor, t: number): number {
+  return anchor.pos + (t - anchor.ctx) * anchor.rate;
+}
+
+/** Giờ AudioContext ứng với vị trí ảo v theo một mốc. */
+export function ctxAt(anchor: Anchor, v: number): number {
+  return anchor.ctx + (v - anchor.pos) / anchor.rate;
+}
+
+/** Mốc có hiệu lực tại giờ t (mốc cuối cùng có ctx ≤ t; trước mốc đầu thì lấy mốc đầu). */
+export function anchorAt(anchors: readonly Anchor[], t: number): Anchor {
+  let found = anchors[0];
+  for (const a of anchors) {
+    if (a.ctx <= t) found = a;
+    else break;
+  }
+  return found;
+}
+
+/**
+ * Vị trí thật trong bài tại giờ t. Trước mốc đầu tiên (đang chờ tiếng ra loa sau khi bấm phát/seek)
+ * thì đứng yên ở vị trí của mốc đó.
+ */
+export function songTimeAt(anchors: readonly Anchor[], t: number): number {
+  const a = anchorAt(anchors, t);
+  return wrapTime(t <= a.ctx ? a.pos : virtualAt(a, t), a.loop);
+}
+
+/** Một đoạn liên tục của bài: vị trí thật [from, to), vị trí ảo = vị trí thật + offset. */
+export interface Segment {
+  from: number;
+  to: number;
+  offset: number;
+}
+
+/**
+ * Cắt khoảng ảo [v0, v1) thành các đoạn thật. Không loop: dừng ở `end`. Có loop [a, b]:
+ * vòng 0 là [v0, b) (có thể bắt đầu trước a), vòng k ≥ 1 là [a, b) với offset = b + (k−1)·len − a.
+ */
+export function segments(v0: number, v1: number, loop: Loop, end: number): Segment[] {
+  const out: Segment[] = [];
+  if (!(v1 > v0)) return out;
+  if (!loop) {
+    const to = Math.min(v1, end);
+    if (to > v0) out.push({ from: v0, to, offset: 0 });
+    return out;
+  }
+  const [a, b] = loop;
+  const len = b - a;
+  let v = v0;
+  if (v < b) {
+    const to = Math.min(v1, b);
+    out.push({ from: v, to, offset: 0 });
+    v = to;
+  }
+  // Mỗi vòng k ≥ 1 bắt đầu ở vị trí ảo b + (k−1)·len.
+  let k = Math.max(1, Math.floor((v - b) / len) + 1);
+  while (v < v1 && out.length < 10000) {
+    const base = b + (k - 1) * len;
+    const offset = base - a;
+    const from = Math.max(v, base) - offset;
+    const to = Math.min(v1, base + len) - offset;
+    if (to > from) out.push({ from, to, offset });
+    v = Math.max(v, Math.min(v1, base + len));
+    k++;
+  }
+  return out;
+}
+
+/** Chỉ số đầu tiên có starts[i] ≥ x (mảng tăng dần). */
+export function lowerBound(starts: ArrayLike<number>, x: number): number {
+  let lo = 0;
+  let hi = starts.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (starts[mid] < x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+export interface PreparedNotes {
+  starts: Float64Array;
+  /** Thời điểm nhả tiếng thật (giây trong bài) sau khi tính pedal và đánh lại cùng cao độ. */
+  releaseAt: Float64Array;
+  /** 1 = nốt trùng (cùng cao độ, cùng thời điểm bắt đầu với nốt trước) → không phát. */
+  skip: Uint8Array;
+}
+
+/**
+ * Tính thời điểm nhả cho từng nốt:
+ * - Pedal đang xuống (đã xuống trước khi nốt kết thúc) → giữ tiếng tới lần nhả pedal kế tiếp.
+ * - Cùng cao độ được đánh lại trước đó → nhả ngay lúc đánh lại.
+ * - Không vượt quá `duration`.
+ */
+export function prepareNotes(notes: readonly SongNote[], pedal: Song['pedal'], duration: number): PreparedNotes {
+  const n = notes.length;
+  const starts = new Float64Array(n);
+  const releaseAt = new Float64Array(n);
+  const skip = new Uint8Array(n);
+  const pedalTimes = pedal.map((p) => p.time);
+  const lastBy = new Map<number, number>(); // midi → chỉ số nốt gần nhất cùng cao độ
+
+  for (let i = 0; i < n; i++) {
+    const note = notes[i];
+    starts[i] = note.start;
+    let release = note.end;
+    // Trạng thái pedal ngay trước lúc nốt kết thúc.
+    const k = lowerBound(pedalTimes, note.end) - 1;
+    if (k >= 0 && pedal[k].down) {
+      release = duration;
+      for (let j = k + 1; j < pedal.length; j++) {
+        if (!pedal[j].down) {
+          release = pedal[j].time;
+          break;
+        }
+      }
+    }
+    releaseAt[i] = Math.min(Math.max(release, note.end), duration);
+
+    const prev = lastBy.get(note.midi);
+    if (prev !== undefined) {
+      if (notes[prev].start === note.start) {
+        skip[i] = 1; // nốt trùng: nốt trước đã kêu, giữ nốt kéo dài hơn
+        releaseAt[prev] = Math.max(releaseAt[prev], releaseAt[i]);
+        continue;
+      }
+      releaseAt[prev] = Math.min(releaseAt[prev], note.start);
+    }
+    lastBy.set(note.midi, i);
+  }
+  return { starts, releaseAt, skip };
+}
+
+export function clampRate(rate: number): number {
+  return Math.min(MAX_RATE, Math.max(MIN_RATE, Number.isFinite(rate) ? rate : 1));
+}
+
+/** Chuẩn hoá loop: sắp xếp, kẹp trong [0, duration]; quá ngắn thì null. */
+export function normalizeLoop(range: Loop, duration: number): Loop {
+  if (!range) return null;
+  const a = Math.max(0, Math.min(range[0], range[1]));
+  const b = Math.min(duration, Math.max(range[0], range[1]));
+  return b - a >= MIN_LOOP ? [a, b] : null;
+}
+
+// ───────────────────────── Player ─────────────────────────
+
+interface ActiveVoice {
+  voice: Voice;
+  /** Thời điểm nhả trong bài (giây thật). */
+  endSong: number;
+  /** Vị trí ảo = vị trí thật + offset (theo mốc hiện tại). */
+  offset: number;
+  hand: Hand;
+}
+
+export class Player implements PlaybackEngine {
+  private sampler: VoiceSink;
+  private _song: Song | null = null;
+  private prepared: PreparedNotes = { starts: new Float64Array(0), releaseAt: new Float64Array(0), skip: new Uint8Array(0) };
+  private _playing = false;
+  private _rate = 1;
+  private _loop: Loop = null;
+  private readonly muted = new Set<Hand>();
+  private readonly listeners = new Set<() => void>();
+
+  /** Vị trí khi dừng. */
+  private position = 0;
+  /** Các mốc đồng hồ khi đang phát (tăng dần theo ctx). */
+  private anchors: Anchor[] = [];
+  /** Đã lên lịch các nốt có vị trí ảo < scheduledUntil. */
+  private scheduledUntil = 0;
+  /** Tiếng của bài chưa lên lịch nhả. */
+  private active: ActiveVoice[] = [];
+  /** Mọi tiếng của bài còn có thể đang kêu (để seek/pause dừng hết, kể cả tiếng đã lên lịch nhả). */
+  private voices: { voice: Voice; hand: Hand }[] = [];
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private lastTickAt = -1;
+  private lookahead = LOOKAHEAD;
+  private latency = 0;
+
+  /** Bù độ trễ thêm do người dùng hiệu chỉnh (giây), cộng vào độ trễ đo được (vd. tai nghe Bluetooth). */
+  latencyOffset = 0;
+
+  constructor(sampler: VoiceSink) {
+    this.sampler = sampler;
+  }
+
+  get song(): Song | null {
+    return this._song;
+  }
+  get playing(): boolean {
+    return this._playing;
+  }
+  get rate(): number {
+    return this._rate;
+  }
+  get loop(): [number, number] | null {
+    return this._loop;
+  }
+  get duration(): number {
+    return this._song?.duration ?? 0;
+  }
+
+  /** Vị trí đang được nghe (giây trong bài). Đọc mỗi frame. */
+  get time(): number {
+    if (!this._playing || !this.anchors.length) return this.position;
+    const t = songTimeAt(this.anchors, this.sampler.now() - this.latency);
+    return Math.max(0, Math.min(t, this.duration));
+  }
+
+  /** Độ trễ đang dùng để căn hình theo tiếng (giây). */
+  get outputLatency(): number {
+    return this.latency;
+  }
+
+  /** Đầu ra hiện tại. */
+  get output(): VoiceSink {
+    return this.sampler;
+  }
+
+  /**
+   * Đổi đầu ra (vd. PianoSampler ↔ MidiOutSink). Dừng nhanh mọi tiếng của bài trên đầu ra cũ (với MIDI là
+   * gửi note-off); đang phát thì phát tiếp từ vị trí đang nghe trên đầu ra mới (như seek tại chỗ).
+   * Không gọi releaseAll của đầu ra cũ (tiếng người chơi trên sampler không bị ảnh hưởng).
+   */
+  setOutput(sink: VoiceSink): void {
+    if (sink === this.sampler) return;
+    const pos = this.time;
+    this.stopVoices(true);
+    this.sampler = sink;
+    if (this._playing) {
+      this.position = pos;
+      sink.unlock();
+      this.latency = this.measureLatency();
+      this.startFrom(pos);
+      this.lastTickAt = -1;
+      this.tick();
+    }
+    this.emit();
+  }
+
+  load(song: Song): void {
+    this.stopVoices(true);
+    this.stopTimer();
+    this._playing = false;
+    this._song = song;
+    this.prepared = prepareNotes(song.notes, song.pedal, song.duration);
+    this._loop = null;
+    this.position = 0;
+    this.anchors = [];
+    this.emit();
+  }
+
+  play(): void {
+    const song = this._song;
+    if (!song || this._playing) return;
+    this.sampler.unlock();
+    let pos = this.position;
+    if (this._loop && (pos >= this._loop[1] || pos < 0)) pos = this._loop[0];
+    if (!this._loop && pos >= song.duration - 1e-3) pos = 0;
+    this._playing = true;
+    this.latency = this.measureLatency();
+    this.startFrom(pos);
+    this.lastTickAt = -1;
+    this.timer = setInterval(() => this.tick(), TICK_MS);
+    this.tick();
+    this.emit();
+  }
+
+  pause(): void {
+    if (!this._playing) return;
+    this.position = this.time;
+    this._playing = false;
+    this.stopTimer();
+    this.stopVoices(true);
+    this.anchors = [];
+    this.emit();
+  }
+
+  seek(time: number): void {
+    if (!this._song) return;
+    let pos = Math.max(0, Math.min(Number.isFinite(time) ? time : 0, this._song.duration));
+    if (this._loop && pos >= this._loop[1]) pos = this._loop[0];
+    this.position = pos;
+    if (this._playing) {
+      this.stopVoices(true);
+      this.startFrom(pos);
+      this.tick();
+    }
+    this.emit();
+  }
+
+  setRate(rate: number): void {
+    const r = clampRate(rate);
+    if (r === this._rate) return;
+    if (this._playing) this.rebase(r, this._loop);
+    this._rate = r;
+    this.emit();
+  }
+
+  setLoop(range: [number, number] | null): void {
+    const loop = this._song ? normalizeLoop(range, this._song.duration) : null;
+    if (!loop && !this._loop) return;
+    if (loop && this._loop && loop[0] === this._loop[0] && loop[1] === this._loop[1]) return;
+    if (!this._playing) {
+      this._loop = loop;
+      if (loop && this.position >= loop[1]) this.position = loop[0];
+      this.emit();
+      return;
+    }
+    const horizon = this.rebase(this._rate, loop);
+    this._loop = loop;
+    // Vị trí đã lên lịch tới đã vượt quá b mới → nhảy về a.
+    if (loop && horizon >= loop[1]) {
+      this.position = loop[0];
+      this.stopVoices(true);
+      this.startFrom(loop[0]);
+      this.tick();
+    }
+    this.emit();
+  }
+
+  setHandMuted(hand: Hand, muted: boolean): void {
+    if (muted === this.muted.has(hand)) return;
+    if (muted) {
+      this.muted.add(hand);
+      const now = this.sampler.now();
+      // Dừng cả tiếng đã lên lịch (kể cả đã lên lịch nhả) của tay này.
+      for (const v of this.voices) if (v.hand === hand) this.sampler.release(v.voice, now, true);
+      this.voices = this.voices.filter((v) => v.hand !== hand);
+      this.active = this.active.filter((a) => a.hand !== hand);
+    } else {
+      this.muted.delete(hand);
+    }
+    this.emit();
+  }
+
+  isHandMuted(hand: Hand): boolean {
+    return this.muted.has(hand);
+  }
+
+  onChange(cb: () => void): () => void {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  }
+
+  dispose(): void {
+    this.stopTimer();
+    this.stopVoices(true);
+    this._playing = false;
+    this.listeners.clear();
+  }
+
+  // ───────── nội bộ ─────────
+
+  private measureLatency(): number {
+    return Math.max(0, this.sampler.outputLatency() + this.latencyOffset);
+  }
+
+  /** Bắt đầu một chuỗi mốc mới tại vị trí pos (sau START_DELAY). */
+  private startFrom(pos: number): void {
+    const now = this.sampler.now();
+    this.anchors = [{ ctx: now + START_DELAY, pos, rate: this._rate, loop: this._loop }];
+    this.scheduledUntil = pos;
+    this.active = [];
+  }
+
+  /**
+   * Thêm mốc mới tại giờ H ứng với scheduledUntil (mọi thứ trước H đã lên lịch và giữ nguyên).
+   * Vị trí ảo được đặt lại = vị trí thật tại H. Trả về vị trí thật tại H.
+   */
+  private rebase(rate: number, loop: Loop): number {
+    this.tick(); // đảm bảo đã lên lịch tới now + lookahead → H ≥ now
+    const cur = this.anchors[this.anchors.length - 1];
+    const vH = this.scheduledUntil;
+    const tH = Math.max(ctxAt(cur, vH), cur.ctx);
+    const sH = wrapTime(vH, cur.loop);
+    const delta = vH - sH;
+    for (const a of this.active) a.offset -= delta;
+    this.scheduledUntil = sH;
+    this.anchors.push({ ctx: tH, pos: sH, rate, loop });
+    return sH;
+  }
+
+  private tick(): void {
+    const song = this._song;
+    if (!song || !this._playing || !this.anchors.length) return;
+    const now = this.sampler.now();
+
+    // Timer bị trình duyệt làm chậm (tab ẩn) → nới lookahead cho lần sau.
+    if (this.lastTickAt >= 0) {
+      const gap = now - this.lastTickAt;
+      this.lookahead = Math.min(MAX_LOOKAHEAD, Math.max(LOOKAHEAD, gap * 1.5 + 0.05));
+    }
+    this.lastTickAt = now;
+    this.latency = this.measureLatency();
+
+    // Mẫu chưa nạp xong / AudioContext chưa chạy: giữ nguyên vị trí, đẩy mốc tới.
+    if (!this.sampler.loaded) {
+      const a = this.anchors[this.anchors.length - 1];
+      this.anchors = [{ ...a, ctx: now + START_DELAY, pos: this.scheduledUntil }];
+      return;
+    }
+
+    // Kết thúc bài (không loop): khi vị trí đang nghe chạm cuối bài.
+    const cur = this.anchors[this.anchors.length - 1];
+    if (!cur.loop && songTimeAt(this.anchors, now - this.latency) >= song.duration) {
+      this.finish();
+      return;
+    }
+
+    // Bỏ các mốc cũ không còn cần cho `time`.
+    while (this.anchors.length > 1 && this.anchors[1].ctx <= now - this.latency - 0.5) this.anchors.shift();
+
+    const vTo = virtualAt(cur, now + this.lookahead);
+    if (vTo > this.scheduledUntil) {
+      const { starts, skip } = this.prepared;
+      for (const seg of segments(this.scheduledUntil, vTo, cur.loop, song.duration)) {
+        const end = lowerBound(starts, seg.to);
+        for (let i = lowerBound(starts, seg.from); i < end; i++) {
+          const note = song.notes[i];
+          if (skip[i] || this.muted.has(note.hand)) continue;
+          const t = ctxAt(cur, note.start + seg.offset);
+          if (t < now - LATE_DROP) continue;
+          const voice = this.sampler.play(note.midi, note.velocity, Math.max(t, now));
+          if (!voice) continue;
+          this.voices.push({ voice, hand: note.hand });
+          this.active.push({ voice, endSong: this.prepared.releaseAt[i], offset: seg.offset, hand: note.hand });
+        }
+      }
+      this.scheduledUntil = vTo;
+    }
+
+    // Lên lịch nhả cho tiếng có thời điểm nhả nằm trong cửa sổ đã lên lịch.
+    const keep: ActiveVoice[] = [];
+    for (const a of this.active) {
+      const vEnd = (cur.loop ? Math.min(a.endSong, cur.loop[1]) : a.endSong) + a.offset;
+      if (vEnd < this.scheduledUntil) this.sampler.release(a.voice, Math.max(ctxAt(cur, vEnd), now));
+      else keep.push(a);
+    }
+    this.active = keep;
+    if (this.voices.length > 64) this.voices = this.voices.filter((v) => !v.voice.ended);
+  }
+
+  private finish(): void {
+    this._playing = false;
+    this.position = this.duration;
+    this.stopTimer();
+    const now = this.sampler.now();
+    for (const v of this.voices) this.sampler.release(v.voice, now);
+    this.voices = [];
+    this.active = [];
+    this.anchors = [];
+    this.emit();
+  }
+
+  /** Dừng mọi tiếng của bài (huỷ cả tiếng đã lên lịch nhưng chưa kêu). */
+  private stopVoices(fast: boolean): void {
+    const now = this.sampler.now();
+    for (const v of this.voices) this.sampler.release(v.voice, now, fast);
+    this.voices = [];
+    this.active = [];
+  }
+
+  private stopTimer(): void {
+    if (this.timer !== null) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  private emit(): void {
+    for (const cb of this.listeners) cb();
+  }
+}

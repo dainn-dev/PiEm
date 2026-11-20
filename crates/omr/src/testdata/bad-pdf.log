@@ -1,0 +1,26 @@
+INFO  []                      Main 259  | Running in batch mode
+WARN  []                 Languages 142  | *** No installed OCR languages ***
+INFO  []             AliasPatterns 146  | Alias patterns: [(IMSLP[0-9]*)-.*]
+INFO  []                      Main 194  | Submitting 1 task(s) in sequence:
+    Input "C:\work\bad.pdf"
+WARN  [bad]              ImageLoading 162  | Error opening pdf file C:\work\bad.pdf
+java.io.IOException: Error: End-of-File, expected line at offset 10
+	at org.apache.pdfbox.pdfparser.BaseParser.readLine(BaseParser.java:1217)
+	at org.apache.pdfbox.pdfparser.COSParser.parseHeader(COSParser.java:1624)
+	at org.apache.pdfbox.pdfparser.COSParser.parsePDFHeader(COSParser.java:1603)
+	at org.apache.pdfbox.pdfparser.PDFParser.parse(PDFParser.java:157)
+	at org.apache.pdfbox.pdfparser.PDFParser.parse(PDFParser.java:136)
+	at org.apache.pdfbox.Loader.loadPDF(Loader.java:480)
+	at org.apache.pdfbox.Loader.loadPDF(Loader.java:378)
+	at org.audiveris.omr.image.ImageLoading.getPdfLoader(ImageLoading.java:159)
+	at org.audiveris.omr.image.ImageLoading.getLoader(ImageLoading.java:209)
+	at org.audiveris.omr.sheet.Book.createStubs(Book.java:555)
+	at org.audiveris.omr.CLI$ProcessingTask.processBook(CLI.java:849)
+	at org.audiveris.omr.CLI$CliTask.call(CLI.java:513)
+	at org.audiveris.omr.Main.runBatchTasks(Main.java:370)
+	at org.audiveris.omr.Main.main(Main.java:272)
+	at Audiveris.main(Audiveris.java:50)
+WARN  [bad]              ImageLoading 216  | Cannot find a loader for C:\work\bad.pdf
+INFO  [bad]                      Book 2565 | Stored /book.xml
+INFO  [bad]                      Book 2525 | Book stored as C:\work\bad.omr
+INFO  [bad]                      Book 543  | Created scores: []

@@ -1,0 +1,17 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/piano-core",
+  "crates/piano-wasm",
+  "crates/omr",
+  "apps/desktop/src-tauri",
+  "apps/server",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+
+[profile.release]
+lto = true
+codegen-units = 1
