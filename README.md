@@ -45,6 +45,15 @@ node scripts/release.mjs --version 0.3.0 --notes "Có gì mới…" --publish
 
 Build bộ cài NSIS có ký → `release/<version>/` (bộ cài, `.sig`, `latest.json`) → GitHub Release `v<version>`. App đã cài tự thấy bản mới qua `https://github.com/<repo>/releases/latest/download/latest.json` (Cài đặt → Thông tin & cập nhật; tải, kiểm chữ ký, xác nhận rồi cài). Thử cục bộ: `PIEM_UPDATE_ENDPOINT=http://127.0.0.1:8790/latest.json` (bản debug), thêm `PIEM_UPDATE_DRY_RUN=1` để không cài thật. Bản web tự so `version.json` sau mỗi lần build.
 
+**macOS (universal: Apple Silicon + Intel):** build trên GitHub Actions (máy Windows không build được bản macOS), ký gói cập nhật trên máy dev — không có khoá nào trên GitHub.
+
+```sh
+gh workflow run macos.yml                 # hoặc tự chạy khi đẩy tag v*; artifact: .dmg + .app.tar.gz
+node scripts/release-macos.mjs            # tải artifact của HEAD, ký .app.tar.gz, thêm darwin vào latest.json, tải lên Release
+```
+
+App chỉ ký ad-hoc (chưa có Apple Developer ID nên chưa công chứng): lần đầu mở, macOS báo không kiểm tra được nhà phát triển → **System Settings → Privacy & Security → Open Anyway** (hoặc `xattr -dr com.apple.quarantine /Applications/PiEm.app`). Cập nhật tự động trong app vẫn kiểm chữ ký minisign như bản Windows.
+
 **Android:**
 
 ```sh
