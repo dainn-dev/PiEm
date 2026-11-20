@@ -1,0 +1,78 @@
+# Bản macOS (universal: Apple Silicon + Intel) — build trên máy macOS của GitHub Actions.
+#
+# Không có khoá ký nào trên GitHub: workflow chỉ build + kiểm tra rồi để lại artifact "piem-macos"
+# (.dmg + .app.tar.gz). Ký gói cập nhật và đưa lên GitHub Releases làm trên máy dev bằng
+# `node scripts/release-macos.mjs` (khoá cập nhật nằm ở ~/.tauri, không rời máy dev).
+name: macOS
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin,wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: npm ci
+
+      # createUpdaterArtifacts tắt: gói cập nhật (.app.tar.gz) được ký trên máy dev, không cần khoá ở đây.
+      # signingIdentity "-": ký ad-hoc — Apple Silicon không chạy binary chưa ký (chưa có Apple Developer ID).
+      - name: Build (universal)
+        run: >
+          npx tauri build --target universal-apple-darwin --bundles app,dmg
+          --config '{"bundle":{"createUpdaterArtifacts":false,"macOS":{"signingIdentity":"-"}}}'
+
+      - name: Đóng gói + kiểm tra
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          B=target/universal-apple-darwin/release/bundle
+          APP="$B/macos/PiEm.app"
+          EXE="$APP/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$APP/Contents/Info.plist")"
+          echo "version: $(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist") (cần $VERSION)"
+          test "$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")" = "$VERSION"
+          echo "archs: $(lipo -archs "$EXE")"
+          lipo -archs "$EXE" | grep -q x86_64
+          lipo -archs "$EXE" | grep -q arm64
+          codesign --verify --deep --strict "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E "Signature|Identifier"
+          mkdir -p out
+          # Gói cho updater: tar.gz của PiEm.app (định dạng tauri-plugin-updater mong đợi trên macOS).
+          COPYFILE_DISABLE=1 tar -czf "out/PiEm_${VERSION}_universal.app.tar.gz" -C "$B/macos" PiEm.app
+          cp "$B"/dmg/*.dmg "out/PiEm_${VERSION}_universal.dmg"
+          ls -la out
+
+      - name: Chạy thử
+        run: |
+          set -euo pipefail
+          APP=target/universal-apple-darwin/release/bundle/macos/PiEm.app
+          open -n "$APP"
+          sleep 25
+          pgrep -fl "PiEm.app/Contents/MacOS" || { echo "app không chạy"; exit 1; }
+          screencapture -x out/screenshot.png || true
+          pkill -f "PiEm.app/Contents/MacOS" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piem-macos
+          path: out/*
+          if-no-files-found: error
+          retention-days: 14
