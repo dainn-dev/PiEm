@@ -1,6 +1,6 @@
 {
   "name": "piem-web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scripts": {
     "wasm": "wasm-pack build ../crates/piano-wasm --target web --release --out-dir ../../web/src/wasm --out-name piano_core --no-pack",
     "predev": "npm run wasm",

@@ -29,7 +29,7 @@ Cài đặt: nút ⚙ góc trên phải mở bảng trượt từ bên phải g�
 
 Luyện với đàn điện: cắm đàn qua USB, bấm nút trạng thái đàn ở thanh luyện tập (mở Cài đặt → Đàn MIDI) để chọn thiết bị, chọn chế độ **Luyện tập** hoặc **Chờ phím** (phím `M`) và tay muốn luyện. Kiểm tra đàn có gửi tín hiệu không: `cargo run -p piem-desktop --example midi_ports -- monitor "<id>"`.
 
-Phát bài: nút **Mở bài** (hoặc kéo thả) nhận MIDI, MusicXML (.mxl/.musicxml) và PDF/ảnh bản nhạc (nhận dạng bằng Audiveris, xong sẽ có màn hình kiểm tra), hay **Bài mẫu**. Phím `N` bật/tắt panel bản nhạc có con trỏ chạy theo bài (bài MIDI được dựng khuông tự động). Nút trên đầu panel xoay vòng 3 cách hiện: **1 dòng** (mặc định: dải khuông trượt ngang, con trỏ đứng ~30% bề ngang), **Lật trang** (2 dòng; chơi tới dòng dưới thì dòng trên đổi sang dòng kế tiếp, luôn đọc trước được một dòng) và **Cuộn dọc** (nhiều dòng). Kéo thanh tiêu đề để di chuyển panel, kéo cạnh trái/phải/dưới hoặc góc dưới để đổi cỡ (Lật trang: chỉ bề ngang); vị trí được nhớ, nút ⟲ hoặc nhấp đúp tiêu đề để về mặc định. Lăn chuột hoặc kéo bản nhạc để đọc trước: panel ngừng tự cuộn và hiện nút "Về con trỏ"; đang phát mà 5 s không cuộn thì tự theo lại. Phím `B` bật/tắt bàn tay ảo; ngón tay lấy từ bản nhạc hoặc thuật toán gán ngón. Bản web cần chạy thêm server OMR: `npm run server`. Phím tắt: `Space` phát/dừng, `←`/`→` tua 5 s, `Home` về đầu, `[` `]` đặt điểm A/B, `\` bỏ lặp, `-`/`=` tốc độ ±5%, `1`/`2` tắt tiếng tay trái/phải. Tay phải sáng xanh dương, tay trái màu cam, phím người chơi bấm màu xanh lá.
+Phát bài: nút **Mở bài** (hoặc kéo thả) nhận MIDI, MusicXML (.mxl/.musicxml) và PDF/ảnh bản nhạc (nhận dạng bằng Audiveris, xong sẽ có màn hình kiểm tra). Phím `N` bật/tắt panel bản nhạc có con trỏ chạy theo bài (bài MIDI được dựng khuông tự động). Nút trên đầu panel xoay vòng 3 cách hiện: **1 dòng** (mặc định: dải khuông trượt ngang, con trỏ đứng ~30% bề ngang), **Lật trang** (2 dòng; chơi tới dòng dưới thì dòng trên đổi sang dòng kế tiếp, luôn đọc trước được một dòng) và **Cuộn dọc** (nhiều dòng). Kéo thanh tiêu đề để di chuyển panel, kéo cạnh trái/phải/dưới hoặc góc dưới để đổi cỡ (Lật trang: chỉ bề ngang); vị trí được nhớ, nút ⟲ hoặc nhấp đúp tiêu đề để về mặc định. Lăn chuột hoặc kéo bản nhạc để đọc trước: panel ngừng tự cuộn và hiện nút "Về con trỏ"; đang phát mà 5 s không cuộn thì tự theo lại. Phím `B` bật/tắt bàn tay ảo; ngón tay lấy từ bản nhạc hoặc thuật toán gán ngón. Bản web cần chạy thêm server OMR: `npm run server`. Phím tắt: `Space` phát/dừng, `←`/`→` tua 5 s, `Home` về đầu, `[` `]` đặt điểm A/B, `\` bỏ lặp, `-`/`=` tốc độ ±5%, `1`/`2` tắt tiếng tay trái/phải. Tay phải sáng xanh dương, tay trái màu cam, phím người chơi bấm màu xanh lá.
 
 ## Phát hành
 
@@ -40,7 +40,7 @@ Khoá ký nằm ngoài repo, trong `~/.tauri/`: `piem-updater.key` (bản cập 
 ```sh
 gh auth login                                   # một lần
 node scripts/release.mjs setup-github           # một lần: tạo <tài-khoản>/piem-releases, đặt endpoint updater
-node scripts/release.mjs --version 0.2.0 --notes "Có gì mới…" --publish
+node scripts/release.mjs --version 0.3.0 --notes "Có gì mới…" --publish
 ```
 
 Build bộ cài NSIS có ký → `release/<version>/` (bộ cài, `.sig`, `latest.json`) → GitHub Release `v<version>`. App đã cài tự thấy bản mới qua `https://github.com/<repo>/releases/latest/download/latest.json` (Cài đặt → Thông tin & cập nhật; tải, kiểm chữ ký, xác nhận rồi cài). Thử cục bộ: `PIEM_UPDATE_ENDPOINT=http://127.0.0.1:8790/latest.json` (bản debug), thêm `PIEM_UPDATE_DRY_RUN=1` để không cài thật. Bản web tự so `version.json` sau mỗi lần build.
@@ -54,6 +54,14 @@ node scripts/android-release.mjs --install      # APK arm64 ký bằng piem-andr
 Cần Android SDK + NDK (`ANDROID_HOME`), JDK (`JAVA_HOME`) và **Windows Developer Mode** (Tauri tạo symlink thư viện vào project Android). Máy đang có bản ký bằng khoá khác (vd. khoá debug) phải gỡ trước: `adb uninstall dev.piem.desktop`. Nếu chạy `--publish` sau khi build APK cùng phiên bản, APK được đính kèm vào GitHub Release.
 
 Bản Android: chơi, phát MIDI/MusicXML, bản nhạc, bàn tay, luyện tập bằng chạm. Chưa có: đàn MIDI USB (WebView Android không có Web MIDI), nhận dạng PDF, tự cập nhật (cài APK mới).
+
+**Web (máy chủ nhà, Docker + Cloudflare Tunnel):**
+
+```sh
+PIEM_DEPLOY_SSH=user@host node scripts/deploy-web.mjs   # build web → nginx trên máy chủ, kiểm tra version.json
+```
+
+Lập tunnel một lần và chi tiết: [deploy/pi/README.md](deploy/pi/README.md). Bản web công khai không kèm server nhận dạng PDF (mở MIDI / MusicXML; PDF dùng bản desktop).
 
 ## Cấu trúc
 

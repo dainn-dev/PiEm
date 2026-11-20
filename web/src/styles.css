@@ -122,6 +122,82 @@ body,
   pointer-events: none;
 }
 
+/* Hàng góc phải: chọn chế độ luyện (Nghe / Luyện tập / Chờ phím) + nút Cài đặt, cùng cao 38 px. */
+/* Xếp từ phải sang (row-reverse): Cài đặt, chế độ, đàn MIDI, thanh luyện tập. Bề ngang chỉ tới mép phải HUD
+   (--hud-right do App đo) → thiếu chỗ thì phần tử cuối (thanh luyện tập) xuống dòng dưới, vẫn căn phải. */
+.top-right {
+  left: calc(var(--hud-right, 200px) + 8px);
+}
+
+.top-row {
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.top-right .practice-bar,
+.top-right .btn.midi-btn {
+  pointer-events: auto;
+}
+
+.top-right .btn.midi-btn {
+  height: 38px;
+  background: var(--panel);
+  backdrop-filter: blur(8px);
+}
+
+/* Chế độ Nghe: không có gì để chọn tay / chấm điểm → ẩn thanh. */
+.top-right .practice-bar:not(.active) {
+  display: none;
+}
+
+.top-right .practice-bar {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 38px;
+  padding: 2px 4px 2px 10px;
+}
+
+.top-right .practice-bar.active {
+  flex-wrap: nowrap;
+}
+
+.top-right .practice-bar.active .pb-status {
+  order: initial;
+  flex: 1 1 auto;
+  flex-basis: auto;
+}
+
+.top-right .practice-bar .pb-right:empty {
+  display: none;
+}
+
+.top-right .mode-switch {
+  pointer-events: auto;
+}
+
+.top-right .mode-switch > .label {
+  display: none;
+}
+
+.top-right .mode-switch .seg {
+  background: var(--panel);
+  border-color: var(--border);
+  border-radius: 9px;
+  backdrop-filter: blur(8px);
+}
+
+.top-right .mode-switch .seg-btn {
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+
 /* HUD + nút Cài đặt luôn trên bảng nhạc (kể cả bảng thả nổi, z-index 4) để không bao giờ mất lối vào cài đặt. */
 .hud,
 .top-right {
@@ -751,9 +827,20 @@ kbd {
   gap: 8px;
 }
 
-.tempo input[type='range'] {
-  width: 110px;
-  accent-color: var(--accent);
+.tempo {
+  gap: 4px;
+}
+
+.tempo .value {
+  min-width: 5ch;
+  text-align: center;
+}
+
+.btn.tempo-step {
+  width: 30px;
+  min-width: 30px;
+  padding: 0;
+  justify-content: center;
 }
 
 .value {
@@ -779,18 +866,16 @@ kbd {
   justify-content: center;
 }
 
-.btn.hand .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.btn.hand .hand-icon {
+  flex: none;
 }
 
-.btn.hand-L .dot {
-  background: var(--hand-l);
+.btn.hand-L .hand-icon {
+  color: var(--hand-l);
 }
 
-.btn.hand-R .dot {
-  background: var(--hand-r);
+.btn.hand-R .hand-icon {
+  color: var(--hand-r);
 }
 
 .btn.hand.muted {
@@ -798,9 +883,10 @@ kbd {
   text-decoration: line-through;
 }
 
-.btn.hand.muted .dot {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--muted);
+/* Tay bị tắt tiếng: bàn tay xám mờ (vẫn giữ hình để biết là tay nào). */
+.btn.hand.muted .hand-icon {
+  color: var(--muted);
+  opacity: 0.55;
 }
 
 /* ------------------------------------------------------------ thanh tua */
@@ -2210,8 +2296,9 @@ kbd {
     bottom: calc(4px + var(--safe-bottom));
   }
 
+  /* Canvas 48 px: dải phím 17 px + piano roll ~30 px (note sắp tới, 3 s). */
   .minimap {
-    height: 32px;
+    height: 52px;
     padding: 2px;
     border-radius: 7px;
   }
@@ -2235,6 +2322,40 @@ kbd {
     flex-wrap: nowrap;
   }
 
+  /* Chế độ Nghe: chế độ đã ở góc trên, thanh chỉ còn nút đàn MIDI (có trong Cài đặt) → ẩn hẳn cho đàn 3D. */
+  .practice-bar:not(.active) {
+    display: none;
+  }
+
+  .top-right .mode-switch .seg {
+    padding: 1px;
+  }
+
+  .top-right .btn.midi-btn {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .top-right .midi-btn-text,
+  .top-right .midi-out-tag {
+    display: none;
+  }
+
+  .top-right .practice-bar {
+    height: 40px;
+    min-height: 40px;
+  }
+
+  .top-right .mode-switch .seg-btn {
+    min-width: 54px;
+    height: 36px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
   .practice-bar .seg-row {
     flex: none;
     gap: 2px;
@@ -2253,10 +2374,6 @@ kbd {
     height: 34px;
     padding: 0 6px;
     font-size: 11px;
-  }
-
-  .practice-bar > .seg-row:first-child .seg-btn {
-    min-width: 56px;
   }
 
   .practice-bar .pb-status {
@@ -2369,11 +2486,6 @@ kbd {
     font-size: 0;
   }
 
-  /* Bài mẫu vẫn có trong màn hình cao; trên điện thoại chừa chỗ cho mở file và bản nhạc. */
-  .transport .group.song > .btn:nth-of-type(2) {
-    display: none;
-  }
-
   .transport .song-meta {
     margin-left: 2px;
   }
@@ -2401,13 +2513,15 @@ kbd {
     display: none;
   }
 
-  .transport .tempo input[type='range'] {
-    width: 68px;
+  .transport .tempo .value {
+    min-width: 40px;
+    font-size: 12px;
   }
 
-  .transport .tempo .value {
+  .transport .btn.tempo-step {
+    width: 34px;
     min-width: 34px;
-    font-size: 11px;
+    height: 34px;
   }
 
   .transport .segment {
@@ -2430,7 +2544,6 @@ kbd {
 
   /* Bảng nhạc mặc định chỉ chiếm 80 px; còn lại cho phím đàn. */
   .sheet-panel {
-    top: calc(46px + var(--safe-top));
     left: calc(6px + var(--safe-left));
     height: 76px;
     border-radius: 8px;
@@ -2515,8 +2628,36 @@ kbd {
     --edge: 10px;
   }
 
+  /* HUD gọn (bỏ nhãn "Phím") để không chạm nhóm chế độ luyện bên phải. */
+  .hud {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .hud .label {
+    display: none;
+  }
+
+  /* Bề ngang hẹp: chế độ luyện xuống dưới nút Cài đặt. */
+  .top-row {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .top-right .mode-switch .seg-btn {
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  /* Màn hình dọc dư chiều cao → piano roll cao (note sắp tới rơi xuống phím, 3 s). Mở bản nhạc thì thấp lại
+     để đàn 3D vẫn đủ chỗ giữa bảng nhạc và dock. */
   .minimap {
-    height: 64px;
+    height: clamp(110px, 28vh, 320px);
+  }
+
+  .app.sheet-open .minimap {
+    height: clamp(72px, 11vh, 120px);
   }
 
   .practice-bar,
@@ -2527,7 +2668,7 @@ kbd {
   }
 
   .practice-bar .seg-row > .label,
-  .practice-bar:not(.active) .pb-status,
+  .practice-bar:not(.active),
   .practice-bar .score-counts {
     display: none;
   }
@@ -2594,24 +2735,48 @@ kbd {
     display: none;
   }
 
+  /* Hàng 2 duy nhất: [−] 100% [+] · A B ✕ · ✋ ✋ (nhãn "Tốc độ" / "Lặp" và chữ trên nút tay nằm trong tooltip). */
   .transport .group.controls {
     grid-column: 1 / -1;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px 12px;
+    flex-wrap: nowrap;
+    gap: 4px;
   }
 
-  .transport .tempo input[type='range'] {
-    width: 96px;
+  .transport .tempo > .label,
+  .transport .segment > .label {
+    display: none;
   }
 
+  .transport .tempo,
+  .transport .segment {
+    gap: 2px;
+  }
+
+  .transport .tempo .value {
+    min-width: 42px;
+    font-size: 13px;
+  }
+
+  .transport .btn.tempo-step,
   .transport .segment .btn,
+  .transport .segment .btn:not(.hand),
   .transport .btn.hand {
+    width: 36px;
+    min-width: 36px;
     height: 36px;
+    padding: 0;
+    justify-content: center;
   }
 
-  .transport .segment .btn:not(.hand) {
-    min-width: 36px;
+  .transport .btn.hand {
+    gap: 0;
+    font-size: 0;
+  }
+
+  .transport .btn.hand .hand-icon {
+    width: 20px;
+    height: 20px;
   }
 
   .sheet-panel {
@@ -2630,5 +2795,20 @@ kbd {
   .sheet-head .btn.tiny {
     min-width: 36px;
     height: 34px;
+  }
+}
+
+/* Điện thoại ngang rất thấp (≤ 440 px): minimap có piano roll cao hơn → bảng nhạc thấp lại chút cho đàn 3D. */
+@media (max-height: 440px) and (orientation: landscape) {
+  .minimap {
+    height: 48px;
+  }
+
+  .sheet-panel {
+    height: 68px;
+  }
+
+  .sheet-panel.large {
+    height: 92px;
   }
 }

@@ -96,8 +96,12 @@ const LOOKAHEAD = 3; // giây (theo tempo gốc) hiện ở piano roll "note s�
 const KEYS_FRACTION = 0.4;
 const KEYS_MIN = 26;
 const KEYS_MAX = 40;
-/** Canvas thấp hơn chừng này (px, bố cục gọn trên màn hình thấp) → bỏ piano roll, chỉ còn dải phím + khung camera. */
-const ROLL_MIN_H = 44;
+/** Canvas thấp (bố cục gọn khi điện thoại nằm ngang): dải phím mỏng hơn để chừa chỗ cho note sắp tới. */
+const COMPACT_H = 64;
+const COMPACT_KEYS_FRACTION = 0.36;
+const COMPACT_KEYS_MIN = 14;
+/** Canvas thấp hơn chừng này (px) → bỏ piano roll, chỉ còn dải phím + khung camera. */
+const ROLL_MIN_H = 36;
 /** Khe (px) cắt ở đầu nhả của mỗi thanh note, để 2 note liền nhau cùng cao độ không dính thành một. */
 const NOTE_GAP = 2;
 const NOTE_MIN_H = 3;
@@ -166,7 +170,11 @@ export function Minimap({ player, rig, userKeys }: MinimapProps) {
 
       const unit = cssW / WHITE_COUNT;
       const roll = cssH >= ROLL_MIN_H;
-      const keysH = roll ? Math.round(Math.min(KEYS_MAX, Math.max(KEYS_MIN, cssH * KEYS_FRACTION))) : cssH;
+      const keysH = !roll
+        ? cssH
+        : cssH < COMPACT_H
+          ? Math.round(Math.max(COMPACT_KEYS_MIN, cssH * COMPACT_KEYS_FRACTION))
+          : Math.round(Math.min(KEYS_MAX, Math.max(KEYS_MIN, cssH * KEYS_FRACTION)));
       const LANE = roll ? Math.max(8, cssH - keysH - 1) : 0;
       const keysTop = roll ? LANE + 1 : 0;
       const blackH = Math.round(keysH * BLACK_HEIGHT);

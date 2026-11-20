@@ -12,7 +12,8 @@ import { SettingsPanel, loadLatencyMs, type SettingsSection } from './ui/Setting
 import { Toast, type ToastMessage } from './ui/Toast';
 import { FileDrop } from './ui/FileDrop';
 import { isTypingTarget } from './ui/format';
-import { PracticeBar } from './ui/PracticeBar';
+import { PracticeBar, PracticeModeSwitch } from './ui/PracticeBar';
+import { NARROW_PORTRAIT, useMediaQuery } from './ui/useMediaQuery';
 import { MidiStatusButton, loadPlayThrough } from './ui/MidiPanel';
 import { JudgmentFeed } from './ui/JudgmentFeed';
 import { ResultsCard } from './ui/ResultsCard';
@@ -137,6 +138,8 @@ export function App() {
     setSheetLayout(layout);
     saveLayout(layout);
   }, []);
+  // Điện thoại dọc: góc trên quá hẹp → thanh luyện tập + nút đàn MIDI ở dock; nơi khác chúng lên hàng trên cùng.
+  const narrowPortrait = useMediaQuery(NARROW_PORTRAIT);
   const songRef = useRef<Song | null>(null);
   const midiSinkRef = useRef<MidiOutSink | null>(null);
 
@@ -443,7 +446,7 @@ export function App() {
 
   // Báo cho camera phần canvas bị HUD + bảng bản nhạc (trên) và dock minimap + transport (dưới) che,
   // để khung hình đặt phím vào vùng còn nhìn thấy. Đo lại khi các khối đổi kích thước.
-  // Bảng bản nhạc nằm dưới cả HUD lẫn cột góc phải (vị trí đặt qua biến CSS --sheet-top).
+  // Bảng bản nhạc nằm dưới hàng trên cùng (HUD + góc phải), vị trí đặt qua biến CSS --sheet-top / --sheet-right.
   useEffect(() => {
     const stage = hostRef.current;
     const hud = hudRef.current;
@@ -454,14 +457,18 @@ export function App() {
     if (!engine || !stage || !hud || !dock || !app || !topRight) return;
     const update = () => {
       const s = stage.getBoundingClientRect();
-      const hudBottom = hud.getBoundingClientRect().bottom - s.top;
+      const tr = topRight.getBoundingClientRect();
+      // Hàng góc phải chỉ rộng tới mép phải HUD → thiếu chỗ thì xuống dòng thay vì đè lên HUD.
+      app.style.setProperty('--hud-right', `${Math.round(hud.getBoundingClientRect().right - s.left)}px`);
+      // Hàng trên cùng: HUD bên trái, chế độ luyện + nút Cài đặt bên phải.
+      const topBottom = Math.max(hud.getBoundingClientRect().bottom, tr.bottom) - s.top;
       if (sheet) {
-        // Bảng nằm ngay dưới HUD, chừa cột góc phải (bảng camera) thay vì nằm dưới nó → đàn 3D còn nhiều chỗ hơn.
-        const trLeft = topRight.getBoundingClientRect().left - s.left;
-        app.style.setProperty('--sheet-top', `${Math.round(hudBottom + 8)}px`);
-        app.style.setProperty('--sheet-right', `${Math.round(Math.max(16, s.width - trLeft + 12))}px`);
+        // Bảng nằm ngay dưới hàng trên cùng, trải hết bề ngang (thẳng mép phải với nút Cài đặt).
+        const gap = s.height <= 600 ? 4 : 8;
+        app.style.setProperty('--sheet-top', `${Math.round(topBottom + gap)}px`);
+        app.style.setProperty('--sheet-right', `${Math.round(Math.max(6, s.right - tr.right))}px`);
       }
-      let top = hudBottom;
+      let top = topBottom;
       let bottom = s.bottom - dock.getBoundingClientRect().top;
       if (sheet) {
         // Bảng (người dùng có thể kéo/đổi cỡ) rộng ≥ nửa màn hình: chừa phía trên hoặc phía dưới bảng — phía nào
@@ -546,6 +553,15 @@ export function App() {
     });
   }, [engine, loadDemo, openFile, song, score, review, acceptReview, toggleSheet, changeMidiOut, updates]);
 
+  const midiButton = engine && (
+    <MidiStatusButton
+      service={engine.midi}
+      midiOut={midiOut}
+      onMidiOut={changeMidiOut}
+      onOpen={() => openSettings('midi')}
+    />
+  );
+
   return (
     <div ref={appRef} className={`app${sheetOpen ? ' sheet-open' : ''}`}>
       <div ref={hostRef} className="stage" />
@@ -561,21 +577,28 @@ export function App() {
         {!status && !audioReady && <div className="status">Đang tải âm thanh…</div>}
       </header>
       <div ref={topRightRef} className="top-right">
-        <button
-          type="button"
-          className={`btn settings-btn${settings.open ? ' active' : ''}`}
-          title="Cài đặt: camera, bản nhạc, đàn MIDI, âm thanh, phím tắt"
-          aria-label="Cài đặt"
-          aria-expanded={settings.open}
-          onClick={(e) => {
-            e.currentTarget.blur();
-            if (settings.open) closeSettings();
-            else openSettings();
-          }}
-        >
-          <IconGear />
-          {hasUpdate && <span className="settings-dot" aria-label="Có bản cập nhật" />}
-        </button>
+        {/* Xếp từ phải sang (row-reverse): Cài đặt, chế độ, đàn MIDI, thanh luyện tập; thiếu chỗ thì thanh luyện tập
+            xuống dòng dưới, vẫn căn phải. */}
+        <div className="top-row">
+          <button
+            type="button"
+            className={`btn settings-btn${settings.open ? ' active' : ''}`}
+            title="Cài đặt: camera, bản nhạc, đàn MIDI, âm thanh, phím tắt"
+            aria-label="Cài đặt"
+            aria-expanded={settings.open}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              if (settings.open) closeSettings();
+              else openSettings();
+            }}
+          >
+            <IconGear />
+            {hasUpdate && <span className="settings-dot" aria-label="Có bản cập nhật" />}
+          </button>
+          {engine && <PracticeModeSwitch controller={engine.practice} />}
+          {engine && !narrowPortrait && midiButton}
+          {engine && !narrowPortrait && <PracticeBar controller={engine.practice} hasSong={!!song} />}
+        </div>
         {hasUpdate && !settings.open && (
           <button
             type="button"
@@ -609,14 +632,11 @@ export function App() {
         <div ref={dockRef} className="dock">
           <Toast message={error} onDismiss={dismissError} />
           <Minimap player={engine.player} rig={engine.rig} userKeys={engine.userKeys} />
-          <PracticeBar controller={engine.practice} hasSong={!!song}>
-            <MidiStatusButton
-              service={engine.midi}
-              midiOut={midiOut}
-              onMidiOut={changeMidiOut}
-              onOpen={() => openSettings('midi')}
-            />
-          </PracticeBar>
+          {narrowPortrait && (
+            <PracticeBar controller={engine.practice} hasSong={!!song}>
+              {midiButton}
+            </PracticeBar>
+          )}
           <Transport
             player={engine.player}
             song={song}
@@ -624,7 +644,6 @@ export function App() {
             busyText={busyText}
             unlockAudio={unlockAudio}
             onOpenFile={(f) => void openFile(f)}
-            onLoadDemo={loadDemo}
             sheet={hasSheet ? { open: sheetOpen, onToggle: toggleSheet } : null}
             onReview={score.omr ? reopenReview : null}
           />

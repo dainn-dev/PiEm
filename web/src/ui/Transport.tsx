@@ -17,7 +17,6 @@ interface TransportProps {
   /** Mở khoá AudioContext trong sự kiện người dùng, trước khi play(). */
   unlockAudio: () => void;
   onOpenFile: (file: File) => void;
-  onLoadDemo: () => void;
   /** Chữ hiện khi busy (mặc định "Đang đọc bài…"). */
   busyText?: string;
   /** Bảng bản nhạc: chỉ có khi bài mở từ MusicXML / OMR. */
@@ -33,7 +32,6 @@ export function Transport({
   busy,
   unlockAudio,
   onOpenFile,
-  onLoadDemo,
   busyText,
   sheet,
   onReview,
@@ -173,9 +171,6 @@ export function Transport({
           >
             <IconFolder /> Mở bài
           </Btn>
-          <Btn title="Tải bài mẫu hai tay" onClick={onLoadDemo} disabled={busy}>
-            Bài mẫu
-          </Btn>
           {sheet && (
             <Btn title="Hiện/ẩn bản nhạc (N)" onClick={sheet.onToggle} active={sheet.open}>
               <IconSheet /> Bản nhạc
@@ -238,20 +233,29 @@ export function Transport({
         </div>
 
         <div className="group controls">
-          <label className="tempo" title="Tốc độ phát (− / =)">
+          <div className="tempo" role="group" aria-label="Tốc độ phát">
             <span className="label">Tốc độ</span>
-            <input
-              type="range"
-              min={RATE_MIN}
-              max={RATE_MAX}
-              step={RATE_STEP}
-              value={rate}
-              onChange={(e) => changeRate(Number(e.target.value))}
-              onPointerUp={(e) => e.currentTarget.blur()}
-              onDoubleClick={() => changeRate(100)}
-            />
-            <span className="value">{rate}%</span>
-          </label>
+            {/* − / + bấm từng nấc 5%, phần trăm ở giữa (không dùng thanh kéo: khó chạm trúng trên điện thoại). */}
+            <Btn
+              className="tempo-step"
+              title={`Chậm hơn ${RATE_STEP}% (−)`}
+              onClick={() => changeRate(rate - RATE_STEP)}
+              disabled={rate <= RATE_MIN}
+            >
+              <IconMinus />
+            </Btn>
+            <span className="value" aria-live="polite" title="Tốc độ phát (− / =)">
+              {rate}%
+            </span>
+            <Btn
+              className="tempo-step"
+              title={`Nhanh hơn ${RATE_STEP}% (=)`}
+              onClick={() => changeRate(rate + RATE_STEP)}
+              disabled={rate >= RATE_MAX}
+            >
+              <IconPlus />
+            </Btn>
+          </div>
 
           <div className="segment loop" role="group" aria-label="Lặp đoạn A–B">
             <span className="label">Lặp</span>
@@ -319,11 +323,39 @@ function HandToggle({ hand, muted, onClick }: { hand: Hand; muted: boolean; onCl
         onClick();
       }}
     >
-      <span className="dot" />
+      <IconHand hand={hand} />
       {name}
     </button>
   );
 }
+
+/**
+ * Bàn tay nhìn từ mu bàn tay (góc người chơi nhìn tay mình trên phím): tay phải ngón cái bên trái,
+ * tay trái là ảnh lật gương. Màu theo tay đặt trong CSS (.hand-icon).
+ */
+const IconHand = ({ hand }: { hand: Hand }) => (
+  <svg
+    className="hand-icon"
+    viewBox="0 0 24 24"
+    width="18"
+    height="18"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.9"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+  >
+    <g transform={hand === 'L' ? 'matrix(-1 0 0 1 24 0)' : undefined}>
+      {/* 4 ngón */}
+      <path d="M9 11.5V5.2M12 11V3.6M15 11V4.4M18 12V7" />
+      {/* lòng / mu bàn tay */}
+      <path d="M7.4 12.2v3.6a6 6 0 0 0 6 6h.4a5.2 5.2 0 0 0 5.2-5.2V11" />
+      {/* ngón cái */}
+      <path d="M7.4 15.2 4.6 12.4a1.5 1.5 0 0 1 2.1-2.1l.7.7" />
+    </g>
+  </svg>
+);
 
 const IconPlay = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
@@ -334,6 +366,18 @@ const IconPlay = () => (
 const IconPause = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
     <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
+  </svg>
+);
+
+const IconMinus = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+    <path d="M6 12h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+const IconPlus = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+    <path d="M6 12h12M12 6v12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
 

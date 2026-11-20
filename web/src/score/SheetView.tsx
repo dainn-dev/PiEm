@@ -43,6 +43,8 @@ interface PanelRect {
 const RECT_KEY = 'piem.sheet.rect';
 const MIN_W = 320;
 const MIN_H = 110;
+/** Khoảng chừa (px) giữa bảng thả nổi và mép trái / phải khung. */
+const SIDE_GAP = 6;
 type Edge = 'e' | 'w' | 's' | 'se' | 'sw';
 
 function loadRect(): PanelRect | null {
@@ -55,12 +57,24 @@ function loadRect(): PanelRect | null {
 }
 
 /** Giữ cả bảng trong khung W×H (cỡ trong [tối thiểu, khung]). */
-function clampRect(r: PanelRect, W: number, H: number): PanelRect {
-  const w = Math.min(Math.max(MIN_W, r.w), Math.max(MIN_W, W));
-  const h = Math.min(Math.max(MIN_H, r.h), Math.max(MIN_H, H));
-  const x = Math.min(Math.max(0, r.x), Math.max(0, W - w));
-  const y = Math.min(Math.max(0, r.y), Math.max(0, H - h));
+/**
+ * Giữ cả bảng trong khung W×H, mép trên không cao hơn `minY` (đáy hàng HUD / Cài đặt). Trên điện thoại, vuốt từ mép
+ * trên màn hình là thao tác của hệ thống (kéo thanh thông báo) → bảng nằm sát mép trên sẽ không kéo đi được nữa.
+ */
+function clampRect(r: PanelRect, W: number, H: number, minY = 0): PanelRect {
+  // Chừa SIDE_GAP hai bên: vuốt từ mép trái/phải là thao tác "Quay lại" của Android.
+  const w = Math.min(Math.max(MIN_W, r.w), Math.max(MIN_W, W - 2 * SIDE_GAP));
+  const h = Math.min(Math.max(MIN_H, r.h), Math.max(MIN_H, H - minY));
+  const x = Math.min(Math.max(SIDE_GAP, r.x), Math.max(SIDE_GAP, W - w - SIDE_GAP));
+  const y = Math.min(Math.max(minY, r.y), Math.max(minY, H - h));
   return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+}
+
+/** Đáy hàng trên cùng (px trong khung .app): App đặt biến CSS --sheet-top trên khung cha của bảng. */
+function sheetMinTop(parent: HTMLElement | null): number {
+  if (!parent) return 0;
+  const v = parseFloat(getComputedStyle(parent).getPropertyValue('--sheet-top'));
+  return Number.isFinite(v) ? Math.max(0, v) : 0;
 }
 
 type SheetSize = 'small' | 'large';
@@ -166,8 +180,9 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
     const parent = el?.offsetParent as HTMLElement | null;
     const W = parent?.clientWidth ?? window.innerWidth;
     const H = parent?.clientHeight ?? window.innerHeight;
-    if (layoutRef.current !== 'turn' || !el) return clampRect(r, W, H);
-    return { ...clampRect({ ...r, h: el.offsetHeight }, W, H), h: r.h };
+    const minY = sheetMinTop(parent);
+    if (layoutRef.current !== 'turn' || !el) return clampRect(r, W, H, minY);
+    return { ...clampRect({ ...r, h: el.offsetHeight }, W, H, minY), h: r.h };
   }, []);
 
   const startGesture = (kind: 'move' | Edge) => (e: ReactPointerEvent<HTMLElement>) => {
@@ -625,8 +640,16 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
     onLayoutChange(next);
   };
 
+  // top: max(...) → vị trí đã lưu (kể cả từ bản cũ, khi chưa có giới hạn này) hay hàng trên cùng cao lên (thanh luyện
+  // tập xuống dòng, xoay máy) thì bảng vẫn nằm dưới hàng HUD / Cài đặt mà không cần đo lại bằng JS.
   const panelStyle: CSSProperties | undefined = rect
-    ? { left: rect.x, top: rect.y, width: rect.w, right: 'auto', ...(layout === 'turn' ? {} : { height: rect.h }) }
+    ? {
+        left: `max(${rect.x}px, ${SIDE_GAP}px)`,
+        top: `max(${rect.y}px, var(--sheet-top, 0px))`,
+        width: rect.w,
+        right: 'auto',
+        ...(layout === 'turn' ? {} : { height: rect.h }),
+      }
     : undefined;
   const edges: Edge[] = layout === 'turn' ? ['e', 'w'] : ['e', 'w', 's', 'se', 'sw'];
 

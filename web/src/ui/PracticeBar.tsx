@@ -28,7 +28,26 @@ interface PracticeBarProps {
   children?: ReactNode;
 }
 
-/** Thanh luyện tập trong dock: chế độ (M), tay luyện, điểm trực tiếp, làm lại; bên phải là đàn MIDI. */
+/**
+ * Chọn chế độ Nghe / Luyện tập / Chờ phím (phím tắt M nằm ở PracticeBar). Đặt ở góc trên cạnh nút Cài đặt
+ * để dock phía dưới gọn hơn, nhất là khi điện thoại nằm ngang.
+ */
+export function PracticeModeSwitch({ controller }: { controller: PracticeController }) {
+  const [, setTick] = useState(0);
+  useEffect(() => controller.onChange(() => setTick((n) => n + 1)), [controller]);
+  return (
+    <Segmented
+      label="Chế độ"
+      hint="M"
+      options={MODES}
+      value={controller.mode}
+      onSelect={(m) => controller.setMode(m)}
+      className="mode-switch"
+    />
+  );
+}
+
+/** Thanh luyện tập trong dock: tay luyện, điểm trực tiếp, làm lại; bên phải là đàn MIDI. Chế độ ở PracticeModeSwitch. */
 export function PracticeBar({ controller, hasSong, children }: PracticeBarProps) {
   const [, setTick] = useState(0);
 
@@ -56,7 +75,6 @@ export function PracticeBar({ controller, hasSong, children }: PracticeBarProps)
 
   return (
     <div className={`practice-bar${active ? ' active' : ''}`}>
-      <Segmented label="Chế độ" hint="M" options={MODES} value={mode} onSelect={(m) => controller.setMode(m)} />
       {active && (
         <Segmented
           label="Tay"
@@ -94,7 +112,7 @@ export function PracticeBar({ controller, hasSong, children }: PracticeBarProps)
         </div>
       ) : (
         <div className="pb-status">
-          <span className="pb-note">Chọn Luyện tập hoặc Chờ phím để chơi theo bài</span>
+          <span className="pb-note">Chọn Luyện tập hoặc Chờ phím ở góc trên để chơi theo bài</span>
         </div>
       )}
       <div className="pb-right">{children}</div>

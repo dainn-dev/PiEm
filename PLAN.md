@@ -158,6 +158,15 @@ PiEm/
 - **Bố cục điện thoại**: MainActivity báo vùng an toàn (thanh hệ thống, tai thỏ) → `--native-safe-*`; nằm ngang thì ẩn thanh hệ thống (vuốt để hiện tạm). Màn hình thấp (`max-height: 600px`, ngang): minimap chỉ còn dải phím, thanh luyện tập một hàng, thanh tua nằm ở mép transport, nút chỉ biểu tượng, bảng nhạc 76 px → đàn 3D còn 48% (1067×480) / 40% (900×420) chiều cao. Màn hình dọc hẹp (`max-width: 640px`): nút phát cạnh hàng mở bài, tốc độ/lặp/tay xuống hàng dưới. Nút chạm ≥ 36 px, không tràn ngang ở 360–480 px. HUD + nút Cài đặt luôn nằm trên bảng nhạc thả nổi.
 - **Camera**: UI che quá 88% chiều cao (điện thoại dọc khi mở bản nhạc) → thu insets theo tỉ lệ thay vì bỏ hẳn (trước đó đàn căn giữa cả màn hình và nằm dưới dock).
 
+### 0.3.0 — giao diện điện thoại, bản web công khai (2026-11-21)
+
+- **Điện thoại ngang**: chế độ Nghe / Luyện tập / Chờ phím, thanh luyện tập và nút đàn MIDI lên hàng trên cùng cạnh nút Cài đặt (thiếu chỗ thì thanh luyện tập xuống dòng, căn phải); dock chỉ còn minimap + điều khiển → đàn 3D chiếm 51% (Nghe) / 69% (Luyện tập) chiều cao ở 1067×480. Minimap 48–52 px vẫn có piano roll (dải phím mỏng lại).
+- **Điện thoại dọc**: thanh điều khiển 2 hàng (`[−] 100% [+]` · A B ✕ · bàn tay); piano roll cao ~28% màn hình (note rơi xuống phím), thấp lại khi mở bản nhạc.
+- Tốc độ chỉnh bằng nút − / + (bỏ thanh kéo); nút tay trái / phải có hình bàn tay (nhìn từ mu bàn tay, tay trái lật gương). Bỏ nút Bài mẫu.
+- Bảng bản nhạc (cả vị trí đã lưu) luôn nằm dưới hàng nút trên cùng và cách mép trái/phải 6 px — vuốt từ mép là thao tác hệ thống trên Android.
+- Biểu tượng Android: adaptive icon từ `apps/desktop/icon.png` trên nền `#141519` (trước là logo mặc định Tauri).
+- **Bản web công khai**: https://piano.dainn.online — nginx + Cloudflare Tunnel riêng (`piem`) trong Docker trên máy chủ nhà, không cần root (`deploy/pi/`, `scripts/deploy-web.mjs`). `/api` trả 503 kèm thông báo (chưa có server OMR trên máy chủ này).
+
 ## Rủi ro
 
 - **Chất lượng OMR**: PDF xuất từ phần mềm nhận tốt, scan khá, ảnh chụp kém → thử sớm ở Phase 0.
