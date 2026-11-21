@@ -3,6 +3,7 @@
 pub mod fingering;
 pub mod hands;
 pub mod keyboard;
+pub mod listen;
 pub mod midi;
 pub mod musicxml;
 pub mod notation;

@@ -133,3 +133,56 @@ impl PracticeMatcher {
         to_js(self.inner.stats())
     }
 }
+
+/// Bộ nghe tiếng đàn qua micro (xem piano-core/src/listen). Mỗi lần `push` trả về mảng sự kiện
+/// `{ kind: 'on' | 'off', midi, velocity, time, strength, expected }`.
+#[wasm_bindgen]
+pub struct NoteListener {
+    inner: piano_core::listen::Listener,
+}
+
+#[wasm_bindgen]
+impl NoteListener {
+    #[wasm_bindgen(constructor)]
+    pub fn new(sample_rate: f32) -> NoteListener {
+        NoteListener { inner: piano_core::listen::Listener::new(sample_rate) }
+    }
+
+    /// `time`: thời điểm (giây, đồng hồ của nơi gọi) của mẫu đầu tiên.
+    pub fn push(&mut self, samples: &[f32], time: f64) -> Result<JsValue, JsError> {
+        let events = self.inner.push(samples, time);
+        to_js(&events)
+    }
+
+    pub fn set_expected(&mut self, midis: &[u8]) {
+        self.inner.set_expected(midis);
+    }
+
+    pub fn set_suppressed(&mut self, midis: &[u8]) {
+        self.inner.set_suppressed(midis);
+    }
+
+    pub fn set_sensitivity(&mut self, s: f32) {
+        self.inner.set_sensitivity(s);
+    }
+
+    pub fn level_db(&self) -> f32 {
+        self.inner.level_db()
+    }
+
+    pub fn gain(&self) -> f32 {
+        self.inner.gain()
+    }
+
+    pub fn a4(&self) -> f32 {
+        self.inner.a4()
+    }
+
+    pub fn set_a4(&mut self, a4: f32) {
+        self.inner.set_a4(a4);
+    }
+
+    pub fn reset(&mut self) {
+        self.inner.reset();
+    }
+}

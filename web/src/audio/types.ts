@@ -1,5 +1,10 @@
 import type { Hand, Song } from '../core/song';
 
+export interface PlayOptions {
+  /** Người dùng bấm Phát: đếm vào một ô nhịp trước (nếu đang bật đếm vào). Chế độ Chờ phím phát tiếp thì không. */
+  countIn?: boolean;
+}
+
 /**
  * Bộ phát bản nhạc. Đồng hồ chính là AudioContext.currentTime;
  * `time` là vị trí trong bản nhạc (giây, theo tempo gốc) và được UI đọc mỗi frame.
@@ -14,7 +19,7 @@ export interface PlaybackEngine {
   readonly loop: [number, number] | null;
 
   load(song: Song): void; // dừng, về 0
-  play(): void; // phải gọi trong sự kiện người dùng lần đầu (mở khoá AudioContext)
+  play(opts?: PlayOptions): void; // phải gọi trong sự kiện người dùng lần đầu (mở khoá AudioContext)
   pause(): void;
   seek(time: number): void;
   setRate(rate: number): void;

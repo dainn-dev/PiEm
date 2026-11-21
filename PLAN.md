@@ -167,6 +167,134 @@ PiEm/
 - Biểu tượng Android: adaptive icon từ `apps/desktop/icon.png` trên nền `#141519` (trước là logo mặc định Tauri).
 - **Bản web công khai**: https://piano.dainn.online — nginx + Cloudflare Tunnel riêng (`piem`) trong Docker trên máy chủ nhà, không cần root (`deploy/pi/`, `scripts/deploy-web.mjs`). `/api` trả 503 kèm thông báo (chưa có server OMR trên máy chủ này).
 
+### Gõ nhịp (2026-11-21)
+
+- `web/src/audio/metronome.ts`: lưới phách từ `Song.measures` (ô lấy đà đầu bài tính lùi từ cuối ô; nhịp ghép 6/8 · 9/8 · 12/8 nhấn phụ đầu mỗi nhóm 3), tiếng tíc tổng hợp Web Audio cùng AudioContext với tiếng đàn, máy đếm nhịp tự do theo BPM, tap tempo. `MetronomeController`: cài đặt (localStorage), quy đổi đồng hồ khi phát bài ra MIDI.
+- Player lên lịch tíc trong cùng vòng lập lịch với nốt (cùng các đoạn đã xử lý loop) → khớp tốc độ / lặp A–B / tua. Đếm vào: mốc bắt đầu lùi một ô nhịp; chỉ khi người dùng bấm Phát (`play({ countIn: true })`), không khi chế độ Chờ phím phát tiếp.
+- Sửa lỗi có sẵn của `segments()`: mép vòng lặp tính bằng phép trừ số thực lệch (7.2 − 4.8 = 2.4000000000000004) → nốt / phách nằm đúng tại A bị bỏ ở một số vòng; giờ gán thẳng A / B.
+- Kiểm chứng (âm thanh thật, Edge): 100% tíc mỗi 0,6 s mẫu 0111; 50% mỗi 1,2 s; đếm vào đúng 4 tíc, bài chạy sau 2,5 s; loop ô 2 → phách mạnh đầu mọi vòng; tự do 120 BPM mỗi 0,5 s.
+
+### Nghe tiếng đàn qua micro (2026-11-21, cần chỉnh thêm trên đàn thật)
+
+Cho đàn cơ / đàn không cắm được dây (kiểu Simply Piano): micro → nhận nốt → cùng đường chấm điểm / chờ phím như MIDI.
+Đàn có USB/MIDI vẫn nên dùng dây (chính xác, trễ thấp); micro là phương án dự phòng.
+
+**Thuật toán** (`piano-core/src/listen`, Rust → WASM `NoteListener`, bước 10 ms):
+1. Hai độ phân giải FFT: 2048 mẫu cho phím ≥ C5, 4096 cho phím trầm hơn; phổ nén log, trừ nhiễu nền thích nghi, tự chỉnh mức (AGC), 0,5 s đầu chỉ học nhiễu.
+2. **Khởi âm**: thông lượng phổ toàn dải (đã trừ nhiễu nền) vượt ngưỡng tuyệt đối + tương đối so với lịch sử.
+3. **Nhận nốt** 80 ms sau khởi âm: mỗi phím đọc các bồi âm h·f0·√(1+B·h²) (chỉ nhận đỉnh thật, tần số nội suy trong ±30 cent),
+   so mức tăng với trước khởi âm; số bồi âm làm bằng chứng theo âm vực (5/4/3/1); cần có bồi âm cơ bản (nới cho phím trầm),
+   đủ độ phủ bồi âm; xét từ ứng viên mạnh nhất, bỏ ứng viên mà phần lớn bồi âm đã được nốt nhận trước / nốt đang vang giải thích.
+4. **Dựa vào bản nhạc** (`web/src/input/mic/hints.ts`, ~20 lần/giây): nốt đang chờ / sắp tới của tay đang luyện có ngưỡng ×0,45;
+   nốt app đang tự phát (tay còn lại) và quãng 8 / 12 / 15… của chúng bị bỏ trừ khi cũng là nốt đang chờ; khi có gợi ý,
+   nốt ngoài gợi ý cần mạnh hơn ×1,8. Tiếng gõ nhịp đặt ở tần số lệch ¼ cung nên không bị nghe nhầm thành nốt.
+5. Tự đo độ lệch chuẩn của đàn (A4 430–450 Hz) từ các nốt nhận chắc chắn.
+
+**App**: AudioWorklet thu micro (tắt khử vọng / lọc ồn / tự chỉnh âm lượng của trình duyệt) → bộ nghe → InputRouter nguồn `'mic'`
+(không phát lại tiếng) → PracticeController (cho phép trễ tới 0,3 s, thời điểm đã quy về `performance.now`). Cài đặt → *Nghe qua micro*:
+bật, chọn micro, đồng hồ mức âm, độ nhạy Thấp/Vừa/Cao, A4 đo được + *Đo lại*; nút trạng thái micro cạnh nút đàn MIDI.
+Quyền micro: Windows (WebView2 tự hỏi), Android (`RECORD_AUDIO`), macOS (`NSMicrophoneUsageDescription` trong `Info.plist`).
+
+**Kiểm chứng** (chưa có đàn thật):
+- 12 test Rust với tiếng piano tổng hợp (nốt đơn, hợp âm không nốt thừa, quãng 8, nốt lặp, bass/treble, ồn, lệch chuẩn 446 Hz,
+  tiếng app lọt vào, nốt nhỏ chỉ nhận khi có gợi ý, cỡ khối đầu vào).
+- Audio dựng từ mẫu Salamander (piano thu thật), có gợi ý bản nhạc — độ đúng / độ bắt (precision / recall):
+  bài mẫu 0,99 / 0,96 (thêm vang + ồn phòng: 0,96 / 0,85); luyện tay phải khi app phát tay trái 0,98 / 0,94 (phòng: 1,00 / 0,84);
+  hợp âm 0,93 / 0,88; gam 0,88 / 0,97. Chơi tự do (không gợi ý): bài mẫu 0,92 / 0,78, hợp âm 0,78 / 0,67. Lệch thời gian +6 ± 6 ms.
+- Trọn đường micro giả lập của Edge (phát WAV làm micro) ở chế độ Chờ phím: 12/12 nhóm nốt đúng, bài chạy tiếp theo từng nốt.
+
+**Còn hạn chế / cần đàn thật**: nốt A0–C1; cùng một nốt lặp rất nhanh (< ~130 ms); hợp âm khi chơi tự do; ngưỡng mới chỉnh trên
+mẫu âm và tiếng ồn giả lập — cần thu vài đoạn trên HP508 / đàn cơ qua micro điện thoại / laptop để chỉnh (test `debug_file`
+đọc file f32 thô qua `LISTEN_FILE`).
+
+## Kế hoạch: kết nối không dây với đàn điện (chưa làm)
+
+### Mục tiêu
+
+Chơi, chấm điểm, chờ phím và phát bài ra đàn như khi cắm USB, nhưng không dây — trên Windows, macOS, Android và bản web.
+Kết nối ngay trong app (quét → chọn đàn → kết nối), tự nối lại đàn dùng lần trước, không kẹt phím khi rớt kết nối.
+Độ trễ thêm so với USB: trung vị ≤ 20 ms, dao động (p95) ≤ 10 ms sau hiệu chỉnh.
+
+### Đàn của người dùng: Roland HP508
+
+HP508 **không có Bluetooth MIDI**. Kết nối không dây chính hãng là **Wi-Fi qua USB adapter của Roland** (WNA1100-RL — đã ngừng
+bán; ONKYO UWF-1 thay thế) cho tính năng *Wireless Connect* của các app Roland; Roland không công bố giao thức MIDI qua Wi-Fi.
+Đàn có cổng **USB Computer** (nối máy tính, USB MIDI). Ba hướng, theo thứ tự đề xuất:
+
+| Hướng | Cần | Ưu | Nhược |
+|---|---|---|---|
+| **A. Bộ chuyển USB → Bluetooth MIDI** (vd. CME WIDI Uhost) cắm cổng USB Computer của đàn | Mua bộ chuyển (~70–90 USD); đàn ở chế độ USB MIDI chuẩn (class-compliant) | Đàn thành thiết bị BLE MIDI chuẩn → dùng nguyên kế hoạch BLE bên dưới (Windows, macOS, Android, Chrome) | Độ trễ BLE (~10–30 ms, bù được); thêm một thiết bị cần sạc/cấp nguồn |
+| **B. Cầu nối Raspberry Pi qua Wi-Fi** (Pi Zero 2 W cắm cổng USB Computer, đọc MIDI qua ALSA, gửi qua WebSocket / RTP-MIDI) | Một Pi nhỏ (~15–20 USD) | Không phụ thuộc Bluetooth, chạy được cả nơi không có BLE API (WebView, Safari); Wi-Fi nội bộ thường trễ thấp | Phải làm thêm phần mềm cầu nối; Wi-Fi có thể giật; bản web (HTTPS) khó nối `ws://` trong mạng LAN — chủ yếu cho app desktop/Android |
+| C. Adapter Wi-Fi Roland sẵn có | Chỉ nếu bạn đã có WNA1100-RL / UWF-1 | Không mua thêm | Giao thức chưa rõ: W0 kiểm tra đàn có quảng bá phiên RTP-MIDI (`_apple-midi._udp`) trong mạng không; nếu là giao thức riêng → bỏ |
+
+Đề xuất: **A** nếu chấp nhận mua bộ chuyển (ít việc nhất, dùng chung code với mọi đàn BLE khác); **B** nếu muốn tận dụng
+Raspberry Pi và không ngại độ giật của Wi-Fi. Có thể làm A trước, B sau.
+
+### Chọn công nghệ
+
+| Cách | Dùng khi | Ghi chú |
+|---|---|---|
+| **Bluetooth LE MIDI** (chuẩn MMA, 2015) | Đàn có "Bluetooth MIDI" sẵn (nhiều đàn Roland, Kawai, Casio, Yamaha đời mới) | Hướng chính. Gói tin có mốc thời gian 13 bit (ms) → khử dao động được. Service `03B80E5A-EDE8-4B33-A751-6CE34EC4C700`, characteristic `7772E5DB-3868-4112-A1A9-F2669D106BF3` |
+| Bộ chuyển BLE MIDI (Yamaha MD-BT01 / UD-BT01, CME WIDI…) | Đàn chỉ có USB / MIDI 5 chân | Đàn hiện ra như thiết bị BLE MIDI → cùng một đường code |
+| RTP-MIDI (Wi-Fi) / cầu nối Raspberry Pi | BLE trên Windows quá trễ, hoặc đàn không có BLE | Giai đoạn tuỳ chọn |
+| Bluetooth **audio** của đàn | — | Chỉ phát tiếng ra loa đàn, **không phải MIDI**; app cần ghi rõ để người dùng khỏi nhầm |
+
+Hỗ trợ BLE MIDI theo nền tảng:
+
+| Nền tảng | Cách làm | Ghi chú |
+|---|---|---|
+| Windows / macOS (Tauri) | Rust `btleplug` (WinRT / CoreBluetooth) nói thẳng GATT BLE MIDI, app tự quét/kết nối | Không cần ghép đôi trong cài đặt hệ thống (ghép BLE MIDI trên Windows rất rối). USB vẫn qua midir như cũ. macOS cần `NSBluetoothAlwaysUsageDescription` trong Info.plist |
+| Android (Tauri) | Plugin Kotlin: quét BLE lọc theo service MIDI → `MidiManager.openBluetoothDevice()` (API 23+), xin `requestConnectionPriority(HIGH)` | WebView Android không có Web MIDI / Web Bluetooth → bắt buộc native. Tiện thể dùng `MidiManager` cho **MIDI USB trên Android** (hiện chưa có) |
+| Web — Chrome / Edge (desktop, Android) | Web Bluetooth + bộ giải mã BLE MIDI | Cần HTTPS (piano.dainn.online có) và cú bấm của người dùng để mở hộp chọn thiết bị |
+| Web — Safari / Firefox | Không có Web Bluetooth | Báo rõ, gợi ý Chrome/Edge hoặc bản desktop |
+
+### Kiến trúc
+
+- **Bộ mã hoá/giải mã BLE MIDI viết một lần** trong `piano-core` (Rust, có test), dùng qua WASM cho web và trực tiếp trong
+  desktop: tách gói (header + timestamp), running status, nhiều sự kiện trong một gói, SysEx kéo dài nhiều gói, mốc thời gian
+  quay vòng 13 bit. Chiều ra (phát bài ra đàn): đóng gói theo MTU (mặc định 20 byte, xin MTU lớn hơn nếu được).
+- **Thêm backend vào `MidiService`** (`web/src/input/types.ts`), không đổi phần còn lại của app:
+  `MidiDevice` thêm `transport: 'usb' | 'ble'` (+ độ mạnh sóng khi quét); dịch vụ thêm `scan()` / `stopScan()` cho BLE.
+  Desktop: lệnh Tauri `ble_*` + sự kiện (như `midi_*` hiện có). Android: plugin Tauri mobile. Web: `midiBluetooth.ts`.
+- **Mốc thời gian sự kiện**: `MidiNoteEvent.time` hiện là lúc frontend nhận. Với BLE, dựng lại thời điểm bấm từ timestamp
+  trong gói (đồng bộ đồng hồ đàn ↔ `performance.now()` bằng trượt cửa sổ tối thiểu) → chấm điểm không bị dao động
+  của khoảng kết nối BLE (7,5–30 ms).
+
+### Độ trễ và chấm điểm
+
+- Bù **độ trễ đầu vào** riêng cho từng thiết bị (USB ≈ 0, BLE ≈ 10–30 ms), trừ vào thời điểm sự kiện trước khi chấm.
+- **Hiệu chỉnh bằng máy đếm nhịp** (đã có): bật gõ nhịp, bấm một phím đúng phách 8–16 lần → lấy trung vị độ lệch làm độ trễ
+  đầu vào; lưu theo tên thiết bị.
+- Windows 11: thử xin thông số kết nối ưu tiên thông lượng (`BluetoothLEPreferredConnectionParameters`) để giảm khoảng kết nối.
+
+### Trải nghiệm
+
+- Cài đặt → Đàn MIDI: mục **Bluetooth** — nút Quét, danh sách đàn tìm thấy (tên, sóng), Kết nối / Ngắt; nút trạng thái
+  trên thanh luyện tập hiện biểu tượng Bluetooth và tên đàn.
+- Tự nối lại đàn dùng lần trước khi mở app / khi đàn bật lại; rớt kết nối → nhả mọi phím đang giữ (như rút USB),
+  báo và tự thử lại.
+- Gợi ý theo hãng: tắt kết nối Bluetooth MIDI ở app điện thoại khác (một đàn chỉ nhận một kết nối BLE MIDI),
+  bật chế độ Bluetooth MIDI trên đàn, bộ chuyển cho đàn chỉ có USB.
+
+### Lộ trình
+
+| Giai đoạn | Nội dung | Kiểm chứng |
+|---|---|---|
+| **W0. Khảo sát** | HP508: xác nhận cổng USB Computer chạy USB MIDI chuẩn (máy tính nhận không cần driver Roland), chọn hướng A/B/C; với bộ chuyển BLE: quét/kết nối, ghi log gói BLE MIDI trên Windows, macOS, Android; đo độ trễ | Bảng độ trễ/dao động theo nền tảng; chốt hướng kết nối |
+| **W1. Codec BLE MIDI** | Rust trong `piano-core` + WASM, đồng bộ đồng hồ | Test với gói mẫu (gói chuẩn, nhiều sự kiện, SysEx nhiều gói, timestamp quay vòng); fuzz không panic |
+| **W2. Desktop** | `btleplug`: quét, kết nối, nhận/gửi, tự nối lại; UI Bluetooth trong Cài đặt | Cắm USB **và** nối BLE cùng lúc với một đàn, so thời điểm cùng một nốt → độ trễ/dao động thật; rớt sóng không kẹt phím |
+| **W3. Android** | Plugin Kotlin `MidiManager` (BLE + USB), quyền Bluetooth (Android 12+: `BLUETOOTH_SCAN` / `BLUETOOTH_CONNECT`) | Trên máy thật: luyện tập + chờ phím qua BLE; MIDI USB qua cáp OTG |
+| **W4. Web** | Web Bluetooth (Chrome/Edge) dùng codec WASM | piano.dainn.online trên Chrome Windows và Chrome Android |
+| **W5. Hiệu chỉnh + hoàn thiện** | Độ trễ đầu vào theo thiết bị, hiệu chỉnh bằng gõ nhịp, thông báo/gợi ý | Sau hiệu chỉnh, chơi đúng nhịp → phần lớn "Perfect" như khi dùng USB |
+| W6. Wi-Fi (hướng B / C) | Cầu nối Raspberry Pi (ALSA → WebSocket, có tự tìm trong mạng qua mDNS) và/hoặc RTP-MIDI; backend `MidiService` mới cho desktop/Android | Làm nếu chọn hướng B, hoặc nếu BLE trên Windows không đạt |
+
+### Rủi ro
+
+- **BLE trên Windows trễ/dao động hơn macOS/Android** (khoảng kết nối 15–30 ms) → timestamp + bù độ trễ; nếu vẫn kém thì W6.
+- Hành vi khác nhau giữa hãng (chế độ Bluetooth MIDI phải bật tay, đàn chỉ nhận một kết nối) → gợi ý trong app, test trên đàn thật.
+- Phát bài ra đàn qua BLE: băng thông thấp, đoạn nhạc dày có thể trễ → giới hạn mật độ / cảnh báo; ưu tiên chiều vào (chơi, chấm điểm).
+- Cần thiết bị thật để kiểm chứng; máy dev chưa có đàn BLE.
+
 ## Rủi ro
 
 - **Chất lượng OMR**: PDF xuất từ phần mềm nhận tốt, scan khá, ảnh chụp kém → thử sớm ở Phase 0.

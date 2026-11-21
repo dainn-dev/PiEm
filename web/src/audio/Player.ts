@@ -18,9 +18,14 @@
 // Đầu ra (VoiceSink): PianoSampler (Web Audio) hoặc MidiOutSink (MIDI ra đàn). Player chỉ dùng đồng hồ
 // `sink.now()` nên mỗi sink có thể có đồng hồ riêng; đổi sink bằng setOutput(). Pedal của bài luôn được
 // tính vào thời điểm nhả (prepareNotes), kể cả khi ra MIDI: không gửi CC64, chỉ trì hoãn note-off.
+//
+// Gõ nhịp "theo bài": tíc ở từng phách (lưới beatGrid từ Song.measures) được lên lịch trong cùng vòng lập lịch,
+// qua cùng các đoạn [from, to) như nốt nhạc → khớp tốc độ / lặp A–B / tua. Đếm vào (play({countIn})): mốc đầu tiên
+// lùi thêm một ô nhịp, các tíc đếm vào kêu trong khoảng chờ đó; `time` đứng yên ở vị trí bắt đầu cho tới khi bài chạy.
 
 import type { Hand, Song, SongNote } from '../core/song';
-import type { PlaybackEngine, Voice, VoiceSink } from './types';
+import type { PlaybackEngine, PlayOptions, Voice, VoiceSink } from './types';
+import { beatGrid, beatIndexAt, beatKind, EMPTY_GRID, type BeatGrid, type BeatState, type ClickSink } from './metronome';
 
 export const MIN_RATE = 0.25;
 export const MAX_RATE = 1.5;
@@ -115,8 +120,10 @@ export function segments(v0: number, v1: number, loop: Loop, end: number): Segme
   while (v < v1 && out.length < 10000) {
     const base = b + (k - 1) * len;
     const offset = base - a;
-    const from = Math.max(v, base) - offset;
-    const to = Math.min(v1, base + len) - offset;
+    // Mép vòng gán thẳng a / b: tính bằng phép trừ (base − offset) lệch số thực (vd. 7.2 − 4.8 = 2.4000000000000004)
+    // → nốt / phách nằm đúng tại a bị bỏ ở một số vòng.
+    const from = v <= base ? a : v - offset;
+    const to = v1 >= base + len ? b : v1 - offset;
     if (to > from) out.push({ from, to, offset });
     v = Math.max(v, Math.min(v1, base + len));
     k++;
@@ -240,6 +247,15 @@ export class Player implements PlaybackEngine {
   /** Bù độ trễ thêm do người dùng hiệu chỉnh (giây), cộng vào độ trễ đo được (vd. tai nghe Bluetooth). */
   latencyOffset = 0;
 
+  /** Gõ nhịp theo bài khi đang phát. */
+  metronome = false;
+  /** Cho phép đếm vào một ô nhịp khi play({ countIn: true }). */
+  countIn = false;
+  private click: ClickSink | null = null;
+  private grid: BeatGrid = EMPTY_GRID;
+  /** Đếm vào đang diễn ra: phách đầu kêu lúc `start` (giờ sink), mỗi phách `len` giây. */
+  private counting: { start: number; len: number; beats: number; beatType: number } | null = null;
+
   constructor(sampler: VoiceSink) {
     this.sampler = sampler;
   }
@@ -277,6 +293,32 @@ export class Player implements PlaybackEngine {
     return this.sampler;
   }
 
+  /** Lưới phách của bài (rỗng nếu bài không có thông tin ô nhịp). */
+  get beats(): BeatGrid {
+    return this.grid;
+  }
+
+  /** Nơi phát tiếng tíc (gõ nhịp theo bài + đếm vào). */
+  setClickSink(sink: ClickSink | null): void {
+    this.click?.cancel();
+    this.click = sink;
+  }
+
+  /** Phách đang được nghe: đếm vào, hoặc phách của bài khi đang phát. null nếu không có. */
+  currentBeat(): BeatState | null {
+    const heard = this.sampler.now() - this.latency;
+    const c = this.counting;
+    if (c && heard < c.start + c.beats * c.len) {
+      if (heard < c.start) return null;
+      const beat = Math.min(c.beats - 1, Math.floor((heard - c.start) / c.len));
+      return { beat, beats: c.beats, kind: beatKind(beat, c.beats, c.beatType), countIn: true };
+    }
+    if (!this._playing) return null;
+    const i = beatIndexAt(this.grid, this.time);
+    if (i < 0) return null;
+    return { beat: this.grid.beat[i], beats: this.grid.bar[i], kind: this.grid.kinds[i] as BeatState['kind'] };
+  }
+
   /**
    * Đổi đầu ra (vd. PianoSampler ↔ MidiOutSink). Dừng nhanh mọi tiếng của bài trên đầu ra cũ (với MIDI là
    * gửi note-off); đang phát thì phát tiếp từ vị trí đang nghe trên đầu ra mới (như seek tại chỗ).
@@ -304,13 +346,14 @@ export class Player implements PlaybackEngine {
     this._playing = false;
     this._song = song;
     this.prepared = prepareNotes(song.notes, song.pedal, song.duration);
+    this.grid = beatGrid(song.measures, song.duration);
     this._loop = null;
     this.position = 0;
     this.anchors = [];
     this.emit();
   }
 
-  play(): void {
+  play(opts: PlayOptions = {}): void {
     const song = this._song;
     if (!song || this._playing) return;
     this.sampler.unlock();
@@ -319,7 +362,7 @@ export class Player implements PlaybackEngine {
     if (!this._loop && pos >= song.duration - 1e-3) pos = 0;
     this._playing = true;
     this.latency = this.measureLatency();
-    this.startFrom(pos);
+    this.startFrom(pos, opts.countIn && this.countIn ? this.scheduleCountIn(pos) : 0);
     this.lastTickAt = -1;
     this.timer = setInterval(() => this.tick(), TICK_MS);
     this.tick();
@@ -416,10 +459,10 @@ export class Player implements PlaybackEngine {
     return Math.max(0, this.sampler.outputLatency() + this.latencyOffset);
   }
 
-  /** Bắt đầu một chuỗi mốc mới tại vị trí pos (sau START_DELAY). */
-  private startFrom(pos: number): void {
+  /** Bắt đầu một chuỗi mốc mới tại vị trí pos (sau START_DELAY, cộng thêm `delay` giây — vd. đếm vào). */
+  private startFrom(pos: number, delay = 0): void {
     const now = this.sampler.now();
-    this.anchors = [{ ctx: now + START_DELAY, pos, rate: this._rate, loop: this._loop }];
+    this.anchors = [{ ctx: now + START_DELAY + delay, pos, rate: this._rate, loop: this._loop }];
     this.scheduledUntil = pos;
     this.active = [];
   }
@@ -441,6 +484,34 @@ export class Player implements PlaybackEngine {
     return sH;
   }
 
+  /**
+   * Lên lịch một ô nhịp đếm vào trước vị trí pos (số phách và độ dài phách của ô chứa pos, theo tốc độ đang phát;
+   * bài không có ô nhịp → 4 phách 0,5 s). Trả về thời gian (giây) cần lùi mốc bắt đầu.
+   */
+  private scheduleCountIn(pos: number): number {
+    if (!this.click) return 0;
+    const g = this.grid;
+    let beats = 4;
+    let beatType = 4;
+    let len = 0.5;
+    if (g.times.length) {
+      // Phách tại pos (hoặc phách đầu tiên sau pos).
+      let i = beatIndexAt(g, pos);
+      if (i < 0) {
+        i = 0;
+        while (i < g.times.length - 1 && g.times[i] < pos) i++;
+      }
+      beats = g.bar[i];
+      len = g.lens[i];
+      beatType = g.unit[i];
+    }
+    const wall = len / this._rate;
+    const start = this.sampler.now() + START_DELAY;
+    for (let k = 0; k < beats; k++) this.click.play(start + k * wall, beatKind(k, beats, beatType));
+    this.counting = { start, len: wall, beats, beatType };
+    return beats * wall;
+  }
+
   private tick(): void {
     const song = this._song;
     if (!song || !this._playing || !this.anchors.length) return;
@@ -457,7 +528,8 @@ export class Player implements PlaybackEngine {
     // Mẫu chưa nạp xong / AudioContext chưa chạy: giữ nguyên vị trí, đẩy mốc tới.
     if (!this.sampler.loaded) {
       const a = this.anchors[this.anchors.length - 1];
-      this.anchors = [{ ...a, ctx: now + START_DELAY, pos: this.scheduledUntil }];
+      // max: giữ khoảng chờ đếm vào (mốc đang ở tương lai) thay vì kéo về sớm hơn.
+      this.anchors = [{ ...a, ctx: Math.max(a.ctx, now + START_DELAY), pos: this.scheduledUntil }];
       return;
     }
 
@@ -487,6 +559,18 @@ export class Player implements PlaybackEngine {
           this.active.push({ voice, endSong: this.prepared.releaseAt[i], offset: seg.offset, hand: note.hand });
         }
       }
+      // Gõ nhịp theo bài: tíc ở các phách nằm trong cùng các đoạn vừa lên lịch.
+      if (this.metronome && this.click && this.grid.times.length) {
+        const { times, kinds } = this.grid;
+        for (const seg of segments(this.scheduledUntil, vTo, cur.loop, song.duration)) {
+          const end = lowerBound(times, seg.to);
+          for (let i = lowerBound(times, seg.from); i < end; i++) {
+            const t = ctxAt(cur, times[i] + seg.offset);
+            if (t < now - 0.05) continue;
+            this.click.play(Math.max(t, now), kinds[i] as BeatState['kind']);
+          }
+        }
+      }
       this.scheduledUntil = vTo;
     }
 
@@ -513,8 +597,10 @@ export class Player implements PlaybackEngine {
     this.emit();
   }
 
-  /** Dừng mọi tiếng của bài (huỷ cả tiếng đã lên lịch nhưng chưa kêu). */
+  /** Dừng mọi tiếng của bài (huỷ cả tiếng đã lên lịch nhưng chưa kêu), kể cả tíc gõ nhịp / đếm vào. */
   private stopVoices(fast: boolean): void {
+    this.click?.cancel();
+    this.counting = null;
     const now = this.sampler.now();
     for (const v of this.voices) this.sampler.release(v.voice, now, fast);
     this.voices = [];

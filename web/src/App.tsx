@@ -4,6 +4,9 @@ import { PlaybackVisualizer } from './scene/PlaybackVisualizer';
 import { CameraRig } from './scene/CameraRig';
 import { PianoSampler } from './audio/PianoSampler';
 import { Player } from './audio/Player';
+import { MetronomeController } from './audio/MetronomeController';
+import { MicListener } from './input/mic/MicListener';
+import { micHints } from './input/mic/hints';
 import { bindComputerKeyboard } from './ui/computerKeyboard';
 import { Transport } from './ui/Transport';
 import { Minimap } from './ui/Minimap';
@@ -15,6 +18,7 @@ import { isTypingTarget } from './ui/format';
 import { PracticeBar, PracticeModeSwitch } from './ui/PracticeBar';
 import { NARROW_PORTRAIT, useMediaQuery } from './ui/useMediaQuery';
 import { MidiStatusButton, loadPlayThrough } from './ui/MidiPanel';
+import { MicStatusButton } from './ui/MicPanel';
 import { JudgmentFeed } from './ui/JudgmentFeed';
 import { ResultsCard } from './ui/ResultsCard';
 import { UpdateManager } from './platform/updater';
@@ -90,6 +94,10 @@ interface Engine {
   /** Gom phím người chơi (chuột, bàn phím, đàn MIDI) → tiếng, chấm điểm, màu phím. */
   router: InputRouter;
   midi: MidiService;
+  /** Gõ nhịp (theo bài / tự do) và đếm vào. */
+  metronome: MetronomeController;
+  /** Nghe tiếng đàn qua micro (đàn cơ / đàn không cắm dây). */
+  mic: MicListener;
   /** Phím người dùng đang giữ (midi → số nguồn giữ), cho minimap. */
   userKeys: ReadonlyMap<number, number>;
   noteOn: (midi: number, velocity?: number) => void;
@@ -185,6 +193,7 @@ export function App() {
     });
     const player = new Player(sampler);
     player.latencyOffset = loadLatencyMs() / 1000; // bù độ trễ người dùng chỉnh trong Cài đặt
+    const metronome = new MetronomeController(player, sampler);
     const visualizer = new PlaybackVisualizer(piano, player);
     const rig = new CameraRig(piano, player);
     const hands = new HandsController(piano, player);
@@ -206,6 +215,27 @@ export function App() {
     const midi = createMidiService();
     const dispatchMidi = (e: MidiInputEvent) => router.midiEvent(e);
     const offMidi = midi.onEvent(dispatchMidi);
+
+    // Micro: nốt nghe được đi cùng đường với đàn MIDI (không phát lại tiếng). Gợi ý từ bản nhạc ~20 lần/giây.
+    const mic = new MicListener();
+    const offMic = mic.onNote((e) => {
+      if (e.type === 'on') router.down(e.midi, e.velocity, 'mic', e.time);
+      else router.up(e.midi, 'mic');
+    });
+    let lastHint = 0;
+    const offMicHints = piano.addFrameListener(() => {
+      if (mic.status !== 'on') return;
+      const now = performance.now();
+      if (now - lastHint < 50) return;
+      lastHint = now;
+      const h = micHints(player.song, player.time, player.playing, {
+        mode: practice.mode,
+        hands: practice.hands,
+        group: practice.holding || practice.mode === 'wait' ? practice.group : null,
+      });
+      mic.setHints(h.expected, h.suppressed);
+    });
+    mic.resume();
     let inputId = midi.input?.id ?? null;
     const offDevices = midi.onDevicesChanged(() => {
       // Đổi/rút đàn khi đang giữ phím → nhả hết, tránh phím kẹt.
@@ -239,6 +269,8 @@ export function App() {
       practice,
       router,
       midi,
+      metronome,
+      mic,
       userKeys: router.userKeys,
       noteOn,
       noteOff,
@@ -248,10 +280,15 @@ export function App() {
     return () => {
       unbind();
       stopAuto();
+      offMic();
+      offMicHints();
+      mic.dispose();
+      router.releaseSource('mic');
       offMidi();
       offDevices();
       midi.dispose();
       practice.dispose();
+      metronome.dispose();
       hands.dispose();
       rig.dispose();
       visualizer.dispose();
@@ -441,7 +478,7 @@ export function App() {
     engine.sampler.unlock();
     engine.player.seek(engine.player.loop?.[0] ?? 0);
     engine.practice.resetStats();
-    engine.player.play();
+    engine.player.play({ countIn: true });
   }, [engine]);
 
   // Báo cho camera phần canvas bị HUD + bảng bản nhạc (trên) và dock minimap + transport (dưới) che,
@@ -597,6 +634,7 @@ export function App() {
           </button>
           {engine && <PracticeModeSwitch controller={engine.practice} />}
           {engine && !narrowPortrait && midiButton}
+          {engine && !narrowPortrait && <MicStatusButton mic={engine.mic} onOpen={() => openSettings('mic')} />}
           {engine && !narrowPortrait && <PracticeBar controller={engine.practice} hasSong={!!song} />}
         </div>
         {hasUpdate && !settings.open && (
@@ -635,6 +673,7 @@ export function App() {
           {narrowPortrait && (
             <PracticeBar controller={engine.practice} hasSong={!!song}>
               {midiButton}
+              <MicStatusButton mic={engine.mic} onOpen={() => openSettings('mic')} />
             </PracticeBar>
           )}
           <Transport
@@ -646,6 +685,7 @@ export function App() {
             onOpenFile={(f) => void openFile(f)}
             sheet={hasSheet ? { open: sheetOpen, onToggle: toggleSheet } : null}
             onReview={score.omr ? reopenReview : null}
+            metronome={engine.metronome}
           />
         </div>
       )}
@@ -671,6 +711,7 @@ export function App() {
             midiOut,
             onMidiOut: changeMidiOut,
           }}
+          mic={engine.mic}
           onError={showError}
           octave={octave}
           updates={updates}

@@ -614,6 +614,16 @@ kbd {
   pointer-events: auto;
 }
 
+/* Dock trên bảng bản nhạc (z 2): bảng nổi Gõ nhịp nằm trong .transport — backdrop-filter tạo ngữ cảnh xếp lớp riêng,
+   nên z-index của bảng nổi chỉ có tác dụng trong dock. Đang mở bảng nổi → nâng trên cả bảng nhạc thả nổi (z 4). */
+.dock {
+  z-index: 3;
+}
+
+.dock:has(.metro-pop) {
+  z-index: 7;
+}
+
 /* Nút / thanh điều khiển: chạm nhanh không bị trình duyệt hiểu thành phóng to hay chọn chữ. */
 .dock,
 .top-right,
@@ -887,6 +897,260 @@ kbd {
 .btn.hand.muted .hand-icon {
   color: var(--muted);
   opacity: 0.55;
+}
+
+/* ------------------------------------------------------------ micro */
+
+.mic-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mic-meter {
+  height: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+}
+
+.mic-meter-bar {
+  width: 0;
+  height: 100%;
+  background: var(--user);
+  border-radius: 4px;
+  transition: width 0.06s linear;
+}
+
+.mic-meter-bar[data-hot='1'] {
+  background: #f87171;
+}
+
+.mic-tune {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nút trạng thái micro (cạnh nút đàn MIDI): chấm co giãn theo mức âm. */
+.btn.mic-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+  background: var(--panel);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.btn.mic-btn.on {
+  color: var(--user);
+}
+
+.btn.mic-btn.error {
+  color: #f87171;
+}
+
+.mic-dot {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform 0.08s linear;
+}
+
+.btn.mic-btn:not(.on) .mic-dot {
+  display: none;
+}
+
+.practice-bar .btn.mic-btn {
+  width: 36px;
+  height: 36px;
+  margin-left: 4px;
+}
+
+@media (max-height: 600px) and (orientation: landscape) {
+  .top-right .btn.mic-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* ------------------------------------------------------------ gõ nhịp */
+
+/* Bảng nổi định vị theo .transport (position: relative), mở lên phía trên thanh điều khiển. */
+.metro {
+  display: inline-flex;
+}
+
+.btn.metro-btn {
+  position: relative;
+}
+
+/* Đèn nhịp trên nút. */
+.metro-flash {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.metro-flash[data-kind='beat'] {
+  background: var(--accent);
+}
+
+.metro-flash[data-kind='accent'] {
+  background: var(--beat-accent, #fb7185);
+  box-shadow: 0 0 6px var(--beat-accent, #fb7185);
+}
+
+.metro-pop {
+  position: absolute;
+  left: 8px;
+  bottom: calc(100% + 8px);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(340px, calc(100vw - 2 * var(--edge) - 16px));
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  background: rgba(24, 25, 30, 0.97);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  animation: toast-in 0.15s ease-out;
+  touch-action: manipulation;
+}
+
+.metro-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.metro-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.metro-count {
+  flex: 1;
+  font-size: 12px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.metro-head .toggle {
+  align-items: center;
+}
+
+.metro-head .toggle-track {
+  margin-top: 0;
+}
+
+/* Dãy chấm theo phách của ô nhịp. */
+.metro-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  min-height: 16px;
+}
+
+.metro-dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  transition:
+    background 0.05s,
+    transform 0.05s;
+}
+
+.metro-dots span[data-on='beat'] {
+  background: var(--accent);
+  transform: scale(1.15);
+}
+
+.metro-dots span[data-on='accent'] {
+  background: var(--beat-accent, #fb7185);
+  transform: scale(1.3);
+}
+
+.metro-pop .seg-row {
+  justify-content: space-between;
+}
+
+.metro-pop .seg-btn {
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.metro-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.metro-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.metro-bpm {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.metro-bpm-value {
+  min-width: 3.5ch;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn.metro-step {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+  font-size: 17px;
+}
+
+@media (pointer: coarse) {
+  .metro-pop .btn,
+  .metro-pop .seg-btn,
+  .metro-pop .toggle {
+    min-height: 36px;
+  }
+
+  .metro-pop .toggle {
+    align-items: center;
+  }
+
+  .metro-pop .toggle-track {
+    margin-top: 0;
+  }
+
+  .btn.metro-step {
+    width: 40px;
+  }
 }
 
 /* ------------------------------------------------------------ thanh tua */
@@ -2486,6 +2750,15 @@ kbd {
     font-size: 0;
   }
 
+  .transport .btn.metro-btn {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+
   .transport .song-meta {
     margin-left: 2px;
   }
@@ -2634,7 +2907,9 @@ kbd {
     padding: 8px 12px;
   }
 
-  .hud .label {
+  /* Như bố cục ngang gọn: dòng trạng thái (đang tải…) làm HUD rộng ra, đẩy nút Cài đặt / chế độ tràn màn hình. */
+  .hud .label,
+  .hud .status {
     display: none;
   }
 
@@ -2706,6 +2981,10 @@ kbd {
     display: none;
   }
 
+  .practice-bar .btn.mic-btn {
+    margin-left: 0;
+  }
+
   .transport {
     padding: 8px 10px 10px;
   }
@@ -2733,6 +3012,14 @@ kbd {
 
   .transport .song-sub {
     display: none;
+  }
+
+  .transport .btn.metro-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
   }
 
   /* Hàng 2 duy nhất: [−] 100% [+] · A B ✕ · ✋ ✋ (nhãn "Tốc độ" / "Lặp" và chữ trên nút tay nằm trong tooltip). */
@@ -2810,5 +3097,21 @@ kbd {
 
   .sheet-panel.large {
     height: 92px;
+  }
+}
+
+/* Điện thoại dọc rất hẹp (≤ 380 px): khi có cả nút đàn MIDI và micro, thu khoảng cách để thanh luyện tập vẫn một hàng. */
+@media (max-width: 380px) and (orientation: portrait) {
+  .practice-bar,
+  .practice-bar.active {
+    gap: 4px;
+  }
+
+  .practice-bar .seg-btn {
+    padding: 0 7px;
+  }
+
+  .practice-bar .pb-right {
+    gap: 4px;
   }
 }

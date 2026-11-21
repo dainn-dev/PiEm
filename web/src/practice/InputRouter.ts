@@ -1,8 +1,8 @@
-// Gom mọi nguồn phím của người chơi (chuột, bàn phím máy tính, đàn MIDI) về một đường:
+// Gom mọi nguồn phím của người chơi (chuột, bàn phím máy tính, đàn MIDI, micro) về một đường:
 // tiếng (sampler, tuỳ nguồn) → chấm điểm (PracticeController) → màu phím (PlaybackVisualizer).
 //
 // Đàn điện tự phát tiếng nên mặc định KHÔNG phát lại note MIDI qua sampler (playMidiThrough = false);
-// chuột/bàn phím máy tính luôn kêu qua sampler như trước.
+// micro là tiếng đàn thật nên không bao giờ phát lại; chuột/bàn phím máy tính luôn kêu qua sampler như trước.
 
 import type { PianoSampler } from '../audio/PianoSampler';
 import type { NoteResult } from '../core/practice';
@@ -10,7 +10,10 @@ import type { MidiInputEvent } from '../input/types';
 import { JUDGE_COLOR, USER_COLOR, type PlaybackVisualizer } from '../scene/PlaybackVisualizer';
 import type { PracticeController } from './PracticeController';
 
-export type InputSource = 'pointer' | 'keyboard' | 'midi';
+export type InputSource = 'pointer' | 'keyboard' | 'midi' | 'mic';
+
+/** Bù độ trễ tối đa (giây) theo nguồn: micro nhận nốt sau ~80–100 ms (phân tích phổ), các nguồn khác gần như tức thì. */
+const MAX_DELAY: Record<InputSource, number> = { pointer: 0.1, keyboard: 0.1, midi: 0.1, mic: 0.3 };
 
 /** Màu phím người chơi theo kết quả chấm (null = không chấm → xanh lá như chơi tự do). */
 export function judgmentColor(result: NoteResult | null): number {
@@ -56,14 +59,14 @@ export class InputRouter {
     const key = `${source}:${midi}`;
     if (this.held.has(key)) this.up(midi, source); // note-on lặp không có note-off
     const { sampler, visualizer, controller } = this.deps;
-    const sound = source !== 'midi' || this.playMidiThrough;
+    const sound = source === 'pointer' || source === 'keyboard' || (source === 'midi' && this.playMidiThrough);
     if (sound) {
       sampler.unlock();
       if (this.sustained.delete(midi)) sampler.noteOff(midi);
       sampler.noteOn(midi, velocity);
     }
     this.held.set(key, sound);
-    const result = controller.noteOn(midi, eventTime);
+    const result = controller.noteOn(midi, eventTime, MAX_DELAY[source]);
     visualizer.userDown(midi, judgmentColor(result));
     this.userKeys.set(midi, (this.userKeys.get(midi) ?? 0) + 1);
     this.deps.onNote?.(midi);

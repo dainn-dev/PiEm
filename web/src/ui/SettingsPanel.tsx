@@ -8,8 +8,10 @@ import { MidiSettings, Toggle } from './MidiPanel';
 import { Segmented } from './Segmented';
 import { AboutSettings } from './AboutSettings';
 import type { UpdateManager } from '../platform/updater';
+import type { MicListener } from '../input/mic/MicListener';
+import { MicSettings } from './MicPanel';
 
-export type SettingsSection = 'view' | 'sheet' | 'midi' | 'audio' | 'keys' | 'about';
+export type SettingsSection = 'view' | 'sheet' | 'midi' | 'mic' | 'audio' | 'keys' | 'about';
 
 const LATENCY_KEY = 'piem.latencyMs';
 const LATENCY_MIN = -100;
@@ -58,6 +60,7 @@ interface SettingsPanelProps {
   onError: (text: string) => void;
   octave: number;
   updates: UpdateManager;
+  mic: MicListener;
 }
 
 /**
@@ -65,7 +68,7 @@ interface SettingsPanelProps {
  * Luôn gắn trong DOM (để trượt vào/ra mượt); khi đóng thì `inert` — không nhận focus, không nhận chuột.
  */
 export function SettingsPanel(props: SettingsPanelProps) {
-  const { open, section, onClose, rig, player, hands, sheet, midi, onError, octave, updates } = props;
+  const { open, section, onClose, rig, player, hands, sheet, midi, onError, octave, updates, mic } = props;
   const bodyRef = useRef<HTMLDivElement>(null);
   const [latency, setLatency] = useState(() => Math.round(player.latencyOffset * 1000));
 
@@ -147,6 +150,9 @@ export function SettingsPanel(props: SettingsPanelProps) {
             />
           </Section>
 
+          <Section id="mic" title="Nghe qua micro">
+            <MicSettings mic={mic} />
+          </Section>
           <Section id="audio" title="Âm thanh">
             <label className="settings-range">
               <span className="settings-range-head">

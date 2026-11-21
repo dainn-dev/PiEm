@@ -4,6 +4,8 @@ import type { Hand, Song } from '../core/song';
 import { SeekBar } from './SeekBar';
 import { isTypingTarget } from './format';
 import { SCORE_ACCEPT, SCORE_FORMATS_TEXT } from '../score/scoreFiles';
+import type { MetronomeController } from '../audio/MetronomeController';
+import { MetronomeButton } from './MetronomePanel';
 
 const RATE_MIN = 25;
 const RATE_MAX = 150;
@@ -23,6 +25,8 @@ interface TransportProps {
   sheet?: { open: boolean; onToggle: () => void } | null;
   /** Bài đến từ OMR → liên kết mở lại màn hình kiểm tra. */
   onReview?: (() => void) | null;
+  /** Máy đếm nhịp (nút "Gõ nhịp"). */
+  metronome?: MetronomeController;
 }
 
 /** Thanh điều khiển phát phía dưới: mở bài, phát/dừng, tua, tốc độ, loop A–B, tắt từng tay. */
@@ -35,6 +39,7 @@ export function Transport({
   busyText,
   sheet,
   onReview,
+  metronome,
 }: TransportProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [playing, setPlaying] = useState(player.playing);
@@ -72,7 +77,7 @@ export function Transport({
     }
     unlockAudio();
     if (player.time >= song.duration - 0.01) player.seek(player.loop?.[0] ?? 0);
-    player.play();
+    player.play({ countIn: true }); // người dùng bấm Phát → đếm vào nếu đang bật
   }, [player, song, unlockAudio]);
 
   const applyLoop = useCallback(
@@ -176,6 +181,7 @@ export function Transport({
               <IconSheet /> Bản nhạc
             </Btn>
           )}
+          {metronome && <MetronomeButton controller={metronome} />}
           <input
             ref={fileRef}
             type="file"

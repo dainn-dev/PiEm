@@ -207,16 +207,16 @@ export class PracticeController {
   }
 
   /**
-   * Người chơi bấm phím (chuột, bàn phím máy tính, đàn MIDI). `eventTime` = performance.now() (ms)
-   * lúc nhận sự kiện, để bù độ trễ xử lý. Trả về kết quả chấm, hoặc null nếu không chấm (chế độ nghe,
+   * Người chơi bấm phím (chuột, bàn phím máy tính, đàn MIDI, micro). `eventTime` = performance.now() (ms)
+   * lúc phím được đánh (MIDI: lúc nhận; micro: thời điểm khởi âm ước lượng), để bù độ trễ xử lý — tối đa `maxDelay` giây. Trả về kết quả chấm, hoặc null nếu không chấm (chế độ nghe,
    * bài đang dừng…).
    */
-  noteOn(midi: number, eventTime?: number): NoteResult | null {
+  noteOn(midi: number, eventTime?: number, maxDelay = MAX_INPUT_DELAY): NoteResult | null {
     const matcher = this.matcher;
     if (!this.accepting || !matcher) return null;
     let t = this.player.time;
     if (eventTime !== undefined && this.player.playing) {
-      const delay = Math.min(MAX_INPUT_DELAY, Math.max(0, (performance.now() - eventTime) / 1000));
+      const delay = Math.min(maxDelay, Math.max(0, (performance.now() - eventTime) / 1000));
       t = Math.max(0, t - delay * this.player.rate);
     }
     const result = matcher.noteOn(midi, t);
