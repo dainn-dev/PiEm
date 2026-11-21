@@ -207,6 +207,15 @@ Quyền micro: Windows (WebView2 tự hỏi), Android (`RECORD_AUDIO`), macOS (`
 mẫu âm và tiếng ồn giả lập — cần thu vài đoạn trên HP508 / đàn cơ qua micro điện thoại / laptop để chỉnh (test `debug_file`
 đọc file f32 thô qua `LISTEN_FILE`).
 
+### Cập nhật trong app cho Android (0.4.2, 2026-11-21)
+
+- Web (`platform/updater.ts`): đọc `api.github.com/repos/<release repo>/releases/latest` (repo lấy từ `release.config.json`
+  lúc build), so phiên bản, lấy APK + `digest` SHA-256 do GitHub công bố.
+- `MainActivity` (`PiEmNative.downloadUpdate` / `installUpdate`): tải về cache/updates, kiểm SHA-256, tên gói, chữ ký trùng
+  bản đang cài; mở trình cài đặt qua FileProvider (`REQUEST_INSTALL_PACKAGES`; lần đầu mở trang cấp quyền).
+- Thử trên máy thật (vivo, Android 16): bản thử 0.4.0 tự thấy 0.4.1 khi mở app → tải → kiểm → trình cài đặt → lên 0.4.1.
+  vivo thêm cảnh báo "App registration verification failed" (app ngoài cửa hàng) — tích ô xác nhận để cài tiếp.
+
 ## Kế hoạch: kết nối không dây với đàn điện (chưa làm)
 
 ### Mục tiêu

@@ -1,6 +1,8 @@
 // Cập nhật phần mềm.
 // - Desktop (Tauri): lệnh Rust update_* (tauri-plugin-updater: tải gói cài đã ký, kiểm chữ ký, cài, mở lại).
 // - Web: so mã build trong /version.json (sinh khi `vite build`) với bản đang chạy → tải lại trang.
+// - Android: tìm APK trong GitHub Release mới nhất (__RELEASE_REPO__); MainActivity tải, kiểm SHA-256 + chữ ký,
+//   mở trình cài đặt hệ thống (PiEmNative.downloadUpdate / installUpdate, tiến độ qua sự kiện `piem-update`).
 // UpdateManager giữ trạng thái chung cho nút Cài đặt (chấm báo) và mục "Thông tin & cập nhật".
 import { isAndroid, isTauri } from '.';
 
@@ -11,7 +13,7 @@ export interface UpdateInfo {
   date?: string | null;
 }
 
-/** desktop: tự cập nhật · web: tải lại trang · android: cài APK mới (chưa có kênh tự cập nhật). */
+/** desktop: tự cập nhật · web: tải lại trang · android: tải APK mới rồi mở trình cài đặt hệ thống. */
 export type UpdateKind = 'desktop' | 'web' | 'android';
 
 export type UpdateStatus =
@@ -91,17 +93,85 @@ const webBackend = (): Backend => ({
   },
 });
 
-const androidBackend = (): Backend => ({
-  kind: 'android',
-  async configured() {
-    return false;
-  },
-  async check() {
-    return null;
-  },
-  async download() {},
-  async install() {},
-});
+/** Lệnh cập nhật của MainActivity (APK cũ không có → coi như chưa hỗ trợ). */
+interface AndroidUpdateBridge {
+  downloadUpdate?: (url: string, sha256: string) => boolean;
+  installUpdate?: () => 'started' | 'permission' | 'missing';
+}
+
+interface UpdateEventDetail {
+  state: 'progress' | 'done' | 'error';
+  downloaded?: number;
+  total?: number | null;
+  message?: string;
+}
+
+interface GithubAsset {
+  name: string;
+  browser_download_url: string;
+  digest?: string | null;
+}
+
+/** So phiên bản dạng 1.2.3 (bỏ "v" và phần sau "-" / "+"). */
+export function newerVersion(a: string, b: string): boolean {
+  const parts = (v: string) => v.replace(/^v/, '').split(/[-+]/)[0].split('.').map((x) => Number(x) || 0);
+  const pa = parts(a);
+  const pb = parts(b);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d > 0;
+  }
+  return false;
+}
+
+const androidBackend = (): Backend => {
+  const bridge = () => window.PiEmNative as AndroidUpdateBridge | undefined;
+  let apk: { url: string; sha256: string } | null = null;
+  return {
+    kind: 'android',
+    async configured() {
+      return !!__RELEASE_REPO__ && typeof bridge()?.downloadUpdate === 'function';
+    },
+    async check() {
+      const res = await fetch(`https://api.github.com/repos/${__RELEASE_REPO__}/releases/latest`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`Không đọc được danh sách bản phát hành (HTTP ${res.status})`);
+      const rel = (await res.json()) as { tag_name: string; body?: string | null; published_at?: string | null; assets: GithubAsset[] };
+      const version = rel.tag_name.replace(/^v/, '');
+      const asset = rel.assets.find((a) => /\.apk$/i.test(a.name));
+      if (!asset || !newerVersion(version, __APP_VERSION__)) return null;
+      apk = {
+        url: asset.browser_download_url,
+        sha256: asset.digest?.startsWith('sha256:') ? asset.digest.slice(7) : '',
+      };
+      return { version, currentVersion: __APP_VERSION__, notes: rel.body ?? null, date: rel.published_at ?? null };
+    },
+    download(onProgress) {
+      return new Promise<void>((resolve, reject) => {
+        const b = bridge();
+        if (!apk || !b?.downloadUpdate) return reject(new Error('Chưa có bản cập nhật để tải.'));
+        const onEvent = (e: Event) => {
+          const d = (e as CustomEvent<UpdateEventDetail>).detail;
+          if (d.state === 'progress') return onProgress(d.downloaded ?? 0, d.total ?? null);
+          window.removeEventListener('piem-update', onEvent);
+          if (d.state === 'done') resolve();
+          else reject(new Error(`Không tải được: ${d.message ?? 'lỗi không rõ'}`));
+        };
+        window.addEventListener('piem-update', onEvent);
+        if (!b.downloadUpdate(apk.url, apk.sha256)) {
+          window.removeEventListener('piem-update', onEvent);
+          reject(new Error('Đang tải bản cập nhật khác.'));
+        }
+      });
+    },
+    async install() {
+      const r = bridge()?.installUpdate?.();
+      if (r === 'permission') {
+        throw new Error('Bật "Cho phép từ nguồn này" cho PiEm trong trang vừa mở, quay lại rồi bấm Cài đặt lần nữa.');
+      }
+      if (r !== 'started') throw new Error('Không thấy file cập nhật — hãy kiểm tra và tải lại.');
+    },
+  };
+};
 
 const AUTO_KEY = 'piem.update.auto';
 
@@ -184,6 +254,8 @@ export class UpdateManager {
     this.set({ status: 'installing', error: null });
     try {
       await this.backend.install();
+      // Android: trình cài đặt hệ thống đã mở; người dùng có thể huỷ → để bấm cài lại được.
+      if (this.kind === 'android') this.set({ status: 'ready' });
     } catch (err) {
       this.set({ status: 'ready', error: message(err) });
     }

@@ -6,3 +6,5 @@ declare const __APP_VERSION__: string;
 declare const __BUILD_ID__: string;
 /** Thời điểm build (ISO 8601). */
 declare const __BUILD_TIME__: string;
+/** Repo GitHub chứa bản phát hành ("owner/repo", rỗng nếu chưa cấu hình) — bản Android tìm APK mới ở đây. */
+declare const __RELEASE_REPO__: string;

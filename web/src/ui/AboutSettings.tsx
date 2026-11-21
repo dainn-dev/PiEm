@@ -114,14 +114,7 @@ export function AboutSettings({ updates }: { updates: UpdateManager }) {
         checked={auto}
         onChange={(on) => updates.setAutoCheck(on)}
         label="Tự kiểm tra cập nhật khi mở ứng dụng"
-        disabled={updates.kind === 'android'}
-        hint={
-          updates.kind === 'desktop'
-            ? 'Chỉ kiểm tra và báo; tải về và cài khi bạn đồng ý'
-            : updates.kind === 'web'
-              ? 'Báo khi có bản web mới'
-              : 'Chưa có trên Android'
-        }
+        hint={updates.kind === 'web' ? 'Báo khi có bản web mới' : 'Chỉ kiểm tra và báo; tải về và cài khi bạn đồng ý'}
       />
 
       <details className="about-credits">
@@ -144,7 +137,7 @@ function UpdateStatusLine({ state, kind }: { state: UpdateState; kind: UpdateKin
       return (
         <div className="update-status">
           {kind === 'android'
-            ? 'Bản Android: cập nhật bằng cách cài file APK mới.'
+            ? 'Bản Android này chưa tự cập nhật được — cài file APK mới từ trang phát hành.'
             : kind === 'desktop'
               ? 'Chưa cấu hình máy chủ cập nhật (plugins.updater.endpoints trong tauri.conf.json).'
               : 'Bản dev — chỉ bản build mới kiểm tra cập nhật.'}
@@ -173,7 +166,7 @@ function UpdateStatusLine({ state, kind }: { state: UpdateState; kind: UpdateKin
     case 'ready':
       return (
         <div className="update-status new">
-          Đã tải và kiểm tra chữ ký bản <b>{v}</b> — sẵn sàng cài.
+          Đã tải và kiểm tra {kind === 'android' ? 'mã băm, chữ ký' : 'chữ ký'} bản <b>{v}</b> — sẵn sàng cài.
         </div>
       );
     case 'installing':
@@ -229,7 +222,11 @@ function UpdateActions({ updates, state }: { updates: UpdateManager; state: Upda
   if (s === 'ready') {
     return (
       <div key="confirm" className="update-confirm" role="alertdialog" aria-label="Xác nhận cài đặt">
-        <span>Ứng dụng sẽ đóng để cài bản {state.info?.version} rồi tự mở lại.</span>
+        <span>
+          {updates.kind === 'android'
+            ? `Android sẽ mở trình cài đặt — bấm Cài đặt / Cập nhật để lên bản ${state.info?.version}.`
+            : `Ứng dụng sẽ đóng để cài bản ${state.info?.version} rồi tự mở lại.`}
+        </span>
         <div className="update-actions">
           <button
             type="button"

@@ -64,7 +64,7 @@ node scripts/android-release.mjs --install      # APK arm64 ký bằng piem-andr
 
 Cần Android SDK + NDK (`ANDROID_HOME`), JDK (`JAVA_HOME`) và **Windows Developer Mode** (Tauri tạo symlink thư viện vào project Android). Máy đang có bản ký bằng khoá khác (vd. khoá debug) phải gỡ trước: `adb uninstall dev.piem.desktop`. Nếu chạy `--publish` sau khi build APK cùng phiên bản, APK được đính kèm vào GitHub Release.
 
-Bản Android: chơi, phát MIDI/MusicXML, bản nhạc, bàn tay, luyện tập bằng chạm. Chưa có: đàn MIDI USB (WebView Android không có Web MIDI), nhận dạng PDF, tự cập nhật (cài APK mới).
+Bản Android: chơi, phát MIDI/MusicXML, bản nhạc, bàn tay, luyện tập bằng chạm hoặc nghe qua micro. Cập nhật trong app (từ 0.4.2): Cài đặt → Thông tin & cập nhật tìm APK trong GitHub Release mới nhất, tải về, kiểm SHA-256 + chữ ký trùng bản đang cài rồi mở trình cài đặt hệ thống (lần đầu Android hỏi quyền cài ứng dụng cho PiEm) — nên mỗi bản phát hành cần kèm APK (`android-release.mjs` trước `release.mjs --publish`). Chưa có: đàn MIDI USB (WebView Android không có Web MIDI), nhận dạng PDF.
 
 **Web (máy chủ nhà, Docker + Cloudflare Tunnel):**
 

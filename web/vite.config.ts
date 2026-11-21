@@ -1,12 +1,15 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json';
+import release from '../release.config.json';
 
 // Phiên bản app (đặt bằng `node scripts/release.mjs --version x.y.z`) + mã build duy nhất mỗi lần build.
 // Bản web so mã build trong /version.json với bản đang chạy để biết đã có bản mới (xem platform/updater.ts).
 const VERSION: string = pkg.version;
 const BUILD_TIME = new Date().toISOString();
 const BUILD_ID = `${VERSION}+${BUILD_TIME.replace(/\D/g, '').slice(0, 14)}`;
+// Repo GitHub chứa bản phát hành (release.config.json, đặt bằng `release.mjs setup-github`): bản Android tìm APK mới ở đây.
+const RELEASE_REPO: string = (release as { github?: string }).github ?? '';
 
 function versionFile(): Plugin {
   return {
@@ -29,6 +32,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(VERSION),
     __BUILD_ID__: JSON.stringify(BUILD_ID),
     __BUILD_TIME__: JSON.stringify(BUILD_TIME),
+    __RELEASE_REPO__: JSON.stringify(RELEASE_REPO),
   },
   publicDir: '../assets', // assets/models/piano.glb → /models/piano.glb
   clearScreen: false,

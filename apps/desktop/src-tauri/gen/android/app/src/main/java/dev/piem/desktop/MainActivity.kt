@@ -1,14 +1,27 @@
 package dev.piem.desktop
 
+import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import org.json.JSONObject
 
 /**
  * PiEm (sửa tay, không phải file sinh tự động — giữ lại khi chạy lại `tauri android init`).
@@ -20,6 +33,10 @@ import androidx.core.view.WindowInsetsControllerCompat
  *   `window.PiEmNative.safeAreaInsets()` (JSON) và `window.__piemInsets` + sự kiện `piem-insets` khi đổi.
  *   Web đọc trong web/src/platform/safeArea.ts → biến CSS --native-safe-*.
  * - textZoom = 100: bố cục dùng chiều cao cố định cho nút/thanh; cỡ chữ hệ thống lớn làm chữ tràn khỏi nút.
+ * - Cập nhật trong app (web/src/platform/updater.ts tìm APK mới trên GitHub Releases):
+ *   `PiEmNative.downloadUpdate(url, sha256)` tải về cache/updates/ (báo tiến độ qua sự kiện `piem-update`), kiểm
+ *   SHA-256 (GitHub công bố cho từng file) + tên gói + chữ ký trùng bản đang cài; `PiEmNative.installUpdate()` mở
+ *   trình cài đặt hệ thống (lần đầu: trang cho phép "cài ứng dụng không rõ nguồn" cho PiEm).
  */
 class MainActivity : TauriActivity() {
   private var webView: WebView? = null
@@ -91,8 +108,134 @@ class MainActivity : TauriActivity() {
     )
   }
 
+  // ── Cập nhật trong app ──
+
+  @Volatile
+  private var downloading = false
+
+  private fun updateFile() = File(File(cacheDir, "updates"), "PiEm-update.apk")
+
+  /** Báo trang web: {state: 'progress'|'done'|'error', downloaded?, total?, message?}. */
+  private fun emitUpdate(detail: JSONObject) {
+    val wv = webView ?: return
+    wv.post {
+      wv.evaluateJavascript("window.dispatchEvent(new CustomEvent('piem-update',{detail:$detail}));", null)
+    }
+  }
+
+  private fun download(url: String, sha256: String) {
+    val file = updateFile()
+    file.parentFile?.mkdirs()
+    file.delete()
+    val part = File(file.parentFile, file.name + ".part")
+    val digest = MessageDigest.getInstance("SHA-256")
+    var conn: HttpURLConnection? = null
+    try {
+      conn = (URL(url).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 20_000
+        readTimeout = 30_000
+        instanceFollowRedirects = true // github.com → objects.githubusercontent.com (cùng https)
+      }
+      if (conn.responseCode !in 200..299) throw IOException("máy chủ trả HTTP ${conn.responseCode}")
+      val total = conn.contentLengthLong.takeIf { it > 0 }
+      var done = 0L
+      var lastEmit = 0L
+      conn.inputStream.use { input ->
+        part.outputStream().use { out ->
+          val buf = ByteArray(64 * 1024)
+          while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            out.write(buf, 0, n)
+            digest.update(buf, 0, n)
+            done += n
+            val now = System.currentTimeMillis()
+            if (now - lastEmit > 200) {
+              lastEmit = now
+              emitUpdate(
+                JSONObject().put("state", "progress").put("downloaded", done).put("total", total ?: JSONObject.NULL),
+              )
+            }
+          }
+        }
+      }
+      val hex = digest.digest().joinToString("") { "%02x".format(it) }
+      if (sha256.isNotEmpty() && !hex.equals(sha256, ignoreCase = true)) {
+        throw IOException("file tải về bị hỏng (SHA-256 không khớp)")
+      }
+      checkApk(part)
+      if (!part.renameTo(file)) throw IOException("không lưu được file cập nhật")
+      emitUpdate(JSONObject().put("state", "done").put("downloaded", done))
+    } catch (e: Exception) {
+      part.delete()
+      emitUpdate(JSONObject().put("state", "error").put("message", e.message ?: e.toString()))
+    } finally {
+      conn?.disconnect()
+      downloading = false
+    }
+  }
+
+  /** APK phải cùng tên gói và cùng chữ ký với bản đang cài (Android cũng chặn, nhưng báo sớm và rõ hơn). */
+  private fun checkApk(apk: File) {
+    val flags =
+      if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
+      else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+    val pm = packageManager
+    val archive = pm.getPackageArchiveInfo(apk.path, flags) ?: throw IOException("file tải về không phải APK hợp lệ")
+    if (archive.packageName != packageName) throw IOException("APK không phải của PiEm (${archive.packageName})")
+    val installed = pm.getPackageInfo(packageName, flags)
+    val mine = signatures(installed)
+    if (mine.isEmpty() || signatures(archive) != mine) {
+      throw IOException("APK ký bằng khoá khác bản đang cài — không cài đè được")
+    }
+  }
+
+  private fun signatures(info: PackageInfo): Set<String> {
+    val sigs =
+      if (Build.VERSION.SDK_INT >= 28) {
+        info.signingInfo?.let { si -> if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory }
+      } else {
+        @Suppress("DEPRECATION") info.signatures
+      }
+    return sigs.orEmpty().map { it.toCharsString() }.toSet()
+  }
+
   private inner class Bridge {
     @JavascriptInterface
     fun safeAreaInsets(): String = insetsJson
+
+    /** Bắt đầu tải APK mới (chỉ https); false nếu đang tải hoặc URL không hợp lệ. Kết quả qua sự kiện `piem-update`. */
+    @JavascriptInterface
+    fun downloadUpdate(url: String, sha256: String): Boolean {
+      if (!url.startsWith("https://") || downloading) return false
+      downloading = true
+      Thread({ download(url, sha256) }, "piem-update").start()
+      return true
+    }
+
+    /** "started" (đã mở trình cài đặt) · "permission" (đã mở trang cấp quyền cài) · "missing" (chưa tải). */
+    @JavascriptInterface
+    fun installUpdate(): String {
+      val file = updateFile()
+      if (!file.exists()) return "missing"
+      if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+        runOnUiThread {
+          startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+          )
+        }
+        return "permission"
+      }
+      val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", file)
+      runOnUiThread {
+        startActivity(
+          Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+      }
+      return "started"
+    }
   }
 }

@@ -4,6 +4,8 @@
     <!-- Nghe tiếng đàn qua micro (Cài đặt → Nghe qua micro); WebView xin quyền khi trang gọi getUserMedia. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Cập nhật trong app: mở trình cài đặt hệ thống cho APK mới đã tải (Cài đặt → Thông tin & cập nhật). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
