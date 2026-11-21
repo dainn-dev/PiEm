@@ -5,7 +5,12 @@
 // Gợi ý từ bản nhạc (setHints): nốt người chơi sắp phải bấm (ngưỡng thấp hơn) và nốt app đang tự phát qua loa (bị bỏ qua
 // nếu lọt vào micro). Cài đặt (bật, micro, độ nhạy) lưu trong localStorage.
 
-import workletUrl from './capture-worklet.js?url';
+import workletSource from './capture-worklet.js?raw';
+
+// Nạp worklet bằng Blob URL (giống nhau ở dev và bản build): Vite nhúng file nhỏ thành data: URL, mà addModule với
+// data: URL không chắc chạy trên mọi WebView (WKWebView của macOS).
+let workletUrl: string | null = null;
+const getWorkletUrl = () => (workletUrl ??= URL.createObjectURL(new Blob([workletSource], { type: 'text/javascript' })));
 import { loadCore, type Core } from '../../core';
 
 export interface MicNoteEvent {
@@ -189,7 +194,7 @@ export class MicListener {
         return;
       }
       const ctx = new AudioContext({ latencyHint: 'interactive' });
-      await ctx.audioWorklet.addModule(workletUrl);
+      await ctx.audioWorklet.addModule(getWorkletUrl());
       const core = await loadCore();
       if (session !== this.session) {
         stream.getTracks().forEach((t) => t.stop());
