@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { t } from '../i18n';
 
 export interface ToastMessage {
   /** Đổi id để hiện lại cùng một nội dung (vd. mở lại đúng file lỗi). */
@@ -31,8 +32,8 @@ export function Toast({ message, onDismiss }: { message: ToastMessage | null; on
       <button
         type="button"
         className="toast-close"
-        title="Đóng"
-        aria-label="Đóng thông báo"
+        title={t('Đóng')}
+        aria-label={t('Đóng thông báo')}
         onClick={(e) => {
           e.currentTarget.blur();
           onDismiss();

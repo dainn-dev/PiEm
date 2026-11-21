@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react';
 import type { PracticeController, PracticeSummary } from '../practice/PracticeController';
 import { formatPercent } from './format';
+import { t } from '../i18n';
 
 /** Vòng lặp A–B vẫn chạy tiếp nên bảng tổng kết vòng tự đóng sau chừng này. */
 const LOOP_SHOW_MS = 7000;
 
 function grade(acc: number): string {
-  if (acc >= 0.95) return 'Xuất sắc';
-  if (acc >= 0.85) return 'Rất tốt';
-  if (acc >= 0.7) return 'Khá';
-  if (acc >= 0.5) return 'Cần luyện thêm';
-  return 'Thử chậm lại nhé';
+  if (acc >= 0.95) return t('Xuất sắc');
+  if (acc >= 0.85) return t('Rất tốt');
+  if (acc >= 0.7) return t('Khá');
+  if (acc >= 0.5) return t('Cần luyện thêm');
+  return t('Thử chậm lại nhé');
 }
 
-const handsText = (h: Record<'L' | 'R', boolean>) => (h.L && h.R ? 'hai tay' : h.L ? 'tay trái' : 'tay phải');
+const handsText = (h: Record<'L' | 'R', boolean>) => (h.L && h.R ? t('hai tay') : h.L ? t('tay trái') : t('tay phải'));
 
 interface ResultsCardProps {
   controller: PracticeController;
@@ -47,32 +48,32 @@ export function ResultsCard({ controller, onReplay }: ResultsCardProps) {
   const wait = summary.mode === 'wait';
   const rows: [string, number, string][] = wait
     ? [
-        ['Đúng', s.perfect, 'ok'],
-        ['Sai', s.wrong, 'bad'],
+        [t('Đúng'), s.perfect, 'ok'],
+        [t('Sai'), s.wrong, 'bad'],
       ]
     : [
         ['Perfect', s.perfect, 'ok'],
-        ['Tốt', s.good, 'ok'],
-        ['Sớm', s.early, 'timing'],
-        ['Muộn', s.late, 'timing'],
-        ['Sai', s.wrong, 'bad'],
-        ['Lỡ', s.miss, 'miss'],
+        [t('Tốt'), s.good, 'ok'],
+        [t('Sớm'), s.early, 'timing'],
+        [t('Muộn'), s.late, 'timing'],
+        [t('Sai'), s.wrong, 'bad'],
+        [t('Lỡ'), s.miss, 'miss'],
       ];
 
   return (
-    <div className={`results ${summary.reason}`} role="dialog" aria-label="Kết quả luyện tập">
+    <div className={`results ${summary.reason}`} role="dialog" aria-label={t('Kết quả luyện tập')}>
       <div className="results-head">
         <div>
-          <div className="results-title">{summary.reason === 'loop' ? 'Hết một vòng lặp' : 'Kết quả'}</div>
+          <div className="results-title">{summary.reason === 'loop' ? t('Hết một vòng lặp') : t('Kết quả')}</div>
           <div className="results-sub" title={summary.songName}>
-            {summary.songName} · {wait ? 'Chờ phím' : 'Luyện tập'} · {handsText(summary.hands)}
+            {summary.songName} · {wait ? t('Chờ phím') : t('Luyện tập')} · {handsText(summary.hands)}
           </div>
         </div>
         <button
           type="button"
           className="toast-close"
-          title="Đóng"
-          aria-label="Đóng bảng kết quả"
+          title={t('Đóng')}
+          aria-label={t('Đóng bảng kết quả')}
           onClick={(e) => {
             e.currentTarget.blur();
             setSummary(null);
@@ -86,7 +87,7 @@ export function ResultsCard({ controller, onReplay }: ResultsCardProps) {
         <div className="results-grade">
           <div>{grade(s.accuracy)}</div>
           <div className="results-sub">
-            {s.total} note · combo cao nhất {s.maxCombo}
+            {t('{n} note · combo cao nhất {c}', { n: s.total, c: s.maxCombo })}
           </div>
         </div>
       </div>
@@ -109,7 +110,7 @@ export function ResultsCard({ controller, onReplay }: ResultsCardProps) {
               onReplay();
             }}
           >
-            Luyện lại
+            {t('Luyện lại')}
           </button>
           <button
             type="button"
@@ -119,7 +120,7 @@ export function ResultsCard({ controller, onReplay }: ResultsCardProps) {
               setSummary(null);
             }}
           >
-            Đóng
+            {t('Đóng')}
           </button>
         </div>
       )}

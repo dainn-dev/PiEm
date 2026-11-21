@@ -216,6 +216,149 @@ mẫu âm và tiếng ồn giả lập — cần thu vài đoạn trên HP508 / 
 - Thử trên máy thật (vivo, Android 16): bản thử 0.4.0 tự thấy 0.4.1 khi mở app → tải → kiểm → trình cài đặt → lên 0.4.1.
   vivo thêm cảnh báo "App registration verification failed" (app ngoài cửa hàng) — tích ô xác nhận để cài tiếp.
 
+### Đa ngôn ngữ: Tiếng Việt / English (2026-11-21)
+
+- `web/src/i18n`: kiểu gettext — câu tiếng Việt trong code là khoá, `t('Mở bài')`, tham số `{v}`; `en.ts` (~400 câu) có kiểu
+  `MsgKey` nên thiếu bản dịch là lỗi typecheck. `fmtInt` / `fmtDec` / `locale()` định dạng số, ngày theo ngôn ngữ.
+- Cài đặt → **Ngôn ngữ · Language**; lần đầu theo `navigator.languages`; lưu `piem.lang`; `<html lang>` theo ngôn ngữ.
+  Root (main.tsx) theo dõi ngôn ngữ → vẽ lại cả cây (engine 3D / âm thanh không khởi động lại); nhãn phím 3D dựng lại.
+- Tên nốt: tiếng Anh dùng Do Re Mi (fixed-do) hoặc C D E (mặc định tiếng Anh = C D E).
+- Kiểm chứng: quét chữ / tooltip / aria-label ở các màn hình chính khi chạy tiếng Anh — so với bản tiếng Việt không còn
+  câu chưa dịch; bố cục tiếng Anh không tràn ở máy tính, điện thoại ngang / dọc.
+- Chưa dịch: thông báo do phần Rust tạo (cảnh báo nhận dạng OMR, lỗi đàn MIDI / cập nhật của bản desktop), tiến độ do server
+  OMR gửi, và thông báo đã hiện trước khi đổi ngôn ngữ.
+
+### 0.5.0 — bài học, luyện ngón, lộ trình, bài hát (2026-11-21)
+
+- `web/src/learn/`: `levels.ts` (40 mức, 6 nhóm: tìm phím, luyện ngón, đọc nốt, hợp âm & quãng, chuỗi & gam, luyện tai),
+  `Trainer.ts` (chấm một phím / chuỗi / hợp âm, luyện + thử thách 60 s · 3 mạng, bài theo tiếng tíc chấm độ đều),
+  `path.ts` (7 chương, 1–3 sao ở 80 / 90 / 97 %, đạt 1 sao mở bài sau), `session.ts` (buổi tập hằng ngày: khởi động →
+  bài mới → ôn → đọc & nghe → thử thách; mục tiêu 10 phút hoặc xong buổi; chuỗi ngày).
+- Chỉ lượt luyện đầy đủ mới tính sao / kỷ lục; khối ngắn của buổi tập không tính. Lưu ở `localStorage` `piem.learn`.
+- Chương Nhịp: nhóm bài `rhythm` (đọc tiết tấu trên khuông bộ gõ, gõ phím bất kỳ theo tiếng tíc, chấm lệch từng nốt).
+- Bài hát: `songs.ts` (DSL → MusicXML, 9 bài phạm vi công cộng), `SongLesson.ts` (Nghe → Chờ phím từng tay → chậm 60 % →
+  đúng tốc độ, chấm bằng tổng kết của PracticeController; qua bước cuối ≥ 80 % thì ghi sao), bước `song:…` trong lộ trình
+  và khối Bài mới của buổi tập; tab Tự chọn → Bài hát.
+- Cài đặt → Tiến độ học: xuất file / sao chép mã JSON, nhập từ file / dán mã, xoá tiến độ (xác nhận ngay trong bảng).
+- Chưa có: đồng bộ tiến độ qua tài khoản; bài hát có phần đệm tay trái phức tạp hơn.
+
+## Kế hoạch: bài học cho người mới (một phần đã làm — xem mục trên)
+
+### Mục tiêu
+
+Người chưa biết gì sau ~4–6 tuần (10–15 phút/ngày) sẽ: tìm đúng mọi phím trắng / đen theo tên, đọc được nốt trên khoá
+Sol và khoá Fa quanh Đô giữa, giữ nhịp 4/4 với nốt tròn / trắng / đen, chơi được vài bài ngắn hai tay ở thế 5 ngón.
+Học bằng mọi cách nhập đang có: chạm màn hình, bàn phím máy tính, đàn MIDI, **micro** (bài học luôn biết trước nốt
+cần nghe → đúng trường hợp bộ nghe chính xác nhất).
+
+Nguyên tắc: mỗi bài một ý mới, ngắn (3–5 phút); luôn "xem → làm theo chậm → tự làm"; phản hồi ngay trên phím 3D;
+ôn lại đúng những nốt hay sai; chỉ dùng giai điệu thuộc phạm vi công cộng.
+
+### Quy ước tên nốt
+
+- Hiện cả hai: **Đô Rê Mi Fa Sol La Si** (cách gọi quen ở Việt Nam) và **C D E F G A B** kèm số quãng tám (C4 = Đô giữa,
+  phím Đô thứ 4 từ trái trên đàn 88 phím). Cài đặt chọn: Đô-Rê-Mi / C-D-E / cả hai / ẩn.
+- Phím đen: Đô thăng = Rê giáng (C♯ / D♭) — giới thiệu ở chương 5, trước đó chỉ phím trắng.
+
+### Giáo trình
+
+| Chương | Nội dung | Dạng bài |
+|---|---|---|
+| 0. Làm quen | Tư thế, số ngón 1–5 (ngón cái = 1) hai tay; nhóm 2 và 3 phím đen; tìm mọi phím Đô (bên trái nhóm 2 phím đen); Đô giữa | Giới thiệu, Tìm phím (chỉ Đô) |
+| 1. Thế Đô giữa | Tay phải Đô–Sol (C4–G4) ngón 1–5; tay trái Đô–Sol (C3–G3) ngón 5–1; tên 5 nốt | Tìm phím, Luyện ngón (đi lên / xuống, nhảy quãng), bài 5 nốt |
+| 2. Đọc khuông | Khuông nhạc, khoá Sol / khoá Fa, Đô giữa trên dòng kẻ phụ, nốt trên dòng / trong khe, đi bậc và nhảy bậc | Đọc nốt (thẻ khuông 1 nốt → bấm phím), đọc chuỗi ngắn |
+| 3. Nhịp | Phách, nhịp 4/4; nốt tròn / trắng / đen, dấu lặng; đếm "1-2-3-4" với gõ nhịp | Gõ nhịp (bấm phím bất kỳ đúng phách), bài có trường độ |
+| 4. Bài đầu tiên | Giai điệu 5 nốt tay phải, rồi tay trái giữ nốt dài, rồi hai tay | Bài hát: Nghe → Chờ phím → Luyện tập 60 % → 100 % |
+| 5. Mở rộng | Phím đen, dấu thăng / giáng; thế Sol (G); gam Đô trưởng một quãng tám có luồn ngón cái; hợp âm I–IV–V | Tìm phím (có phím đen), Luyện ngón, bài hát |
+| 6. Toàn bàn phím | Tên nốt ở mọi quãng tám (C1–C7), nhảy quãng tám, nốt dòng kẻ phụ | Tìm phím / Đọc nốt toàn dải, ôn tập |
+
+Bài hát (phạm vi công cộng, dựng lại bằng DSL bên dưới): Ode to Joy (Beethoven), Twinkle Twinkle / Ah vous dirai-je
+maman, Mary Had a Little Lamb, Au clair de la lune, Jingle Bells (điệp khúc), Happy Birthday, Minuet in G (đoạn đầu).
+
+### Dạng bài tập
+
+1. **Giới thiệu**: vài dòng chữ + phím 3D sáng theo nội dung (vd. tất cả phím Đô nhấp nháy), camera thu vào vùng phím
+   liên quan (dùng framing của CameraRig), bàn tay ảo đặt đúng thế tay.
+2. **Tìm phím** (note finder): hiện tên ("Rê", "E4", "Fa thăng") → bấm đúng phím. Không tính thời gian chuẩn, chỉ đúng / sai
+   + thời gian phản ứng. Sai thì phím đúng sáng lên. Mức: chỉ trong thế tay → một quãng tám → toàn dải; có / không nhãn trên phím.
+3. **Đọc nốt** (thẻ khuông): một nốt (rồi 2–4 nốt) vẽ trên khuông (SVG riêng, nhẹ hơn OSMD) → bấm phím. Sau khi đúng hiện
+   tên + phím để nối "hình trên khuông ↔ vị trí trên đàn".
+4. **Luyện ngón**: mẫu 5 ngón (1-2-3-4-5-4-3-2-1, 1-3-5-3-1…) chạy qua PracticeController sẵn có, Chờ phím trước, rồi
+   Luyện tập theo gõ nhịp; số ngón hiện trên bàn tay ảo và trên khuông.
+5. **Gõ nhịp**: mẫu trường độ trên một phím (hoặc phím bất kỳ) theo máy đếm nhịp; chấm lệch thời gian như chế độ Luyện tập.
+6. **Bài hát**: bài đầy đủ qua luồng sẵn có — Nghe (xem mẫu) → Chờ phím → Luyện tập ở 60 % → 80 % → 100 %; tay kia
+   app tự phát.
+
+### Cấu trúc một bài học
+
+```
+Giới thiệu → Xem mẫu (Nghe) → Làm theo (Chờ phím) → Kiểm tra (Luyện tập hoặc bài Tìm phím / Đọc nốt có chấm)
+→ Kết quả: 1–3 sao (độ chính xác ≥ 80 / 90 / 97 %), mở khoá bài sau ở 1 sao
+```
+
+Mỗi bước có nút làm lại / bỏ qua; kết quả dùng ResultsCard sẵn có (thêm sao + "nốt hay sai").
+
+### Ôn tập và tiến độ
+
+- Theo dõi từng nốt × dạng (tìm phím / đọc khoá Sol / đọc khoá Fa): số lần đúng / sai, thời gian phản ứng trung bình.
+- Ôn lặp lại ngắt quãng kiểu hộp Leitner: nốt sai về hộp 1 (hỏi lại ngay trong buổi), đúng nhanh lên hộp cao (hỏi thưa dần).
+  Bài "Ôn hôm nay" trộn nốt đến hạn với nốt mới của chương đang học.
+- Lưu cục bộ (`localStorage` `piem.learn`: bài đã xong + sao, thống kê nốt, chuỗi ngày học, mục tiêu phút/ngày).
+  Xuất / nhập JSON để chuyển máy (đồng bộ tài khoản để sau).
+
+### Trong app
+
+- Nút **Học** cạnh Mở bài → màn hình bản đồ bài học (chương → bài, sao, khoá / mở), "Tiếp tục" và "Ôn hôm nay".
+- Khi đang học: thanh bài học trên cùng (tên bài, bước 2/4, lời hướng dẫn ngắn, nút Thoát); thẻ Tìm phím / Đọc nốt nổi
+  trên đàn 3D; dùng lại panel bản nhạc, minimap piano roll, gõ nhịp, bàn tay ảo. Bố cục điện thoại ngang / dọc như hiện tại.
+- **Nhãn tên nốt trên phím 3D** (cũng dùng ngoài bài học): chữ ở đầu phím trắng (CanvasTexture / sprite), phím đen chỉ
+  khi đã học tới chương 5; tuỳ chọn chỉ hiện ở Đô / ở vùng đang học / tất cả.
+
+### Kiến trúc
+
+```
+web/src/learn/
+  notes.ts          tên nốt (Đô Rê Mi / C4…), phím đen, vị trí trên khuông (bậc so với dòng giữa)
+  dsl.ts            "C4q1 D4q2 E4h3 | ..." → Song (trường độ, ngón, tay, ô nhịp) → songToMusicXml để vẽ bản nhạc
+  curriculum.ts     chương / bài / bước dạng dữ liệu (TS, có kiểu) — không cần server
+  LessonController  máy trạng thái các bước; điều khiển Player / PracticeController / camera / nhãn phím
+  drills/           NoteFinder, NoteReader, RhythmTap: sinh câu hỏi (từ bộ lập lịch ôn), chấm, báo kết quả
+  progress.ts       lưu tiến độ + lập lịch Leitner
+ui/learn/           LessonMap, LessonBar, DrillCard, StaffCard (SVG), StarResult
+scene/KeyLabels.ts  nhãn tên nốt trên phím
+```
+
+Đầu vào đi qua InputRouter như hiện tại (thêm một "người nghe" cho drill); micro nhận gợi ý nốt từ drill đang hỏi
+(mở rộng micHints). Không cần sửa Rust trừ khi muốn chuyển DSL / lập lịch xuống piano-core để test chung.
+
+### Lộ trình
+
+1. **P1 — Vị trí nốt** — **xong (2026-11-21)**: `learn/notes.ts` (tên Đô Rê Mi / C4, phím đen ♯ / ♭), `scene/KeyLabels.ts`
+   (nhãn trên phím 3D, lún theo phím, mờ theo vùng tập trung), `learn/NoteFinder.ts` + `ui/NoteFinderPanel.tsx` (nút **Học**
+   → 6 mức Tìm phím; sai → hiện tên phím vừa bấm, sai 2 lần / Gợi ý → phím đúng sáng; đúng tên sai quãng tám báo riêng;
+   nốt hay sai / chậm được hỏi nhiều hơn; kết quả + kỷ lục, lưu `piem.learn.finder`), Cài đặt → **Tên nốt** (kiểu gọi
+   tên + nhãn: tắt / phím Đô / phím trắng / tất cả). Khi chơi: dừng bài, chế độ Nghe, camera ~3 quãng tám quanh vùng hỏi,
+   ẩn bàn tay ảo, micro chỉ chờ phím đang hỏi; thoát trả lại như cũ. Kiểm thử E2E (Edge): trả lời đúng / sai / sai quãng
+   tám / gợi ý / bỏ qua, kết quả, thoát; bố cục máy tính, điện thoại ngang / dọc.
+2. **P2 — Khung bài học**: DSL → Song, curriculum dạng dữ liệu, LessonController (giới thiệu → xem → chờ phím → kiểm
+   tra, sao), bản đồ bài học, lưu tiến độ; nội dung chương 0–1.
+3. **P3 — Đọc nốt và nhịp**: StaffCard SVG, trò Đọc nốt (khoá Sol, khoá Fa), Gõ nhịp; chương 2–3.
+4. **P4 — Bài hát**: chương 4–5 (bài phạm vi công cộng có ngón, hai tay, phím đen, gam Đô trưởng, hợp âm I–IV–V).
+5. **P5 — Ôn tập**: Leitner, "Ôn hôm nay", chuỗi ngày học, mục tiêu phút / ngày, xuất / nhập tiến độ; chương 6.
+
+### Kiểm chứng
+
+- Test đơn vị: DSL (trường độ, ô nhịp, ngón, tay), tên nốt / vị trí khuông mọi phím, lập lịch Leitner, chấm sao.
+- E2E qua `window.__piem` (bản dev): chạy hết một bài bằng sự kiện phím giả, bằng `midiInject` và bằng micro giả (WAV)
+  như bài thử micro; chụp màn hình bố cục bài học ở máy tính / điện thoại ngang / dọc.
+- Thử với người mới thật: 2–3 người học chương 0–2, ghi chỗ bị kẹt để chỉnh nội dung.
+
+### Câu hỏi mở
+
+- Thứ tự giới thiệu khuông nhạc: ngay chương 1 (song song với vị trí phím) hay sau khi quen thế tay như hiện tại?
+- Có cần chế độ cho trẻ em (chữ to, ít chữ, hình minh hoạ) không?
+- Đồng bộ tiến độ giữa máy tính và điện thoại (cần tài khoản / máy chủ) — để sau P5?
+
 ## Kế hoạch: kết nối không dây với đàn điện (chưa làm)
 
 ### Mục tiêu

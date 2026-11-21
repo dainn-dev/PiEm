@@ -9,10 +9,11 @@
 
 import { abortError } from './omrTauri';
 import type { OmrAvailability, OmrProgress, OmrResult, OmrService } from './omrTypes';
+import { t } from '../i18n';
 
 const BASE = '/api/omr';
 const POLL_MS = 500;
-const OFFLINE = 'Không kết nối được server OMR';
+const offline = () => t('Không kết nối được server OMR.');
 
 interface JobStatus extends OmrProgress {
   error?: string;
@@ -28,7 +29,7 @@ async function serverError(res: Response): Promise<Error> {
   } catch {
     // không phải JSON (vd proxy Vite báo server chưa chạy)
   }
-  return new Error(res.status >= 500 ? OFFLINE : `Server OMR trả lỗi ${res.status}`);
+  return new Error(res.status >= 500 ? offline() : t('Server OMR trả lỗi {status}', { status: res.status }));
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -52,7 +53,7 @@ async function request(url: string, init: RequestInit = {}): Promise<Response> {
     return await fetch(url, init);
   } catch (err) {
     if (init.signal?.aborted) throw abortError();
-    throw new Error(OFFLINE);
+    throw new Error(offline());
   }
 }
 
@@ -64,7 +65,7 @@ export class WebOmrService implements OmrService {
       const body = (await res.json()) as OmrAvailability;
       return { ok: body.ok, reason: body.reason, engine: body.engine };
     } catch {
-      return { ok: false, reason: OFFLINE };
+      return { ok: false, reason: offline() };
     }
   }
 
@@ -72,7 +73,7 @@ export class WebOmrService implements OmrService {
     if (signal?.aborted) throw abortError();
     const form = new FormData();
     form.append('file', file, file.name);
-    onProgress({ stage: 'queued', message: 'Đang tải file lên server', elapsed: 0 });
+    onProgress({ stage: 'queued', message: t('Đang tải file lên server'), elapsed: 0 });
     const created = await request(BASE, { method: 'POST', body: form, signal });
     if (!created.ok) throw await serverError(created);
     const { jobId } = (await created.json()) as { jobId: string };
@@ -84,7 +85,7 @@ export class WebOmrService implements OmrService {
     try {
       for (;;) {
         const res = await request(url, { signal, cache: 'no-store' });
-        if (res.status === 404) throw new Error('Server OMR không còn giữ việc nhận dạng này (có thể vừa khởi động lại)');
+        if (res.status === 404) throw new Error(t('Server OMR không còn giữ việc nhận dạng này (có thể vừa khởi động lại)'));
         if (!res.ok) throw await serverError(res);
         const s = (await res.json()) as JobStatus;
         if (s.error) throw new Error(s.error);

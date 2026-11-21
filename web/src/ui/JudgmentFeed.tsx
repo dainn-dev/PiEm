@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PracticeController, JudgmentEvent } from '../practice/PracticeController';
 import { noteName } from './format';
+import { t } from '../i18n';
 
 const MAX_ITEMS = 4;
 const SHOW_MS = 1400;
@@ -15,17 +16,17 @@ function describe(e: JudgmentEvent, wait: boolean): Item {
   const ms = Math.round(Math.abs(e.offset) * 1000);
   switch (e.judgment) {
     case 'perfect':
-      return { id: e.id, kind: 'ok', text: wait ? `Đúng ${noteName(e.midi)}` : 'Perfect' };
+      return { id: e.id, kind: 'ok', text: wait ? t('Đúng {n}', { n: noteName(e.midi) }) : 'Perfect' };
     case 'good':
-      return { id: e.id, kind: 'ok', text: 'Tốt' };
+      return { id: e.id, kind: 'ok', text: t('Tốt') };
     case 'early':
-      return { id: e.id, kind: 'timing', text: `Sớm ${ms}ms` };
+      return { id: e.id, kind: 'timing', text: t('Sớm {ms}ms', { ms }) };
     case 'late':
-      return { id: e.id, kind: 'timing', text: `Muộn ${ms}ms` };
+      return { id: e.id, kind: 'timing', text: t('Muộn {ms}ms', { ms }) };
     case 'wrong':
-      return { id: e.id, kind: 'bad', text: `Sai ${noteName(e.midi)}` };
+      return { id: e.id, kind: 'bad', text: t('Sai {n}', { n: noteName(e.midi) }) };
     case 'miss':
-      return { id: e.id, kind: 'miss', text: `Lỡ ${noteName(e.midi)}` };
+      return { id: e.id, kind: 'miss', text: t('Lỡ {n}', { n: noteName(e.midi) }) };
   }
 }
 

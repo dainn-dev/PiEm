@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import { loadPdfJs } from './pdf';
 import { scoreFileKind } from './scoreFiles';
+import { t } from '../i18n';
 
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3;
@@ -54,10 +55,13 @@ export function OriginalView({ file }: { file: File | null }) {
   return (
     <div className="orig">
       <div className="pane-tools">
-        <span className="pane-title">Bản gốc{file ? ` · ${file.name}` : ''}</span>
+        <span className="pane-title">
+          {t('Bản gốc')}
+          {file ? ` · ${file.name}` : ''}
+        </span>
         {kind === 'pdf' && pages > 0 && (
           <span className="pane-group">
-            <button type="button" className="btn tiny" disabled={page <= 1} onClick={() => goTo(page - 1)} title="Trang trước">
+            <button type="button" className="btn tiny" disabled={page <= 1} onClick={() => goTo(page - 1)} title={t('Trang trước')}>
               ‹
             </button>
             <span className="pane-page">
@@ -68,7 +72,7 @@ export function OriginalView({ file }: { file: File | null }) {
               className="btn tiny"
               disabled={page >= pages}
               onClick={() => goTo(page + 1)}
-              title="Trang sau"
+              title={t('Trang sau')}
             >
               ›
             </button>
@@ -78,7 +82,7 @@ export function OriginalView({ file }: { file: File | null }) {
       </div>
       <div ref={scrollRef} className="pane-scroll paper-bg" onScroll={onScroll}>
         {!file ? (
-          <div className="pane-msg">Không có bản gốc (bài mở từ file MusicXML)</div>
+          <div className="pane-msg">{t('Không có bản gốc (bài mở từ file MusicXML)')}</div>
         ) : kind === 'pdf' ? (
           <PdfPages file={file} width={pageWidth} onPages={setPages} />
         ) : (
@@ -93,18 +97,18 @@ export function ZoomControls({ zoom, onZoom }: { zoom: number; onZoom: (z: numbe
   const clamp = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
   return (
     <span className="pane-group">
-      <button type="button" className="btn tiny" title="Thu nhỏ" onClick={() => onZoom(clamp(zoom / ZOOM_STEP))}>
+      <button type="button" className="btn tiny" title={t('Thu nhỏ')} onClick={() => onZoom(clamp(zoom / ZOOM_STEP))}>
         −
       </button>
       <button
         type="button"
         className={`btn tiny${zoom === 1 ? ' active' : ''}`}
-        title="Vừa chiều rộng"
+        title={t('Vừa chiều rộng')}
         onClick={() => onZoom(1)}
       >
         {Math.round(zoom * 100)}%
       </button>
-      <button type="button" className="btn tiny" title="Phóng to" onClick={() => onZoom(clamp(zoom * ZOOM_STEP))}>
+      <button type="button" className="btn tiny" title={t('Phóng to')} onClick={() => onZoom(clamp(zoom * ZOOM_STEP))}>
         +
       </button>
     </span>
@@ -131,7 +135,7 @@ function PdfPages({ file, width, onPages }: { file: File; width: number; onPages
       if (cancelled) return;
       setDoc(d);
       onPages(d.numPages);
-    })().catch((err) => !cancelled && setError(`Không đọc được PDF: ${err instanceof Error ? err.message : err}`));
+    })().catch((err) => !cancelled && setError(t('Không đọc được PDF: {e}', { e: err instanceof Error ? err.message : String(err) })));
     return () => {
       cancelled = true;
       void task?.destroy(); // huỷ cả worker của tài liệu
@@ -167,7 +171,7 @@ function PdfPages({ file, width, onPages }: { file: File; width: number; onPages
       }
     })().catch((err) => {
       if (!cancelled && (err as { name?: string })?.name !== 'RenderingCancelledException') {
-        setError(`Không vẽ được PDF: ${err instanceof Error ? err.message : err}`);
+        setError(t('Không vẽ được PDF: {e}', { e: err instanceof Error ? err.message : String(err) }));
       }
     });
     return () => {
@@ -177,7 +181,7 @@ function PdfPages({ file, width, onPages }: { file: File; width: number; onPages
   }, [doc, width]);
 
   if (error) return <div className="pane-msg error">{error}</div>;
-  if (!doc) return <div className="pane-msg">Đang mở PDF…</div>;
+  if (!doc) return <div className="pane-msg">{t('Đang mở PDF…')}</div>;
   return (
     <div className="pdf-pages">
       {Array.from({ length: doc.numPages }, (_, i) => (
@@ -201,8 +205,7 @@ function ImageOriginal({ file, width }: { file: File; width: number }) {
   if (failed) {
     return (
       <div className="pane-msg">
-        Trình duyệt không hiển thị được ảnh này{/\.tiff?$/i.test(file.name) ? ' (TIFF)' : ''}. Bản nhận dạng vẫn dùng
-        được.
+        {t('Trình duyệt không hiển thị được ảnh này{tiff}. Bản nhận dạng vẫn dùng được.', { tiff: /\.tiff?$/i.test(file.name) ? ' (TIFF)' : '' })}
       </div>
     );
   }

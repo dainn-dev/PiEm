@@ -25,7 +25,14 @@ cargo run -p omr --bin omr-spike --release -- <thư-mục-pdf>   # thử Audiver
 
 Chơi thử: bấm chuột vào phím, hoặc gõ `A W S E D F T G Y H U J K` (Z/X đổi octave).
 
-Cài đặt: nút ⚙ góc trên phải mở bảng trượt từ bên phải gồm camera & bàn tay, bản nhạc, đàn MIDI, âm thanh (bù độ trễ tiếng/hình) và danh sách phím tắt; Esc hoặc bấm ra ngoài để đóng.
+Cài đặt: nút ⚙ góc trên phải mở bảng trượt từ bên phải gồm ngôn ngữ (Tiếng Việt / English), camera & bàn tay, tên nốt, bản nhạc, đàn MIDI, micro, âm thanh (bù độ trễ tiếng/hình) và danh sách phím tắt; Esc hoặc bấm ra ngoài để đóng.
+
+Học (nút 🎓 ở thanh dưới): tab **Hôm nay** (buổi tập ~10 phút app tự lập, chuỗi ngày, mục tiêu phút), **Lộ trình**
+(7 chương, sao 80 / 90 / 97 %, đạt thì mở bài sau) và **Tự chọn** (tìm phím, luyện ngón, đọc nốt, tiết tấu, hợp âm & quãng,
+chuỗi & gam, luyện tai — luyện hoặc thử thách 60 giây · 3 mạng; bài hát học theo bước Nghe → Chờ phím → 60 % → đúng tốc độ).
+Mã nguồn: `web/src/learn/`. Tiến độ lưu trong `localStorage`, xuất / nhập ở Cài đặt → Tiến độ học.
+
+Đa ngôn ngữ: chuỗi giao diện viết bằng tiếng Việt và bọc trong `t('…')` (`web/src/i18n`); câu tiếng Việt chính là khoá, bản dịch tiếng Anh nằm ở `web/src/i18n/en.ts` — thiếu bản dịch là lỗi typecheck. Lần đầu mở app chọn ngôn ngữ theo trình duyệt / hệ điều hành.
 
 Luyện với đàn điện: cắm đàn qua USB, bấm nút trạng thái đàn ở thanh luyện tập (mở Cài đặt → Đàn MIDI) để chọn thiết bị, chọn chế độ **Luyện tập** hoặc **Chờ phím** (phím `M`) và tay muốn luyện. Kiểm tra đàn có gửi tín hiệu không: `cargo run -p piem-desktop --example midi_ports -- monitor "<id>"`.
 

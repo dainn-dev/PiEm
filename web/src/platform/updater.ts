@@ -5,6 +5,7 @@
 //   mở trình cài đặt hệ thống (PiEmNative.downloadUpdate / installUpdate, tiến độ qua sự kiện `piem-update`).
 // UpdateManager giữ trạng thái chung cho nút Cài đặt (chấm báo) và mục "Thông tin & cập nhật".
 import { isAndroid, isTauri } from '.';
+import { t } from '../i18n';
 
 export interface UpdateInfo {
   version: string;
@@ -80,7 +81,7 @@ const webBackend = (): Backend => ({
   },
   async check() {
     const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`Không đọc được /version.json (HTTP ${res.status})`);
+    if (!res.ok) throw new Error(t('Không đọc được /version.json (HTTP {status})', { status: res.status }));
     const latest = (await res.json()) as { version: string; build: string; time?: string };
     if (latest.build === __BUILD_ID__) return null;
     return { version: latest.version, currentVersion: __APP_VERSION__, date: latest.time ?? null };
@@ -134,7 +135,7 @@ const androidBackend = (): Backend => {
     },
     async check() {
       const res = await fetch(`https://api.github.com/repos/${__RELEASE_REPO__}/releases/latest`, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`Không đọc được danh sách bản phát hành (HTTP ${res.status})`);
+      if (!res.ok) throw new Error(t('Không đọc được danh sách bản phát hành (HTTP {status})', { status: res.status }));
       const rel = (await res.json()) as { tag_name: string; body?: string | null; published_at?: string | null; assets: GithubAsset[] };
       const version = rel.tag_name.replace(/^v/, '');
       const asset = rel.assets.find((a) => /\.apk$/i.test(a.name));
@@ -148,27 +149,27 @@ const androidBackend = (): Backend => {
     download(onProgress) {
       return new Promise<void>((resolve, reject) => {
         const b = bridge();
-        if (!apk || !b?.downloadUpdate) return reject(new Error('Chưa có bản cập nhật để tải.'));
+        if (!apk || !b?.downloadUpdate) return reject(new Error(t('Chưa có bản cập nhật để tải.')));
         const onEvent = (e: Event) => {
           const d = (e as CustomEvent<UpdateEventDetail>).detail;
           if (d.state === 'progress') return onProgress(d.downloaded ?? 0, d.total ?? null);
           window.removeEventListener('piem-update', onEvent);
           if (d.state === 'done') resolve();
-          else reject(new Error(`Không tải được: ${d.message ?? 'lỗi không rõ'}`));
+          else reject(new Error(t('Không tải được: {e}', { e: d.message ?? t('lỗi không rõ') })));
         };
         window.addEventListener('piem-update', onEvent);
         if (!b.downloadUpdate(apk.url, apk.sha256)) {
           window.removeEventListener('piem-update', onEvent);
-          reject(new Error('Đang tải bản cập nhật khác.'));
+          reject(new Error(t('Đang tải bản cập nhật khác.')));
         }
       });
     },
     async install() {
       const r = bridge()?.installUpdate?.();
       if (r === 'permission') {
-        throw new Error('Bật "Cho phép từ nguồn này" cho PiEm trong trang vừa mở, quay lại rồi bấm Cài đặt lần nữa.');
+        throw new Error(t('Bật "Cho phép từ nguồn này" cho PiEm trong trang vừa mở, quay lại rồi bấm Cài đặt lần nữa.'));
       }
-      if (r !== 'started') throw new Error('Không thấy file cập nhật — hãy kiểm tra và tải lại.');
+      if (r !== 'started') throw new Error(t('Không thấy file cập nhật — hãy kiểm tra và tải lại.'));
     },
   };
 };

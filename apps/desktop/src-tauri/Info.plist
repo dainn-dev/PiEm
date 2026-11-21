@@ -4,6 +4,7 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>PiEm nghe tiếng đàn qua micro để nhận nốt bạn chơi (Cài đặt → Nghe qua micro).</string>
+  <!-- Hai ngôn ngữ trong một câu: hộp thoại xin quyền của macOS không theo ngôn ngữ chọn trong app. -->
+  <string>PiEm listens to your piano through the microphone to recognise the notes you play (Settings → Listen via microphone). · PiEm nghe tiếng đàn qua micro để nhận nốt bạn chơi (Cài đặt → Nghe qua micro).</string>
 </dict>
 </plist>

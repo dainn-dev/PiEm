@@ -3,6 +3,7 @@ import { loadCore } from '../core';
 import { nativeInfo, platformName, type NativeInfo } from '../platform';
 import type { UpdateKind, UpdateManager, UpdateState } from '../platform/updater';
 import { Toggle } from './MidiPanel';
+import { t, locale } from '../i18n';
 
 /** Tên + phiên bản engine hiển thị (WebView2 trên desktop Windows, trình duyệt trên web). */
 function engineName(): string {
@@ -17,7 +18,7 @@ function engineName(): string {
   const firefox = pick(/Firefox\/([\d.]+)/);
   if (firefox) return `Firefox ${firefox}`;
   const safari = pick(/Version\/([\d.]+).*Safari/);
-  return safari ? `Safari ${safari}` : 'Không rõ';
+  return safari ? `Safari ${safari}` : t('Không rõ');
 }
 
 function osName(native: NativeInfo | null): string {
@@ -30,13 +31,13 @@ function osName(native: NativeInfo | null): string {
   if (/Mac OS X/.test(ua)) return 'macOS';
   if (/Android/.test(ua)) return 'Android';
   if (/Linux/.test(ua)) return 'Linux';
-  return 'Không rõ';
+  return t('Không rõ');
 }
 
 const fmtBytes = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
 const fmtDate = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 /** Mục "Thông tin & cập nhật" trong bảng cài đặt. */
@@ -65,12 +66,12 @@ export function AboutSettings({ updates }: { updates: UpdateManager }) {
   );
 
   const rows: [string, string][] = [
-    ['Phiên bản', __APP_VERSION__ + (import.meta.env.DEV ? ' (dev)' : '')],
-    ['Ngày build', fmtDate(__BUILD_TIME__)],
-    ['Nền tảng', platformName],
+    [t('Phiên bản'), __APP_VERSION__ + (import.meta.env.DEV ? ' (dev)' : '')],
+    [t('Ngày build'), fmtDate(__BUILD_TIME__)],
+    [t('Nền tảng'), platformName],
     ['piano-core', core ? `${core} (WebAssembly)` : '—'],
-    ...(native ? ([['Lõi native', `Rust ${native.version}`]] as [string, string][]) : []),
-    ['Hệ điều hành', osName(native)],
+    ...(native ? ([[t('Lõi native'), `Rust ${native.version}`]] as [string, string][]) : []),
+    [t('Hệ điều hành'), osName(native)],
     ['Engine', engineName()],
   ];
 
@@ -92,7 +93,7 @@ export function AboutSettings({ updates }: { updates: UpdateManager }) {
       <div className="update-box" data-status={state.status}>
         <UpdateStatusLine state={state} kind={updates.kind} />
         {state.status === 'downloading' && state.progress && (
-          <div className="progress" aria-label="Tiến độ tải">
+          <div className="progress" aria-label={t('Tiến độ tải')}>
             <div
               className="progress-fill"
               style={{
@@ -113,17 +114,17 @@ export function AboutSettings({ updates }: { updates: UpdateManager }) {
       <Toggle
         checked={auto}
         onChange={(on) => updates.setAutoCheck(on)}
-        label="Tự kiểm tra cập nhật khi mở ứng dụng"
-        hint={updates.kind === 'web' ? 'Báo khi có bản web mới' : 'Chỉ kiểm tra và báo; tải về và cài khi bạn đồng ý'}
+        label={t('Tự kiểm tra cập nhật khi mở ứng dụng')}
+        hint={updates.kind === 'web' ? t('Báo khi có bản web mới') : t('Chỉ kiểm tra và báo; tải về và cài khi bạn đồng ý')}
       />
 
       <details className="about-credits">
-        <summary>Ghi công & giấy phép</summary>
+        <summary>{t('Ghi công & giấy phép')}</summary>
         <ul>
-          <li>Tiếng đàn: Salamander Grand Piano — Alexander Holm (CC-BY 3.0)</li>
-          <li>Mô hình bàn tay: WebXR Input Profiles generic hand — Amazon (MIT)</li>
-          <li>Nhận dạng PDF: Audiveris (AGPL-3.0), chạy như chương trình riêng</li>
-          <li>Hiển thị bản nhạc: OpenSheetMusicDisplay (BSD-3-Clause) · 3D: three.js (MIT)</li>
+          <li>{t('Tiếng đàn: Salamander Grand Piano — Alexander Holm (CC-BY 3.0)')}</li>
+          <li>{t('Mô hình bàn tay: WebXR Input Profiles generic hand — Amazon (MIT)')}</li>
+          <li>{t('Nhận dạng PDF: Audiveris (AGPL-3.0), chạy như chương trình riêng')}</li>
+          <li>{t('Hiển thị bản nhạc: OpenSheetMusicDisplay (BSD-3-Clause) · 3D: three.js (MIT)')}</li>
         </ul>
       </details>
     </div>
@@ -137,20 +138,20 @@ function UpdateStatusLine({ state, kind }: { state: UpdateState; kind: UpdateKin
       return (
         <div className="update-status">
           {kind === 'android'
-            ? 'Bản Android này chưa tự cập nhật được — cài file APK mới từ trang phát hành.'
+            ? t('Bản Android này chưa tự cập nhật được — cài file APK mới từ trang phát hành.')
             : kind === 'desktop'
-              ? 'Chưa cấu hình máy chủ cập nhật (plugins.updater.endpoints trong tauri.conf.json).'
-              : 'Bản dev — chỉ bản build mới kiểm tra cập nhật.'}
+              ? t('Chưa cấu hình máy chủ cập nhật (plugins.updater.endpoints trong tauri.conf.json).')
+              : t('Bản dev — chỉ bản build mới kiểm tra cập nhật.')}
         </div>
       );
     case 'checking':
-      return <div className="update-status">Đang kiểm tra…</div>;
+      return <div className="update-status">{t('Đang kiểm tra…')}</div>;
     case 'uptodate':
-      return <div className="update-status ok">✓ Đang dùng bản mới nhất.</div>;
+      return <div className="update-status ok">{t('✓ Đang dùng bản mới nhất.')}</div>;
     case 'available':
       return (
         <div className="update-status new">
-          Có bản mới <b>{v}</b>
+          {t('Có bản mới')} <b>{v}</b>
           {state.info?.date ? ` · ${fmtDate(state.info.date)}` : ''}
         </div>
       );
@@ -159,22 +160,24 @@ function UpdateStatusLine({ state, kind }: { state: UpdateState; kind: UpdateKin
       const pct = p?.total ? ` ${Math.round((100 * p.downloaded) / p.total)}%` : '';
       return (
         <div className="update-status new">
-          Đang tải bản {v}…{pct} {p ? `(${fmtBytes(p.downloaded)}${p.total ? ` / ${fmtBytes(p.total)}` : ''})` : ''}
+          {t('Đang tải bản {v}…', { v: v ?? '' })}
+          {pct} {p ? `(${fmtBytes(p.downloaded)}${p.total ? ` / ${fmtBytes(p.total)}` : ''})` : ''}
         </div>
       );
     }
     case 'ready':
       return (
         <div className="update-status new">
-          Đã tải và kiểm tra {kind === 'android' ? 'mã băm, chữ ký' : 'chữ ký'} bản <b>{v}</b> — sẵn sàng cài.
+          {kind === 'android' ? t('Đã tải và kiểm tra mã băm, chữ ký bản') : t('Đã tải và kiểm tra chữ ký bản')} <b>{v}</b>{' '}
+          {t('— sẵn sàng cài.')}
         </div>
       );
     case 'installing':
-      return <div className="update-status new">Đang cài… ứng dụng sẽ tự mở lại.</div>;
+      return <div className="update-status new">{t('Đang cài… ứng dụng sẽ tự mở lại.')}</div>;
     case 'error':
-      return <div className="update-status">Không kiểm tra được.</div>;
+      return <div className="update-status">{t('Không kiểm tra được.')}</div>;
     default:
-      return <div className="update-status">Chưa kiểm tra cập nhật.</div>;
+      return <div className="update-status">{t('Chưa kiểm tra cập nhật.')}</div>;
   }
 }
 
@@ -201,31 +204,31 @@ function UpdateActions({ updates, state }: { updates: UpdateManager; state: Upda
   if (s === 'available' && updates.kind === 'web') {
     return (
       <button key="web-reload" type="button" className="btn primary" onClick={(e) => (blur(e), void updates.download().then(() => updates.install()))}>
-        Tải lại để cập nhật
+        {t('Tải lại để cập nhật')}
       </button>
     );
   }
   if (s === 'available') {
     return (
       <button key="download" type="button" className="btn primary" onClick={(e) => (blur(e), void updates.download())}>
-        Tải bản {state.info?.version}
+        {t('Tải bản {v}', { v: state.info?.version ?? '' })}
       </button>
     );
   }
   if (s === 'ready' && !confirming) {
     return (
       <button key="install" type="button" className="btn primary" onClick={(e) => (blur(e), setConfirming(true))}>
-        Cài đặt bản {state.info?.version}…
+        {t('Cài đặt bản {v}…', { v: state.info?.version ?? '' })}
       </button>
     );
   }
   if (s === 'ready') {
     return (
-      <div key="confirm" className="update-confirm" role="alertdialog" aria-label="Xác nhận cài đặt">
+      <div key="confirm" className="update-confirm" role="alertdialog" aria-label={t('Xác nhận cài đặt')}>
         <span>
           {updates.kind === 'android'
-            ? `Android sẽ mở trình cài đặt — bấm Cài đặt / Cập nhật để lên bản ${state.info?.version}.`
-            : `Ứng dụng sẽ đóng để cài bản ${state.info?.version} rồi tự mở lại.`}
+            ? t('Android sẽ mở trình cài đặt — bấm Cài đặt / Cập nhật để lên bản {v}.', { v: state.info?.version ?? '' })
+            : t('Ứng dụng sẽ đóng để cài bản {v} rồi tự mở lại.', { v: state.info?.version ?? '' })}
         </span>
         <div className="update-actions">
           <button
@@ -234,10 +237,10 @@ function UpdateActions({ updates, state }: { updates: UpdateManager; state: Upda
             disabled={!armed}
             onClick={(e) => (blur(e), void updates.install())}
           >
-            Cài ngay
+            {t('Cài ngay')}
           </button>
           <button type="button" className="btn" onClick={(e) => (blur(e), setConfirming(false))}>
-            Để sau
+            {t('Để sau')}
           </button>
         </div>
       </div>
@@ -246,7 +249,7 @@ function UpdateActions({ updates, state }: { updates: UpdateManager; state: Upda
   const busy = s === 'checking' || s === 'downloading' || s === 'installing';
   return (
     <button key="check" type="button" className="btn" disabled={busy} onClick={(e) => (blur(e), void updates.check())}>
-      ↻ Kiểm tra cập nhật
+      ↻ {t('Kiểm tra cập nhật')}
     </button>
   );
 }

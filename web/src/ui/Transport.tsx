@@ -3,9 +3,10 @@ import type { PlaybackEngine } from '../audio/types';
 import type { Hand, Song } from '../core/song';
 import { SeekBar } from './SeekBar';
 import { isTypingTarget } from './format';
-import { SCORE_ACCEPT, SCORE_FORMATS_TEXT } from '../score/scoreFiles';
+import { SCORE_ACCEPT, scoreFormatsText } from '../score/scoreFiles';
 import type { MetronomeController } from '../audio/MetronomeController';
 import { MetronomeButton } from './MetronomePanel';
+import { t, fmtInt } from '../i18n';
 
 const RATE_MIN = 25;
 const RATE_MAX = 150;
@@ -27,6 +28,8 @@ interface TransportProps {
   onReview?: (() => void) | null;
   /** Máy đếm nhịp (nút "Gõ nhịp"). */
   metronome?: MetronomeController;
+  /** Nút Học (trò Tìm phím), đặt cạnh nút Gõ nhịp. */
+  learn?: ReactNode;
 }
 
 /** Thanh điều khiển phát phía dưới: mở bài, phát/dừng, tua, tốc độ, loop A–B, tắt từng tay. */
@@ -40,6 +43,7 @@ export function Transport({
   sheet,
   onReview,
   metronome,
+  learn,
 }: TransportProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [playing, setPlaying] = useState(player.playing);
@@ -171,17 +175,18 @@ export function Transport({
       <div className="transport-row">
         <div className="group song">
           <Btn
-            title={`Mở bài: ${SCORE_FORMATS_TEXT} — hoặc kéo thả vào cửa sổ. PDF/ảnh được nhận dạng bằng Audiveris.`}
+            title={t('Mở bài: {formats} — hoặc kéo thả vào cửa sổ. PDF/ảnh được nhận dạng bằng Audiveris.', { formats: scoreFormatsText() })}
             onClick={() => fileRef.current?.click()}
           >
-            <IconFolder /> Mở bài
+            <IconFolder /> {t('Mở bài')}
           </Btn>
           {sheet && (
-            <Btn title="Hiện/ẩn bản nhạc (N)" onClick={sheet.onToggle} active={sheet.open}>
-              <IconSheet /> Bản nhạc
+            <Btn title={t('Hiện/ẩn bản nhạc (N)')} onClick={sheet.onToggle} active={sheet.open}>
+              <IconSheet /> {t('Bản nhạc')}
             </Btn>
           )}
           {metronome && <MetronomeButton controller={metronome} />}
+          {learn}
           <input
             ref={fileRef}
             type="file"
@@ -195,34 +200,34 @@ export function Transport({
           />
           <div className="song-meta">
             {busy ? (
-              <div className="song-sub">{busyText ?? 'Đang đọc bài…'}</div>
+              <div className="song-sub">{busyText ?? t('Đang đọc bài…')}</div>
             ) : song ? (
               <>
                 <div className="song-name" title={song.name}>
                   {song.name}
                 </div>
                 <div className="song-sub">
-                  {song.notes.length.toLocaleString('vi-VN')} note · trái {handCount.L} · phải {handCount.R}
+                  {t('{n} note · trái {l} · phải {r}', { n: fmtInt(song.notes.length), l: handCount.L, r: handCount.R })}
                   {onReview && (
                     <>
                       {' · '}
                       <button
                         type="button"
                         className="link-btn"
-                        title="Mở lại màn hình so bản gốc với bản nhận dạng"
+                        title={t('Mở lại màn hình so bản gốc với bản nhận dạng')}
                         onClick={(e) => {
                           e.currentTarget.blur();
                           onReview();
                         }}
                       >
-                        Xem lại bản nhận dạng
+                        {t('Xem lại bản nhận dạng')}
                       </button>
                     </>
                   )}
                 </div>
               </>
             ) : (
-              <div className="song-sub">Chưa có bài — mở MIDI, MusicXML hoặc PDF, hay kéo thả vào đây</div>
+              <div className="song-sub">{t('Chưa có bài — mở MIDI, MusicXML hoặc PDF, hay kéo thả vào đây')}</div>
             )}
           </div>
         </div>
@@ -230,7 +235,7 @@ export function Transport({
         <div className="group center">
           <Btn
             className="play"
-            title={playing ? 'Tạm dừng (Space)' : 'Phát (Space)'}
+            title={playing ? t('Tạm dừng (Space)') : t('Phát (Space)')}
             onClick={togglePlay}
             disabled={!song}
           >
@@ -239,23 +244,23 @@ export function Transport({
         </div>
 
         <div className="group controls">
-          <div className="tempo" role="group" aria-label="Tốc độ phát">
-            <span className="label">Tốc độ</span>
+          <div className="tempo" role="group" aria-label={t('Tốc độ phát')}>
+            <span className="label">{t('Tốc độ')}</span>
             {/* − / + bấm từng nấc 5%, phần trăm ở giữa (không dùng thanh kéo: khó chạm trúng trên điện thoại). */}
             <Btn
               className="tempo-step"
-              title={`Chậm hơn ${RATE_STEP}% (−)`}
+              title={t('Chậm hơn {n}% (−)', { n: RATE_STEP })}
               onClick={() => changeRate(rate - RATE_STEP)}
               disabled={rate <= RATE_MIN}
             >
               <IconMinus />
             </Btn>
-            <span className="value" aria-live="polite" title="Tốc độ phát (− / =)">
+            <span className="value" aria-live="polite" title={t('Tốc độ phát (− / =)')}>
               {rate}%
             </span>
             <Btn
               className="tempo-step"
-              title={`Nhanh hơn ${RATE_STEP}% (=)`}
+              title={t('Nhanh hơn {n}% (=)', { n: RATE_STEP })}
               onClick={() => changeRate(rate + RATE_STEP)}
               disabled={rate >= RATE_MAX}
             >
@@ -263,20 +268,20 @@ export function Transport({
             </Btn>
           </div>
 
-          <div className="segment loop" role="group" aria-label="Lặp đoạn A–B">
-            <span className="label">Lặp</span>
-            <Btn title="Đặt điểm A tại vị trí hiện tại ([)" onClick={markA} disabled={!song} active={loopA !== null}>
+          <div className="segment loop" role="group" aria-label={t('Lặp đoạn A–B')}>
+            <span className="label">{t('Lặp')}</span>
+            <Btn title={t('Đặt điểm A tại vị trí hiện tại ([)')} onClick={markA} disabled={!song} active={loopA !== null}>
               A
             </Btn>
-            <Btn title="Đặt điểm B tại vị trí hiện tại (])" onClick={markB} disabled={!song} active={loopB !== null}>
+            <Btn title={t('Đặt điểm B tại vị trí hiện tại (])')} onClick={markB} disabled={!song} active={loopB !== null}>
               B
             </Btn>
-            <Btn title="Bỏ lặp (\)" onClick={clearLoop} disabled={loopA === null && loopB === null}>
+            <Btn title={t('Bỏ lặp (\\)')} onClick={clearLoop} disabled={loopA === null && loopB === null}>
               ✕
             </Btn>
           </div>
 
-          <div className="segment" role="group" aria-label="Tắt tiếng từng tay">
+          <div className="segment" role="group" aria-label={t('Tắt tiếng từng tay')}>
             <HandToggle hand="L" muted={muted.L} onClick={() => toggleHand('L')} />
             <HandToggle hand="R" muted={muted.R} onClick={() => toggleHand('R')} />
           </div>
@@ -317,12 +322,20 @@ function Btn({ children, onClick, title, className, disabled, active }: BtnProps
 }
 
 function HandToggle({ hand, muted, onClick }: { hand: Hand; muted: boolean; onClick: () => void }) {
-  const name = hand === 'L' ? 'Tay trái' : 'Tay phải';
+  const name = hand === 'L' ? t('Tay trái') : t('Tay phải');
   return (
     <button
       type="button"
       className={`btn hand hand-${hand}${muted ? ' muted' : ''}`}
-      title={`${muted ? 'Bật' : 'Tắt'} tiếng ${name.toLowerCase()} (${hand === 'L' ? '1' : '2'})`}
+      title={
+        hand === 'L'
+          ? muted
+            ? t('Bật tiếng tay trái (1)')
+            : t('Tắt tiếng tay trái (1)')
+          : muted
+            ? t('Bật tiếng tay phải (2)')
+            : t('Tắt tiếng tay phải (2)')
+      }
       aria-pressed={!muted}
       onClick={(e) => {
         e.currentTarget.blur();

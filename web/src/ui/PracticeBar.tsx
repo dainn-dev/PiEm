@@ -4,18 +4,19 @@ import type { Hand } from '../core/song';
 import type { PracticeController, PracticeMode } from '../practice/PracticeController';
 import { formatPercent, isTypingTarget, noteName } from './format';
 import { Segmented, type SegOption } from './Segmented';
+import { t } from '../i18n';
 
-const MODES: SegOption<PracticeMode>[] = [
-  { value: 'listen', label: 'Nghe', title: 'Nghe app phát cả bài, không chấm điểm' },
-  { value: 'practice', label: 'Luyện tập', title: 'Chơi theo bài, chấm đúng/sai và độ chính xác thời gian' },
-  { value: 'wait', label: 'Chờ phím', title: 'Bài dừng ở mỗi nốt/hợp âm cho tới khi bạn bấm đủ' },
+const modes = (): SegOption<PracticeMode>[] => [
+  { value: 'listen', label: t('Nghe'), title: t('Nghe app phát cả bài, không chấm điểm') },
+  { value: 'practice', label: t('Luyện tập'), title: t('Chơi theo bài, chấm đúng/sai và độ chính xác thời gian') },
+  { value: 'wait', label: t('Chờ phím'), title: t('Bài dừng ở mỗi nốt/hợp âm cho tới khi bạn bấm đủ') },
 ];
 
 type HandChoice = 'L' | 'R' | 'both';
-const HANDS: SegOption<HandChoice>[] = [
-  { value: 'L', label: 'Trái', title: 'Bạn chơi tay trái, app phát tay phải' },
-  { value: 'R', label: 'Phải', title: 'Bạn chơi tay phải, app phát tay trái' },
-  { value: 'both', label: 'Cả hai', title: 'Bạn chơi cả hai tay' },
+const hands = (): SegOption<HandChoice>[] => [
+  { value: 'L', label: t('Trái'), title: t('Bạn chơi tay trái, app phát tay phải') },
+  { value: 'R', label: t('Phải'), title: t('Bạn chơi tay phải, app phát tay trái') },
+  { value: 'both', label: t('Cả hai'), title: t('Bạn chơi cả hai tay') },
 ];
 
 const toChoice = (h: Record<Hand, boolean>): HandChoice => (h.L && h.R ? 'both' : h.L ? 'L' : 'R');
@@ -37,9 +38,9 @@ export function PracticeModeSwitch({ controller }: { controller: PracticeControl
   useEffect(() => controller.onChange(() => setTick((n) => n + 1)), [controller]);
   return (
     <Segmented
-      label="Chế độ"
+      label={t('Chế độ')}
       hint="M"
-      options={MODES}
+      options={modes()}
       value={controller.mode}
       onSelect={(m) => controller.setMode(m)}
       className="mode-switch"
@@ -77,8 +78,8 @@ export function PracticeBar({ controller, hasSong, children }: PracticeBarProps)
     <div className={`practice-bar${active ? ' active' : ''}`}>
       {active && (
         <Segmented
-          label="Tay"
-          options={HANDS}
+          label={t('Tay')}
+          options={hands()}
           value={toChoice(controller.hands)}
           onSelect={(c) => controller.setHands(fromChoice(c))}
           className={`hands-${toChoice(controller.hands)}`}
@@ -89,10 +90,10 @@ export function PracticeBar({ controller, hasSong, children }: PracticeBarProps)
           {controller.error ? (
             <span className="pb-note error">{controller.error}</span>
           ) : !hasSong ? (
-            <span className="pb-note">Mở một bài để luyện</span>
+            <span className="pb-note">{t('Mở một bài để luyện')}</span>
           ) : waiting ? (
-            <span className="pb-note waiting" title="Bấm đủ các phím đang nhấp nháy để phát tiếp">
-              Chờ bấm: <b>{pending.map(noteName).join(' ')}</b>
+            <span className="pb-note waiting" title={t('Bấm đủ các phím đang nhấp nháy để phát tiếp')}>
+              {t('Chờ bấm:')} <b>{pending.map(noteName).join(' ')}</b>
             </span>
           ) : (
             <Score stats={stats} wait={mode === 'wait'} />
@@ -100,7 +101,7 @@ export function PracticeBar({ controller, hasSong, children }: PracticeBarProps)
           <button
             type="button"
             className="btn pb-reset"
-            title="Xoá điểm, chấm lại từ vị trí hiện tại"
+            title={t('Xoá điểm, chấm lại từ vị trí hiện tại')}
             disabled={!hasSong}
             onClick={(e) => {
               e.currentTarget.blur();
@@ -112,7 +113,7 @@ export function PracticeBar({ controller, hasSong, children }: PracticeBarProps)
         </div>
       ) : (
         <div className="pb-status">
-          <span className="pb-note">Chọn Luyện tập hoặc Chờ phím ở góc trên để chơi theo bài</span>
+          <span className="pb-note">{t('Chọn Luyện tập hoặc Chờ phím ở góc trên để chơi theo bài')}</span>
         </div>
       )}
       <div className="pb-right">{children}</div>
@@ -124,25 +125,25 @@ export function PracticeBar({ controller, hasSong, children }: PracticeBarProps)
 export function Score({ stats, wait }: { stats: PracticeStats; wait: boolean }) {
   const played = stats.total + stats.wrong > 0;
   return (
-    <div className="score" aria-label="Điểm luyện tập">
-      <span className="score-acc" title="Độ chính xác">
+    <div className="score" aria-label={t('Điểm luyện tập')}>
+      <span className="score-acc" title={t('Độ chính xác')}>
         {played ? formatPercent(stats.accuracy) : '—'}
       </span>
-      <span className="score-combo" title={`Combo (cao nhất ${stats.maxCombo})`}>
+      <span className="score-combo" title={t('Combo (cao nhất {n})', { n: stats.maxCombo })}>
         ×{stats.combo}
       </span>
       <span className="score-counts">
         {wait ? (
-          <Count kind="ok" label="Đúng" value={stats.perfect} />
+          <Count kind="ok" label={t('Đúng')} value={stats.perfect} />
         ) : (
           <>
             <Count kind="ok" label="Perfect" value={stats.perfect} />
-            <Count kind="ok" label="Tốt" value={stats.good} />
-            <Count kind="timing" label="Sớm/muộn" value={stats.early + stats.late} />
+            <Count kind="ok" label={t('Tốt')} value={stats.good} />
+            <Count kind="timing" label={t('Sớm/muộn')} value={stats.early + stats.late} />
           </>
         )}
-        <Count kind="bad" label="Sai" value={stats.wrong} />
-        {!wait && <Count kind="miss" label="Lỡ" value={stats.miss} />}
+        <Count kind="bad" label={t('Sai')} value={stats.wrong} />
+        {!wait && <Count kind="miss" label={t('Lỡ')} value={stats.miss} />}
       </span>
     </div>
   );

@@ -12,6 +12,7 @@ import workletSource from './capture-worklet.js?raw';
 let workletUrl: string | null = null;
 const getWorkletUrl = () => (workletUrl ??= URL.createObjectURL(new Blob([workletSource], { type: 'text/javascript' })));
 import { loadCore, type Core } from '../../core';
+import { t } from '../../i18n';
 
 export interface MicNoteEvent {
   type: 'on' | 'off';
@@ -62,10 +63,10 @@ function load(): MicSettings {
 /** Lỗi getUserMedia → câu tiếng Việt. */
 function describe(err: unknown): string {
   const name = (err as { name?: string })?.name;
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Chưa được cấp quyền dùng micro — cho phép trong cài đặt quyền của trình duyệt / hệ điều hành';
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'Không tìm thấy micro';
-  if (name === 'NotReadableError') return 'Micro đang bị ứng dụng khác dùng';
-  return `Không mở được micro: ${err instanceof Error ? err.message : String(err)}`;
+  if (name === 'NotAllowedError' || name === 'SecurityError') return t('Chưa được cấp quyền dùng micro — cho phép trong cài đặt quyền của trình duyệt / hệ điều hành');
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return t('Không tìm thấy micro');
+  if (name === 'NotReadableError') return t('Micro đang bị ứng dụng khác dùng');
+  return t('Không mở được micro: {e}', { e: err instanceof Error ? err.message : String(err) });
 }
 
 export class MicListener {
@@ -171,7 +172,7 @@ export class MicListener {
 
   private async start(): Promise<void> {
     if (!this.supported) {
-      this.fail('Trình duyệt / thiết bị này không cho dùng micro');
+      this.fail(t('Trình duyệt / thiết bị này không cho dùng micro'));
       return;
     }
     this.stop();
@@ -222,7 +223,7 @@ export class MicListener {
         void ctx.resume();
       }
       stream.getTracks()[0]?.addEventListener('ended', () => {
-        if (session === this.session) this.fail('Micro đã bị ngắt');
+        if (session === this.session) this.fail(t('Micro đã bị ngắt'));
       });
       this._status = 'on';
       this.emit();

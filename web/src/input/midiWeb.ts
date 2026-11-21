@@ -9,12 +9,13 @@ import {
 } from './midiCommon';
 import { PedalFilter, parseMidiMessage, silenceMessages } from './midiParse';
 import type { MidiDevice, MidiInputEvent } from './types';
+import { t } from '../i18n';
 
 /** Gộp các statechange liên tiếp (mỗi cổng, mỗi lần mở/đóng đều bắn một sự kiện). */
 const STATECHANGE_DEBOUNCE_MS = 50;
 
 function deviceOf(port: MIDIPort): MidiDevice {
-  return { id: port.id, name: port.name?.trim() || port.manufacturer?.trim() || 'Thiết bị MIDI' };
+  return { id: port.id, name: port.name?.trim() || port.manufacturer?.trim() || t('Thiết bị MIDI') };
 }
 
 export class WebMidiService implements ScheduledMidiService {
@@ -127,7 +128,7 @@ export class WebMidiService implements ScheduledMidiService {
 
   private getAccess(): Promise<MIDIAccess> {
     if (!this.supported || !this.nav) {
-      return Promise.reject(new Error('Trình duyệt này không hỗ trợ Web MIDI (hãy dùng Chrome hoặc Edge, hoặc bản desktop).'));
+      return Promise.reject(new Error(t('Trình duyệt này không hỗ trợ Web MIDI (hãy dùng Chrome hoặc Edge, hoặc bản desktop).')));
     }
     if (!this.access) {
       this.access = this.nav.requestMIDIAccess({ sysex: false }).then(
@@ -140,8 +141,8 @@ export class WebMidiService implements ScheduledMidiService {
           const denied = err instanceof DOMException && (err.name === 'SecurityError' || err.name === 'NotAllowedError');
           throw new Error(
             denied
-              ? 'Trình duyệt chưa cho phép truy cập MIDI. Hãy cho phép quyền "Điều khiển thiết bị MIDI" rồi thử lại.'
-              : `Không truy cập được MIDI: ${err instanceof Error ? err.message : String(err)}`,
+              ? t('Trình duyệt chưa cho phép truy cập MIDI. Hãy cho phép quyền "Điều khiển thiết bị MIDI" rồi thử lại.')
+              : t('Không truy cập được MIDI: {e}', { e: err instanceof Error ? err.message : String(err) }),
           );
         },
       );

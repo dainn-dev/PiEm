@@ -5,16 +5,17 @@ import { createOmrService } from '../platform/omr';
 import type { OmrService } from '../platform/omrTypes';
 import type { OmrUiState } from './OmrDialog';
 import type { ReviewData } from './ReviewScreen';
+import { t } from '../i18n';
 
-const ADVICE_DESKTOP = [
-  'Cài Audiveris 5.x (github.com/Audiveris/audiveris/releases), rồi mở lại PiEm.',
-  'Đã cài mà vẫn báo lỗi: chạy thử Audiveris từ menu Start để chắc nó mở được.',
+const adviceDesktop = () => [
+  t('Cài Audiveris 5.x (github.com/Audiveris/audiveris/releases), rồi mở lại PiEm.'),
+  t('Đã cài mà vẫn báo lỗi: chạy thử Audiveris từ menu Start để chắc nó mở được.'),
 ];
-const ADVICE_WEB = [
-  'Bản web gửi bản nhạc lên server OMR (qua /api). Chạy server OMR của PiEm (apps/server, máy chủ cần Audiveris) rồi thử lại.',
-  'Hoặc dùng bản desktop (npm run desktop) để nhận dạng ngay trên máy có Audiveris.',
+const adviceWeb = () => [
+  t('Bản web gửi bản nhạc lên server OMR (qua /api). Chạy server OMR của PiEm (apps/server, máy chủ cần Audiveris) rồi thử lại.'),
+  t('Hoặc dùng bản desktop (npm run desktop) để nhận dạng ngay trên máy có Audiveris.'),
 ];
-const ADVICE_ANY = 'Cách khác: tự chuyển PDF sang MusicXML bằng Audiveris hoặc MuseScore, rồi mở file .mxl bằng Mở bài.';
+const adviceAny = () => t('Cách khác: tự chuyển PDF sang MusicXML bằng Audiveris hoặc MuseScore, rồi mở file .mxl bằng Mở bài.');
 
 const isAbort = (err: unknown) => (err as { name?: string } | null)?.name === 'AbortError';
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -52,10 +53,10 @@ export function useOmr({
           setState({
             phase: 'unavailable',
             fileName,
-            reason: avail.reason ?? (isTauri ? 'Chưa tìm thấy Audiveris trên máy này.' : 'Không kết nối được server OMR.'),
+            reason: avail.reason ?? (isTauri ? t('Chưa tìm thấy Audiveris trên máy này.') : t('Không kết nối được server OMR.')),
             advice: isAndroid
-              ? ['Nhận dạng PDF trên bản máy tính (desktop hoặc web), rồi mở file .mxl trên điện thoại bằng Mở bài.', ADVICE_ANY]
-              : [...(isTauri ? ADVICE_DESKTOP : ADVICE_WEB), ADVICE_ANY],
+              ? [t('Nhận dạng PDF trên bản máy tính (desktop hoặc web), rồi mở file .mxl trên điện thoại bằng Mở bài.'), adviceAny()]
+              : [...(isTauri ? adviceDesktop() : adviceWeb()), adviceAny()],
           });
           return;
         }
@@ -73,7 +74,7 @@ export function useOmr({
         setState({ phase: 'parsing', fileName, startedAt, engine });
         const [song, xml] = await Promise.all([parseMusicXml(result.mxl, result.name), musicXmlText(result.mxl)]);
         if (ctrl.signal.aborted) return;
-        if (song.notes.length === 0) throw new Error('bản nhận dạng không có note nào');
+        if (song.notes.length === 0) throw new Error(t('bản nhận dạng không có note nào'));
         setState(null);
         onReview({
           original: file,
@@ -87,7 +88,7 @@ export function useOmr({
       } catch (err) {
         if (isAbort(err) || ctrl.signal.aborted) return;
         setState(null);
-        onError(`Nhận dạng "${fileName}" thất bại: ${messageOf(err)}`);
+        onError(t('Nhận dạng "{name}" thất bại: {e}', { name: fileName, e: messageOf(err) }));
       } finally {
         if (abortRef.current === ctrl) abortRef.current = null;
       }

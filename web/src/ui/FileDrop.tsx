@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { isScoreFile, SCORE_FORMATS_TEXT } from '../score/scoreFiles';
+import { isScoreFile, scoreFormatsText } from '../score/scoreFiles';
+import { t } from '../i18n';
 
 const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
 
@@ -49,7 +50,7 @@ export function FileDrop({ onFile }: { onFile: (file: File) => void }) {
   if (!over) return null;
   return (
     <div className="drop-overlay">
-      <div className="drop-box">Thả file bản nhạc để mở — {SCORE_FORMATS_TEXT}</div>
+      <div className="drop-box">{t('Thả file bản nhạc để mở — {formats}', { formats: scoreFormatsText() })}</div>
     </div>
   );
 }

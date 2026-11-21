@@ -12,6 +12,7 @@ import { isAndroid, isDesktop } from './index';
 import { TauriOmrService } from './omrTauri';
 import { WebOmrService } from './omrWeb';
 import type { OmrService } from './omrTypes';
+import { t } from '../i18n';
 
 export type { OmrAvailability, OmrProgress, OmrResult, OmrService } from './omrTypes';
 
@@ -23,10 +24,10 @@ export function createOmrService(): OmrService {
 /** Android: Audiveris không chạy được trên điện thoại → mở MusicXML/MIDI, PDF thì nhận dạng trên máy tính. */
 const androidOmr: OmrService = {
   async availability() {
-    return { ok: false, reason: 'Bản Android chưa nhận dạng được PDF / ảnh bản nhạc.' };
+    return { ok: false, reason: t('Bản Android chưa nhận dạng được PDF / ảnh bản nhạc.') };
   },
   async transcribe() {
-    throw new Error('Bản Android chưa nhận dạng được PDF / ảnh bản nhạc');
+    throw new Error(t('Bản Android chưa nhận dạng được PDF / ảnh bản nhạc.'));
   },
   async openForEditing() {
     return null;

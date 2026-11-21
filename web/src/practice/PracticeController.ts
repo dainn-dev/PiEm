@@ -32,6 +32,7 @@ import type { Matcher, NoteGroup, NoteResult, PracticeOptions, PracticeStats } f
 import type { Hand, Song } from '../core/song';
 import type { PianoScene } from '../scene/PianoScene';
 import type { PlaybackVisualizer } from '../scene/PlaybackVisualizer';
+import { t } from '../i18n';
 
 export type PracticeMode = 'listen' | 'practice' | 'wait';
 export const PRACTICE_MODES: readonly PracticeMode[] = ['listen', 'practice', 'wait'];
@@ -296,7 +297,7 @@ export class PracticeController {
         })
         .catch((err: unknown) => {
           if (token !== this.loadToken) return;
-          this._error = `Không tạo được bộ chấm điểm: ${err instanceof Error ? err.message : String(err)}`;
+          this._error = t('Không tạo được bộ chấm điểm: {e}', { e: err instanceof Error ? err.message : String(err) });
           this.emit();
         });
     }

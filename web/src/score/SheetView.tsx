@@ -12,6 +12,7 @@ import type { OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
 import type { PlaybackEngine } from '../audio/types';
 import type { Song } from '../core/song';
 import { cursorSystemIndex, measureRect, renderScore, ScoreFollower, systemBands } from './osmd';
+import { t } from '../i18n';
 
 /** Đồng bộ con trỏ tối đa ~30 lần/giây (con trỏ nhảy theo nốt, không cần mỗi frame). */
 const SYNC_MS = 33;
@@ -84,12 +85,14 @@ type SheetSize = 'small' | 'large';
  */
 export type SheetLayout = 'line' | 'turn' | 'pages';
 export const LAYOUTS: SheetLayout[] = ['line', 'turn', 'pages'];
-export const LAYOUT_LABEL: Record<SheetLayout, string> = { line: '1 dòng', turn: 'Lật trang', pages: 'Cuộn dọc' };
-export const LAYOUT_TITLE: Record<SheetLayout, string> = {
-  line: 'Một dòng khuông trượt ngang theo con trỏ',
-  turn: 'Lật trang: 2 dòng, chơi tới dòng dưới thì dòng trên đổi sang dòng kế tiếp',
-  pages: 'Nhiều dòng, cuộn dọc',
-};
+export const layoutLabel = (l: SheetLayout): string =>
+  l === 'line' ? t('1 dòng') : l === 'turn' ? t('Lật trang') : t('Cuộn dọc');
+export const layoutTitle = (l: SheetLayout): string =>
+  l === 'line'
+    ? t('Một dòng khuông trượt ngang theo con trỏ')
+    : l === 'turn'
+      ? t('Lật trang: 2 dòng, chơi tới dòng dưới thì dòng trên đổi sang dòng kế tiếp')
+      : t('Nhiều dòng, cuộn dọc');
 
 function loadSize(): SheetSize {
   try {
@@ -371,7 +374,7 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
     if (!f || !label) return;
     const loc = f.locate(player.time);
     const m = loc ? song.measures?.[loc.playIndex] : undefined;
-    label.textContent = m ? `Ô ${m.number || m.scoreIndex + 1}` : '';
+    label.textContent = m ? t('Ô {n}', { n: m.number || m.scoreIndex + 1 }) : '';
   }, [player, song]);
 
   // Vẽ bản nhạc + dựng bảng tra con trỏ. Đổi cách dàn → vẽ lại từ đầu.
@@ -658,11 +661,11 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
       ref={setPanel}
       className={`sheet-panel ${size} ${layout}${rect ? ' floating' : ''}`}
       style={panelStyle}
-      aria-label="Bản nhạc"
+      aria-label={t('Bản nhạc')}
     >
       <div
         className="sheet-head"
-        title="Kéo để di chuyển · nhấp đúp để về vị trí mặc định"
+        title={t('Kéo để di chuyển · nhấp đúp để về vị trí mặc định')}
         onPointerDown={startGesture('move')}
         onPointerMove={onGestureMove}
         onPointerUp={onGestureEnd}
@@ -670,50 +673,53 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
         onDoubleClick={(e) => !(e.target as HTMLElement).closest('button') && resetRect()}
       >
         <span className="sheet-title" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-          Bản nhạc
+          {t('Bản nhạc')}
         </span>
         <span ref={labelRef} className="sheet-measure" />
         {generated && (
           <span
             className="sheet-legend sheet-generated"
             style={{ flexShrink: 10, minWidth: 0, textOverflow: 'ellipsis' }}
-            title="Bài MIDI không kèm bản nhạc: khuông nhạc được dựng tự động từ note (làm tròn theo phách), có thể khác bản in gốc"
+            title={t('Bài MIDI không kèm bản nhạc: khuông nhạc được dựng tự động từ note (làm tròn theo phách), có thể khác bản in gốc')}
           >
-            Bản nhạc dựng tự động từ MIDI ·
+            {t('Bản nhạc dựng tự động từ MIDI')} ·
           </span>
         )}
         <span className="sheet-legend">
-          <span className="dot hand-r" /> phải <span className="dot hand-l" /> trái · bấm ô nhịp để tua
+          <span className="dot hand-r" /> {t('phải')} <span className="dot hand-l" /> {t('trái')} · {t('bấm ô nhịp để tua')}
         </span>
         <span className="sheet-spacer" />
         {!following && (
           <button
             type="button"
             className="btn tiny sheet-follow"
-            title="Cuộn về con trỏ và tự cuộn theo bài lại"
+            title={t('Cuộn về con trỏ và tự cuộn theo bài lại')}
             onClick={(e) => (e.currentTarget.blur(), resumeFollow())}
           >
-            Về con trỏ
+            {t('Về con trỏ')}
           </button>
         )}
         {onReview && (
           <button type="button" className="btn tiny" onClick={(e) => (e.currentTarget.blur(), onReview())}>
-            Xem lại bản nhận dạng
+            {t('Xem lại bản nhận dạng')}
           </button>
         )}
         <button
           type="button"
           className="btn tiny sheet-layout"
-          title={`${LAYOUT_TITLE[layout]} — bấm để chuyển sang: ${LAYOUT_LABEL[LAYOUTS[(LAYOUTS.indexOf(layout) + 1) % LAYOUTS.length]]}`}
+          title={t('{title} — bấm để chuyển sang: {next}', {
+            title: layoutTitle(layout),
+            next: layoutLabel(LAYOUTS[(LAYOUTS.indexOf(layout) + 1) % LAYOUTS.length]),
+          })}
           onClick={(e) => (e.currentTarget.blur(), toggleLayout())}
         >
-          {LAYOUT_LABEL[layout]}
+          {layoutLabel(layout)}
         </button>
         {rect && (
           <button
             type="button"
             className="btn tiny"
-            title="Về vị trí và cỡ mặc định (hoặc nhấp đúp thanh tiêu đề)"
+            title={t('Về vị trí và cỡ mặc định (hoặc nhấp đúp thanh tiêu đề)')}
             onClick={(e) => (e.currentTarget.blur(), resetRect())}
           >
             ⟲
@@ -723,7 +729,7 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
           <button
             type="button"
             className="btn tiny"
-            title={size === 'small' ? 'Mở rộng bảng' : 'Thu gọn bảng'}
+            title={size === 'small' ? t('Mở rộng bảng') : t('Thu gọn bảng')}
             onClick={(e) => (e.currentTarget.blur(), toggleSize())}
           >
             {size === 'small' ? '⤢' : '⤡'}
@@ -732,15 +738,15 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
         <button
           type="button"
           className="btn tiny"
-          title="Ẩn bản nhạc (N)"
+          title={t('Ẩn bản nhạc (N)')}
           onClick={(e) => (e.currentTarget.blur(), onClose())}
         >
           ✕
         </button>
       </div>
       <div ref={scrollRef} className="sheet-scroll" onClick={onClick}>
-        {state === 'loading' && <div className="sheet-msg">Đang vẽ bản nhạc…</div>}
-        {state === 'error' && <div className="sheet-msg error">Không vẽ được bản nhạc: {error}</div>}
+        {state === 'loading' && <div className="sheet-msg">{t('Đang vẽ bản nhạc…')}</div>}
+        {state === 'error' && <div className="sheet-msg error">{t('Không vẽ được bản nhạc: {e}', { e: error ?? '' })}</div>}
         <div ref={hostRef} className="osmd-host" />
         {/* Lật trang: ô đọc trước (nội dung do setupTurn gắn, React không quản). */}
         <div ref={aheadRef} className="sheet-ahead" aria-hidden="true" />

@@ -1,6 +1,7 @@
 // Phần dùng chung cho hai bản MidiService (midir qua Tauri, Web MIDI).
 
 import type { MidiDevice, MidiService } from './types';
+import { t } from '../i18n';
 
 /**
  * MidiService gửi được theo giờ hẹn. `time` là performance.now() (ms) lúc thông điệp cần ra đàn.
@@ -41,13 +42,13 @@ export function rememberDevice(kind: MidiPortKind, id: string | null): void {
 // ───────── thông báo lỗi ─────────
 
 export function notFoundMessage(id: string): string {
-  return `Không tìm thấy thiết bị MIDI "${id.replace(/#\d+$/, '')}". Kiểm tra cáp USB và bật đàn rồi thử lại.`;
+  return t('Không tìm thấy thiết bị MIDI "{name}". Kiểm tra cáp USB và bật đàn rồi thử lại.', { name: id.replace(/#\d+$/, '') });
 }
 
 export function busyMessage(name: string): string {
-  return (
-    `Không mở được thiết bị MIDI "${name}": có thể thiết bị đang được ứng dụng khác sử dụng ` +
-    '(trên Windows mỗi cổng MIDI chỉ một ứng dụng mở được). Hãy đóng phần mềm đang dùng đàn rồi thử lại.'
+  return t(
+    'Không mở được thiết bị MIDI "{name}": có thể thiết bị đang được ứng dụng khác sử dụng (trên Windows mỗi cổng MIDI chỉ một ứng dụng mở được). Hãy đóng phần mềm đang dùng đàn rồi thử lại.',
+    { name },
   );
 }
 

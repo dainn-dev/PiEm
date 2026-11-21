@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { MicListener, MicSensitivity } from '../input/mic/MicListener';
 import { Toggle } from './MidiPanel';
 import { Segmented, type SegOption } from './Segmented';
+import { t } from '../i18n';
 
-const SENSITIVITY: SegOption<MicSensitivity>[] = [
-  { value: 'low', label: 'Thấp', title: 'Ít nhận nhầm hơn (phòng ồn, đàn to)' },
-  { value: 'mid', label: 'Vừa', title: 'Mặc định' },
-  { value: 'high', label: 'Cao', title: 'Nhận cả nốt đánh nhẹ (phòng yên tĩnh, micro xa đàn)' },
+const SENSITIVITY = (): SegOption<MicSensitivity>[] => [
+  { value: 'low', label: t('Thấp'), title: t('Ít nhận nhầm hơn (phòng ồn, đàn to)') },
+  { value: 'mid', label: t('Vừa'), title: t('Mặc định') },
+  { value: 'high', label: t('Cao'), title: t('Nhận cả nốt đánh nhẹ (phòng yên tĩnh, micro xa đàn)') },
 ];
 
 function useMic(mic: MicListener): void {
@@ -35,23 +36,23 @@ function LevelMeter({ mic }: { mic: MicListener }) {
   }, [mic]);
   return (
     <>
-      <div className="mic-meter" title="Mức âm micro: đánh đàn, thanh nên lên khoảng 2/3">
+      <div className="mic-meter" title={t('Mức âm micro: đánh đàn, thanh nên lên khoảng 2/3')}>
         <div ref={barRef} className="mic-meter-bar" />
       </div>
       <div className="mic-tune">
         <span>
-          Lên dây đàn: <span ref={tuneRef} />
+          {t('Lên dây đàn:')} <span ref={tuneRef} />
         </span>
         <button
           type="button"
           className="btn tiny"
-          title="Đo lại độ lệch chuẩn của đàn từ đầu"
+          title={t('Đo lại độ lệch chuẩn của đàn từ đầu')}
           onClick={(e) => {
             e.currentTarget.blur();
             mic.resetTuning();
           }}
         >
-          Đo lại
+          {t('Đo lại')}
         </button>
       </div>
     </>
@@ -69,17 +70,17 @@ export function MicSettings({ mic }: { mic: MicListener }) {
   }, [mic, mic.status]);
 
   if (!mic.supported) {
-    return <p className="settings-note">Trình duyệt / thiết bị này không cho dùng micro (cần trang HTTPS hoặc bản app).</p>;
+    return <p className="settings-note">{t('Trình duyệt / thiết bị này không cho dùng micro (cần trang HTTPS hoặc bản app).')}</p>;
   }
   return (
     <div className="mic-settings">
       <Toggle
         checked={s.enabled}
         onChange={(enabled) => mic.set({ enabled })}
-        label="Nghe tiếng đàn qua micro"
-        hint="Cho đàn cơ hoặc đàn không cắm được dây. Đàn có cổng USB / MIDI nên dùng dây: chính xác và nhanh hơn."
+        label={t('Nghe tiếng đàn qua micro')}
+        hint={t('Cho đàn cơ hoặc đàn không cắm được dây. Đàn có cổng USB / MIDI nên dùng dây: chính xác và nhanh hơn.')}
       />
-      {mic.status === 'starting' && <p className="settings-note">Đang mở micro…</p>}
+      {mic.status === 'starting' && <p className="settings-note">{t('Đang mở micro…')}</p>}
       {mic.status === 'error' && <p className="midi-note">{mic.error}</p>}
       {mic.status === 'on' && (
         <>
@@ -91,7 +92,7 @@ export function MicSettings({ mic }: { mic: MicListener }) {
                 value={s.deviceId ?? ''}
                 onChange={(e) => mic.set({ deviceId: e.target.value || null })}
               >
-                <option value="">Mặc định</option>
+                <option value="">{t('Mặc định')}</option>
                 {devices.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
@@ -103,11 +104,10 @@ export function MicSettings({ mic }: { mic: MicListener }) {
         </>
       )}
       {s.enabled && (
-        <Segmented label="Độ nhạy" options={SENSITIVITY} value={s.sensitivity} onSelect={(sensitivity) => mic.set({ sensitivity })} />
+        <Segmented label={t('Độ nhạy')} options={SENSITIVITY()} value={s.sensitivity} onSelect={(sensitivity) => mic.set({ sensitivity })} />
       )}
       <p className="settings-note">
-        Đặt máy gần đàn. Khi luyện một tay mà app phát tay còn lại qua loa, nên dùng tai nghe để micro chỉ nghe tiếng đàn.
-        Khi luyện tập / chờ phím, app biết trước nốt sắp tới nên nhận chính xác hơn khi chơi tự do.
+        {t('Đặt máy gần đàn. Khi luyện một tay mà app phát tay còn lại qua loa, nên dùng tai nghe để micro chỉ nghe tiếng đàn. Khi luyện tập / chờ phím, app biết trước nốt sắp tới nên nhận chính xác hơn khi chơi tự do.')}
       </p>
     </div>
   );
@@ -134,7 +134,7 @@ export function MicStatusButton({ mic, onOpen }: { mic: MicListener; onOpen: () 
     <button
       type="button"
       className={`btn mic-btn ${status}`}
-      title={status === 'error' ? `Micro: ${mic.error}` : status === 'on' ? 'Đang nghe tiếng đàn qua micro' : 'Đang mở micro…'}
+      title={status === 'error' ? `Micro: ${mic.error}` : status === 'on' ? t('Đang nghe tiếng đàn qua micro') : t('Đang mở micro…')}
       onClick={(e) => {
         e.currentTarget.blur();
         onOpen();

@@ -5,6 +5,7 @@ import { CameraRig } from './scene/CameraRig';
 import { PianoSampler } from './audio/PianoSampler';
 import { Player } from './audio/Player';
 import { MetronomeController } from './audio/MetronomeController';
+import { ClickSound } from './audio/metronome';
 import { MicListener } from './input/mic/MicListener';
 import { micHints } from './input/mic/hints';
 import { bindComputerKeyboard } from './ui/computerKeyboard';
@@ -19,6 +20,25 @@ import { PracticeBar, PracticeModeSwitch } from './ui/PracticeBar';
 import { NARROW_PORTRAIT, useMediaQuery } from './ui/useMediaQuery';
 import { MidiStatusButton, loadPlayThrough } from './ui/MidiPanel';
 import { MicStatusButton } from './ui/MicPanel';
+import { LearnButton, TrainerCard, type BeginLesson } from './ui/NoteFinderPanel';
+import { Trainer, type SessionRun } from './learn/Trainer';
+import { SongLesson } from './learn/SongLesson';
+import { isSongStep, songById, songXml } from './learn/songs';
+import { SongLessonBar } from './ui/SongLessonBar';
+import { midiOf } from './learn/theory';
+import { labelVisible, loadNoteNameSettings, noteParts, saveNoteNameSettings, type NamingStyle, type NoteNameSettings } from './learn/notes';
+import { KeyLabels } from './scene/KeyLabels';
+import type { PracticeMode } from './practice/PracticeController';
+import type { CameraMode } from './scene/cameraTypes';
+
+/** Chữ trên phím 3D: tên theo kiểu đã chọn; số quãng tám ở phím Đô (mốc định vị) hoặc ở mọi phím khi `octave`. */
+function keyLabelText(midi: number, style: NamingStyle, octave = false): string {
+  const p = noteParts(midi);
+  const o = octave || (midi % 12 === 0) ? String(p.octave) : '';
+  if (style === 'solfege') return p.solfege + o;
+  if (style === 'letter') return p.letter + o;
+  return `${p.solfege}\n${p.letter}${o}`;
+}
 import { JudgmentFeed } from './ui/JudgmentFeed';
 import { ResultsCard } from './ui/ResultsCard';
 import { UpdateManager } from './platform/updater';
@@ -39,12 +59,13 @@ import { InputRouter } from './practice/InputRouter';
 import { autoConnect, createMidiService } from './input/midi';
 import type { MidiInputEvent, MidiService } from './input/types';
 import { MidiOutSink } from './audio/MidiOutSink';
-import { baseName, scoreFileKind, SCORE_FORMATS_TEXT } from './score/scoreFiles';
+import { baseName, scoreFileKind, scoreFormatsText } from './score/scoreFiles';
 import { SheetView, loadLayout, saveLayout, type SheetLayout } from './score/SheetView';
 import { ReviewScreen, type ReviewData } from './score/ReviewScreen';
 import { OmrDialog } from './score/OmrDialog';
 import { useOmr } from './score/useOmr';
 import type { ScoreFollower } from './score/osmd';
+import { t, useLang } from './i18n';
 
 const DEMO_URL = '/songs/demo.mid';
 const SHEET_KEY = 'piem.sheet.open';
@@ -98,6 +119,12 @@ interface Engine {
   metronome: MetronomeController;
   /** Nghe tiếng đàn qua micro (đàn cơ / đàn không cắm dây). */
   mic: MicListener;
+  /** Bộ bài học: tìm phím, đọc nốt, hợp âm/quãng, chuỗi/gam và luyện tai. */
+  trainer: Trainer;
+  /** Học bài hát theo bước (Nghe → Chờ phím → chậm → đúng tốc độ). */
+  songLesson: SongLesson;
+  /** Nhãn tên nốt trên phím 3D. */
+  labels: KeyLabels;
   /** Phím người dùng đang giữ (midi → số nguồn giữ), cho minimap. */
   userKeys: ReadonlyMap<number, number>;
   noteOn: (midi: number, velocity?: number) => void;
@@ -114,11 +141,22 @@ export function App() {
   const sheetRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<HTMLDivElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
-  const [status, setStatus] = useState('Đang tải mô hình…');
+  const [status, setStatus] = useState(() => t('Đang tải mô hình…'));
   const [audioReady, setAudioReady] = useState(false);
   const [lastNote, setLastNote] = useState<string | null>(null);
   const [hoverNote, setHoverNote] = useState<string | null>(null);
   const [octave, setOctave] = useState(4);
+  // Tên nốt (Đô Rê Mi / C D E) + nhãn trên phím: Cài đặt → Tên nốt, và bảng Học.
+  const [noteNames, setNoteNamesState] = useState(loadNoteNameSettings);
+  const setNoteNames = useCallback((patch: Partial<NoteNameSettings>) => {
+    setNoteNamesState((prev) => {
+      const next = { ...prev, ...patch };
+      saveNoteNameSettings(next);
+      return next;
+    });
+  }, []);
+  const [trainerActive, setTrainerActive] = useState(false);
+  const lang = useLang(); // nhãn phím 3D dựng lại theo ngôn ngữ (Đô / Do)
   // Cập nhật phần mềm: một bộ quản lý cho cả app; kiểm tra khi mở (nếu người dùng bật).
   const [updates] = useState(() => new UpdateManager());
   const [hasUpdate, setHasUpdate] = useState(false);
@@ -182,7 +220,7 @@ export function App() {
       .then((c) => {
         core = c;
       })
-      .catch((err) => setStatus(`Lỗi nạp piano-core: ${err}`));
+      .catch((err) => setStatus(t('Lỗi nạp piano-core: {e}', { e: String(err) })));
 
     // Người dùng chơi: chuột, bàn phím máy tính và đàn MIDI cùng đi qua InputRouter
     // (tiếng → chấm điểm → màu phím gộp với phím bài nhạc đang giữ).
@@ -199,13 +237,60 @@ export function App() {
     const hands = new HandsController(piano, player);
     hands.setVisible(loadHandsPref());
     rig.setHandsMargin(loadHandsPref());
-    hands.ready.catch((err) => showError(`Không tải được mô hình bàn tay: ${err instanceof Error ? err.message : err}`));
+    hands.ready.catch((err) => showError(t('Không tải được mô hình bàn tay: {e}', { e: err instanceof Error ? err.message : String(err) })));
     const practice = new PracticeController({ player, piano, visualizer });
+    const trainer = new Trainer();
+    // Câu luyện tai phát bằng cùng sampler piano. Trả về khoảng thời gian phải chặn micro/chấm phím.
+    trainer.player = ({ ref, midis, together, step }) => {
+      sampler.unlock();
+      const start = sampler.now() + 0.05;
+      let cursor = start;
+      const playNote = (midi: number, at: number, duration: number) => {
+        const voice = sampler.play(midi, 0.78, at);
+        if (voice) sampler.release(voice, at + duration);
+      };
+      if (ref !== undefined) {
+        playNote(ref, cursor, 0.55);
+        cursor += 0.85;
+      }
+      if (together) {
+        for (const midi of midis) playNote(midi, cursor, 0.9);
+        cursor += 1.05;
+      } else {
+        const gap = step ?? 0.85;
+        for (const midi of midis) {
+          playNote(midi, cursor, Math.min(0.65, gap * 0.9));
+          cursor += gap;
+        }
+      }
+      return Math.ceil((cursor - start) * 1000);
+    };
+    // Tiếng tíc của bài luyện ngón theo tốc độ (tần số nằm giữa hai phím → micro không nhận nhầm thành nốt).
+    const trainerClick = new ClickSound();
+    trainer.metronome = {
+      start: (bpm, countIn, beats) => {
+        sampler.unlock();
+        trainerClick.cancel();
+        const beat = 60 / bpm;
+        const lead = 0.1;
+        const t0 = trainerClick.now() + lead;
+        for (let i = 0; i < beats; i++) trainerClick.play(t0 + i * beat, i === 0 || i === countIn ? 0 : 1);
+        return Math.round((lead + countIn * beat) * 1000);
+      },
+      stop: () => trainerClick.cancel(),
+      // Tiếng tíc ra loa trễ hơn lúc lên lịch (Bluetooth…): bài Nhịp dời mốc chấm theo cùng độ trễ.
+      latency: () => Math.max(0, (sampler.outputLatency() + player.latencyOffset) * 1000),
+    };
+    const labels = new KeyLabels(piano);
+    const songLesson = new SongLesson({ player, practice, trainer });
     const router = new InputRouter({
       sampler,
       visualizer,
       controller: practice,
-      onNote: (midi) => setLastNote(name(midi)),
+      onNote: (midi) => {
+        setLastNote(name(midi));
+        trainer.noteOn(midi);
+      },
     });
     router.playMidiThrough = loadPlayThrough();
     const noteOn = (midi: number, velocity = 0.75) => void router.down(midi, velocity, 'keyboard');
@@ -228,6 +313,11 @@ export function App() {
       const now = performance.now();
       if (now - lastHint < 50) return;
       lastHint = now;
+      // Bài học: chỉ chờ các phím còn thiếu (micro dễ nhận hơn, nốt khác phải rõ hơn).
+      if (trainer.active) {
+        mic.setHints(trainer.expectedMidis(), []);
+        return;
+      }
       const h = micHints(player.song, player.time, player.playing, {
         mode: practice.mode,
         hands: practice.hands,
@@ -244,7 +334,7 @@ export function App() {
       inputId = id;
     });
     // Nối lại đàn dùng lần trước (cả khi cắm vào sau khi mở app).
-    const stopAuto = autoConnect(midi, { onError: (msg) => showError(`Không kết nối lại được đàn MIDI: ${msg}`) });
+    const stopAuto = autoConnect(midi, { onError: (msg) => showError(t('Không kết nối lại được đàn MIDI: {e}', { e: msg })) });
 
     piano
       .load('/models/piano.glb')
@@ -253,10 +343,10 @@ export function App() {
         // Bài đã nạp trước khi mô hình xong → báo lại cho rig để căn khung theo phím thật.
         if (songRef.current) rig.setSong(songRef.current);
       })
-      .catch((err) => setStatus(`Lỗi tải mô hình: ${err}`));
+      .catch((err) => setStatus(t('Lỗi tải mô hình: {e}', { e: String(err) })));
     sampler.ready
       .then(() => setAudioReady(true))
-      .catch(() => setStatus('Không tải được âm thanh'));
+      .catch(() => setStatus(t('Không tải được âm thanh')));
 
     const unbind = bindComputerKeyboard(noteOn, noteOff, (base) => setOctave(base / 12 - 1));
     setEngine({
@@ -271,6 +361,9 @@ export function App() {
       midi,
       metronome,
       mic,
+      trainer,
+      songLesson,
+      labels,
       userKeys: router.userKeys,
       noteOn,
       noteOff,
@@ -284,6 +377,9 @@ export function App() {
       offMicHints();
       mic.dispose();
       router.releaseSource('mic');
+      songLesson.dispose();
+      trainer.dispose();
+      labels.dispose();
       offMidi();
       offDevices();
       midi.dispose();
@@ -302,7 +398,7 @@ export function App() {
   const applySong = useCallback(
     (parsed: Song, loaded: LoadedScore) => {
       if (!engine) return;
-      if (parsed.notes.length === 0) throw new Error('bài không có note nào');
+      if (parsed.notes.length === 0) throw new Error(t('bài không có note nào'));
       engine.player.load(parsed);
       songRef.current = parsed;
       setSong(parsed);
@@ -329,7 +425,7 @@ export function App() {
       try {
         const { bytes, name } = await load();
         const isXml = scoreFileKind(name) === 'musicxml';
-        if (isXml) setBusyText('Đang đọc MusicXML…');
+        if (isXml) setBusyText(t('Đang đọc MusicXML…'));
         const [parsed, xml] = await Promise.all([
           parseScoreFile(bytes, name),
           isXml ? musicXmlText(bytes) : Promise.resolve(null),
@@ -347,7 +443,7 @@ export function App() {
           applySong(parsed, { xml, omr: null });
         }
       } catch (err) {
-        showError(`Không mở được bài: ${err instanceof Error ? err.message : err}`);
+        showError(t('Không mở được bài: {e}', { e: err instanceof Error ? err.message : String(err) }));
       } finally {
         setBusy(false);
         setBusyText(undefined);
@@ -364,7 +460,7 @@ export function App() {
     async (file: File) => {
       const kind = scoreFileKind(file.name);
       if (!kind) {
-        showError(`"${file.name}" không phải file bản nhạc hỗ trợ (${SCORE_FORMATS_TEXT})`);
+        showError(t('"{name}" không phải file bản nhạc hỗ trợ ({formats})', { name: file.name, formats: scoreFormatsText() }));
         return;
       }
       if (kind === 'pdf' || kind === 'image') {
@@ -381,7 +477,7 @@ export function App() {
     () =>
       void loadSong(async () => {
         const res = await fetch(DEMO_URL);
-        if (!res.ok) throw new Error(`không tải được bài mẫu (HTTP ${res.status})`);
+        if (!res.ok) throw new Error(t('không tải được bài mẫu (HTTP {status})', { status: res.status }));
         return { bytes: new Uint8Array(await res.arrayBuffer()), name: 'demo.mid' };
       }),
     [loadSong],
@@ -394,7 +490,7 @@ export function App() {
       applySong(review.song, { xml: review.xml, omr: review });
       setReview(null);
     } catch (err) {
-      showError(`Không dùng được bài: ${err instanceof Error ? err.message : err}`);
+      showError(t('Không dùng được bài: {e}', { e: err instanceof Error ? err.message : String(err) }));
     }
   }, [review, applySong, showError]);
 
@@ -466,7 +562,7 @@ export function App() {
         midiSinkRef.current?.dispose();
         midiSinkRef.current = null;
         setMidiOut(false);
-        showError(`Không phát được ra đàn: ${err instanceof Error ? err.message : String(err)}`);
+        showError(t('Không phát được ra đàn: {e}', { e: err instanceof Error ? err.message : String(err) }));
       }
     },
     [engine, showError],
@@ -499,6 +595,8 @@ export function App() {
       app.style.setProperty('--hud-right', `${Math.round(hud.getBoundingClientRect().right - s.left)}px`);
       // Hàng trên cùng: HUD bên trái, chế độ luyện + nút Cài đặt bên phải.
       const topBottom = Math.max(hud.getBoundingClientRect().bottom, tr.bottom) - s.top;
+      // Thẻ Tìm phím nằm ngay dưới hàng trên cùng.
+      app.style.setProperty('--top-bottom', `${Math.round(topBottom)}px`);
       if (sheet) {
         // Bảng nằm ngay dưới hàng trên cùng, trải hết bề ngang (thẳng mép phải với nút Cài đặt).
         const gap = s.height <= 600 ? 4 : 8;
@@ -507,6 +605,9 @@ export function App() {
       }
       let top = topBottom;
       let bottom = s.bottom - dock.getBoundingClientRect().top;
+      // Thẻ Tìm phím che phần trên: đặt phím xuống dưới thẻ.
+      const card = app.querySelector('.finder');
+      if (card) top = Math.max(top, card.getBoundingClientRect().bottom - s.top);
       if (sheet) {
         // Bảng (người dùng có thể kéo/đổi cỡ) rộng ≥ nửa màn hình: chừa phía trên hoặc phía dưới bảng — phía nào
         // để lại vùng nhìn đàn 3D lớn hơn. Bảng nhỏ thả nổi → coi như cửa sổ nổi, camera không lùi.
@@ -523,7 +624,8 @@ export function App() {
       engine.rig.setViewInsets({ top: Math.max(0, top + 4), bottom: Math.max(0, bottom + 6) });
     };
     const ro = new ResizeObserver(update);
-    for (const el of [stage, hud, dock, topRight, sheet]) if (el) ro.observe(el);
+    const card = app.querySelector('.finder');
+    for (const el of [stage, hud, dock, topRight, sheet, card]) if (el) ro.observe(el);
     // Kéo bảng chỉ đổi vị trí (ResizeObserver không báo) → SheetView phát sự kiện riêng.
     sheet?.addEventListener('sheetgeometry', update);
     update();
@@ -531,7 +633,7 @@ export function App() {
       ro.disconnect();
       sheet?.removeEventListener('sheetgeometry', update);
     };
-  }, [engine, sheetOpen]);
+  }, [engine, sheetOpen, trainerActive]);
 
   // Dev hook cho test tự động (Playwright) và gỡ lỗi trong console.
   useEffect(() => {
@@ -590,6 +692,187 @@ export function App() {
     });
   }, [engine, loadDemo, openFile, song, score, review, acceptReview, toggleSheet, changeMidiOut, updates]);
 
+  // Bài học: gác bài nhạc, chuyển sang Nghe, đặt camera vào dải bài; thoát thì trả trạng thái cũ.
+  const trainerRestore = useRef<{ mode: PracticeMode; cam: CameraMode } | null>(null);
+  /** Trả cảnh về như trước bài học (chế độ luyện, camera, bàn tay, vùng phím sáng). */
+  const restoreScene = useCallback(() => {
+    if (!engine) return;
+    const { practice, rig, piano } = engine;
+    piano.setFocusRange(null);
+    engine.hands.setVisible(handsVisible);
+    const r = trainerRestore.current;
+    trainerRestore.current = null;
+    if (r) {
+      if (practice.mode !== r.mode) practice.setMode(r.mode);
+      rig.setMode(r.cam);
+    }
+  }, [engine, handsVisible]);
+
+  /** Học bài hát (thư viện / lộ trình / khối của buổi tập): rời bài tập đang chạy, nạp bài, đứng ở bước Nghe. */
+  const startSong = useCallback(
+    (id: string, run: SessionRun | null = null) => {
+      const def = songById(id);
+      if (!engine || !def) return;
+      engine.sampler.unlock();
+      if (engine.trainer.active) engine.trainer.stop();
+      restoreScene();
+      void engine.songLesson.start(def, run);
+    },
+    [engine, restoreScene],
+  );
+  const startSongRef = useRef(startSong);
+  startSongRef.current = startSong;
+
+  const beginLesson = useCallback<BeginLesson>(
+    (run) => {
+      if (!engine) return;
+      const { trainer, player, practice, rig, piano, sampler, songLesson } = engine;
+      sampler.unlock();
+      if (songLesson.active) songLesson.stop();
+      trainerRestore.current ??= { mode: practice.mode, cam: rig.mode };
+      if (player.playing) player.pause();
+      if (practice.mode !== 'listen') practice.setMode('listen');
+      run(trainer);
+      if (!trainer.active) {
+        // Khối bài hát (startSong đã trả cảnh) hoặc không có gì để chạy.
+        if (!songLesson.active) restoreScene();
+        return;
+      }
+      // Giữ đủ mốc nhóm 2 / 3 phím đen quanh vùng hỏi để người mới định vị (luyện ngón: camera theo từng câu).
+      if (trainer.state.level.category !== 'finger') {
+        const [lo, hi] = trainer.state.level.range;
+        const pad = Math.max(0, Math.ceil((36 - (hi - lo)) / 2));
+        rig.focusRange(lo - pad, hi + pad);
+        piano.setFocusRange(hi - lo >= 87 ? null : [lo, hi]);
+      }
+      engine.hands.setVisible(false);
+    },
+    [engine, restoreScene],
+  );
+  const stopTrainer = useCallback(() => {
+    engine?.trainer.stop();
+    restoreScene();
+  }, [engine, restoreScene]);
+
+  // Bài hát: nạp MusicXML dựng từ DSL như một file người dùng mở; khối bài hát của buổi tập đi qua startSong.
+  const [songActive, setSongActive] = useState(false);
+  useEffect(() => {
+    if (!engine) return;
+    const { songLesson, trainer, player } = engine;
+    songLesson.loader = async (def) => {
+      const before = player.song;
+      await loadSong(async () => ({ bytes: new TextEncoder().encode(songXml(def, t(def.title))), name: `${def.id}.musicxml` }));
+      return !!player.song && player.song !== before;
+    };
+    trainer.songRunner = (id, run) => startSongRef.current(id, run);
+    const sync = () => setSongActive(songLesson.active);
+    sync();
+    return songLesson.onChange(sync);
+  }, [engine, loadSong]);
+  const songBar = engine && (
+    <SongLessonBar
+      lesson={engine.songLesson}
+      player={engine.player}
+      trainer={engine.trainer}
+      onPlay={() => {
+        engine.sampler.unlock();
+        engine.songLesson.play();
+      }}
+      onNext={() => {
+        engine.sampler.unlock();
+        engine.songLesson.next();
+      }}
+      onExit={() => engine.songLesson.stop()}
+      onStep={(id) => (isSongStep(id) ? startSong(id) : beginLesson((tr) => tr.start(id, 'practice')))}
+      onNextBlock={() => beginLesson((tr) => tr.nextBlock())}
+    />
+  );
+
+  useEffect(() => {
+    if (!engine) return;
+    const sync = () => setTrainerActive(engine.trainer.active);
+    sync();
+    return engine.trainer.onChange(sync);
+  }, [engine]);
+
+  // Luyện ngón: mức trộn tay trái / phải, nhiều thế tay → camera theo vùng phím của từng câu.
+  useEffect(() => {
+    if (!engine) return;
+    const { trainer, rig, piano } = engine;
+    let last: unknown = null;
+    return trainer.onChange(() => {
+      const q = trainer.state.question;
+      if (!q || q === last || q.kind !== 'finger') return;
+      last = q;
+      const lo = Math.min(...q.answer);
+      const hi = Math.max(...q.answer);
+      const pad = Math.max(0, Math.ceil((30 - (hi - lo)) / 2));
+      rig.focusRange(lo - pad, hi + pad);
+      piano.setFocusRange([lo, hi]);
+    });
+  }, [engine]);
+
+  // Nhãn và màu phím theo câu: nốt mốc xanh lam; nốt đã đúng xanh lá; gợi ý vàng; phím sai hiện tên.
+  useEffect(() => {
+    if (!engine) return;
+    const { trainer, labels, piano } = engine;
+    let glowing = new Set<number>();
+    const apply = () => {
+      const s = trainer.state;
+      const nextGlow = new Map<number, number>();
+      if (s.status === 'asking' && s.question) {
+        const q = s.question;
+        const show = new Set<number>();
+        if (trainer.showLabels) for (let m = s.level.range[0]; m <= s.level.range[1]; m++) show.add(m);
+        if (s.feedback && 'midi' in s.feedback && s.feedback.kind !== 'right') show.add(s.feedback.midi);
+        for (const m of s.progress) {
+          show.add(m);
+          nextGlow.set(m, 0x4ade80);
+        }
+        if (q.base) {
+          const base = midiOf(q.base);
+          show.add(base);
+          nextGlow.set(base, 0x38bdf8);
+        }
+        if (q.play?.ref !== undefined) nextGlow.set(q.play.ref, 0x38bdf8);
+        const reveal = s.hinted || s.feedback?.kind === 'right' ? q.answer : [];
+        for (const m of reveal) {
+          show.add(m);
+          nextGlow.set(m, s.feedback?.kind === 'right' ? 0x4ade80 : 0xfacc15);
+        }
+        if (q.fingers) {
+          // Luyện ngón: số ngón trên các phím còn phải chơi (lần gặp đầu tiên), phím kế tiếp nhấn đậm; mẫu: phím đang kêu sáng.
+          const from = s.demo ?? s.progress.length;
+          const fingerOf = new Map<number, number>();
+          for (let i = from; i < q.answer.length; i++) if (!fingerOf.has(q.answer[i])) fingerOf.set(q.answer[i], q.fingers[i]);
+          if (s.demo !== null) nextGlow.set(q.answer[s.demo], 0x38bdf8);
+          const next = q.answer[from];
+          labels.set((m) => {
+            const f = fingerOf.get(m);
+            if (f !== undefined) return trainer.showLabels ? `${keyLabelText(m, noteNames.style)}\n${f}` : String(f);
+            return show.has(m) ? keyLabelText(m, noteNames.style) : null;
+          });
+          labels.setEmphasis(next === undefined ? [] : [next], s.demo !== null ? '#0369a1' : '#b45309');
+        } else {
+          labels.set((m) => (show.has(m) ? keyLabelText(m, noteNames.style, q.withOctave) : null));
+          labels.setEmphasis(reveal.length ? reveal : s.progress, s.feedback?.kind === 'right' ? '#15803d' : '#b45309');
+        }
+      } else {
+        labels.set((m) => (labelVisible(m, noteNames.labels) ? keyLabelText(m, noteNames.style) : null));
+        labels.setEmphasis([]);
+      }
+      for (const m of glowing) if (!nextGlow.has(m)) piano.setGlow(m, 0, 0);
+      for (const [m, color] of nextGlow) piano.setGlow(m, color, 1);
+      glowing = new Set(nextGlow.keys());
+    };
+    apply();
+    const off = trainer.onChange(apply);
+    return () => {
+      off();
+      for (const m of glowing) piano.setGlow(m, 0, 0);
+    };
+  }, [engine, noteNames, lang]);
+
   const midiButton = engine && (
     <MidiStatusButton
       service={engine.midi}
@@ -600,18 +883,18 @@ export function App() {
   );
 
   return (
-    <div ref={appRef} className={`app${sheetOpen ? ' sheet-open' : ''}`}>
+    <div ref={appRef} className={`app${sheetOpen && !trainerActive ? ' sheet-open' : ''}${trainerActive ? ' finding' : ''}`}>
       <div ref={hostRef} className="stage" />
       <header ref={hudRef} className="hud">
         <div className="brand">
           PiEm
         </div>
         <div className="readout">
-          <span className="label">Phím</span>
-          <span className="note">{hoverNote ?? lastNote ?? '—'}</span>
+          <span className="label">{t('Phím')}</span>
+          <span className="note">{(trainerActive && engine && !engine.trainer.showLabels ? null : hoverNote) ?? lastNote ?? '—'}</span>
         </div>
         {status && <div className="status">{status}</div>}
-        {!status && !audioReady && <div className="status">Đang tải âm thanh…</div>}
+        {!status && !audioReady && <div className="status">{t('Đang tải âm thanh…')}</div>}
       </header>
       <div ref={topRightRef} className="top-right">
         {/* Xếp từ phải sang (row-reverse): Cài đặt, chế độ, đàn MIDI, thanh luyện tập; thiếu chỗ thì thanh luyện tập
@@ -620,8 +903,8 @@ export function App() {
           <button
             type="button"
             className={`btn settings-btn${settings.open ? ' active' : ''}`}
-            title="Cài đặt: camera, bản nhạc, đàn MIDI, âm thanh, phím tắt"
-            aria-label="Cài đặt"
+            title={t('Cài đặt: camera, bản nhạc, đàn MIDI, âm thanh, phím tắt')}
+            aria-label={t('Cài đặt')}
             aria-expanded={settings.open}
             onClick={(e) => {
               e.currentTarget.blur();
@@ -630,7 +913,7 @@ export function App() {
             }}
           >
             <IconGear />
-            {hasUpdate && <span className="settings-dot" aria-label="Có bản cập nhật" />}
+            {hasUpdate && <span className="settings-dot" aria-label={t('Có bản cập nhật')} />}
           </button>
           {engine && <PracticeModeSwitch controller={engine.practice} />}
           {engine && !narrowPortrait && midiButton}
@@ -646,11 +929,11 @@ export function App() {
               openSettings('about');
             }}
           >
-            Có bản mới {updates.state.info?.version} · Cập nhật
+            {t('Có bản mới {v} · Cập nhật', { v: updates.state.info?.version ?? '' })}
           </button>
         )}
       </div>
-      {engine && song && sheetOpen && score.xml && (
+      {engine && song && sheetOpen && score.xml && !trainerActive && (
         <SheetView
           panelRef={sheetRef}
           song={song}
@@ -665,10 +948,12 @@ export function App() {
         />
       )}
       {engine && <JudgmentFeed controller={engine.practice} />}
-      {engine && <ResultsCard controller={engine.practice} onReplay={replay} />}
+      {engine && !songActive && <ResultsCard controller={engine.practice} onReplay={replay} />}
+      {engine && <TrainerCard trainer={engine.trainer} names={noteNames} onBegin={beginLesson} onSong={startSong} onExit={stopTrainer} />}
       {engine && (
         <div ref={dockRef} className="dock">
           <Toast message={error} onDismiss={dismissError} />
+          {songBar}
           <Minimap player={engine.player} rig={engine.rig} userKeys={engine.userKeys} />
           {narrowPortrait && (
             <PracticeBar controller={engine.practice} hasSong={!!song}>
@@ -686,6 +971,7 @@ export function App() {
             sheet={hasSheet ? { open: sheetOpen, onToggle: toggleSheet } : null}
             onReview={score.omr ? reopenReview : null}
             metronome={engine.metronome}
+            learn={<LearnButton trainer={engine.trainer} names={noteNames} onNames={setNoteNames} onBegin={beginLesson} onSong={startSong} />}
           />
         </div>
       )}
@@ -712,6 +998,9 @@ export function App() {
             onMidiOut: changeMidiOut,
           }}
           mic={engine.mic}
+          noteNames={noteNames}
+          onNoteNames={setNoteNames}
+          trainer={engine.trainer}
           onError={showError}
           octave={octave}
           updates={updates}

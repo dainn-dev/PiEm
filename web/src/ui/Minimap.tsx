@@ -4,6 +4,7 @@ import type { Hand, SongNote } from '../core/song';
 import type { CameraRigApi } from '../scene/cameraTypes';
 import { HAND_COLOR, USER_COLOR } from '../scene/PlaybackVisualizer';
 import { FIRST_KEY, LAST_KEY } from '../scene/PianoScene';
+import { t } from '../i18n';
 
 // ------------------------------------------------------------------ hình học bàn phím
 
@@ -368,8 +369,8 @@ export function Minimap({ player, rig, userKeys }: MinimapProps) {
   }, [player, rig, userKeys]);
 
   return (
-    <div className="minimap" title="Bấm hoặc kéo để dời khung camera · lăn chuột để phóng to/thu nhỏ">
-      <canvas ref={canvasRef} aria-label="Bản đồ 88 phím và khung camera" />
+    <div className="minimap" title={t('Bấm hoặc kéo để dời khung camera · lăn chuột để phóng to/thu nhỏ')}>
+      <canvas ref={canvasRef} aria-label={t('Bản đồ 88 phím và khung camera')} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { OmrProgress } from '../platform/omrTypes';
 import { useModalKeys } from './useModalKeys';
+import { t } from '../i18n';
 
 export type OmrUiState =
   | { phase: 'checking'; fileName: string }
@@ -8,13 +9,16 @@ export type OmrUiState =
   | { phase: 'running'; fileName: string; startedAt: number; progress: OmrProgress | null; engine?: string }
   | { phase: 'parsing'; fileName: string; startedAt: number; engine?: string };
 
-const STAGE_LABEL: Record<OmrProgress['stage'], string> = {
-  queued: 'Đang chờ',
-  loading: 'Đang đọc file',
-  recognizing: 'Đang nhận dạng',
-  exporting: 'Đang xuất MusicXML',
-  done: 'Xong',
-};
+const stageLabel = (s: OmrProgress['stage']): string =>
+  s === 'queued'
+    ? t('Đang chờ')
+    : s === 'loading'
+      ? t('Đang đọc file')
+      : s === 'recognizing'
+        ? t('Đang nhận dạng')
+        : s === 'exporting'
+          ? t('Đang xuất MusicXML')
+          : t('Xong');
 
 /** Hộp thoại OMR: kiểm tra Audiveris/server, tiến độ nhận dạng (Huỷ được), hoặc hướng dẫn khi không dùng được. */
 export function OmrDialog({ state, onCancel }: { state: OmrUiState; onCancel: () => void }) {
@@ -33,18 +37,18 @@ export function OmrDialog({ state, onCancel }: { state: OmrUiState; onCancel: ()
   const fraction = state.phase === 'parsing' ? 1 : progress?.fraction;
   const message =
     state.phase === 'checking'
-      ? 'Đang kiểm tra công cụ nhận dạng…'
+      ? t('Đang kiểm tra công cụ nhận dạng…')
       : state.phase === 'parsing'
-        ? 'Đang đọc bản MusicXML…'
+        ? t('Đang đọc bản MusicXML…')
         : state.phase === 'running'
-          ? (progress?.message ?? 'Đang gửi bản nhạc…')
+          ? (progress?.message ?? t('Đang gửi bản nhạc…'))
           : '';
 
   return (
     <div className="modal-backdrop">
-      <div className="modal omr" role="dialog" aria-label="Nhận dạng bản nhạc">
+      <div className="modal omr" role="dialog" aria-label={t('Nhận dạng bản nhạc')}>
         <div className="modal-head">
-          <div className="modal-title">Nhận dạng bản nhạc</div>
+          <div className="modal-title">{t('Nhận dạng bản nhạc')}</div>
           <div className="modal-sub" title={state.fileName}>
             {state.fileName}
             {'engine' in state && state.engine ? ` · ${state.engine}` : ''}
@@ -63,7 +67,7 @@ export function OmrDialog({ state, onCancel }: { state: OmrUiState; onCancel: ()
         ) : (
           <div className="omr-progress">
             <div className="omr-stage">
-              {progress && <span className="omr-stage-tag">{STAGE_LABEL[progress.stage]}</span>}
+              {progress && <span className="omr-stage-tag">{stageLabel(progress.stage)}</span>}
               <span className="omr-msg">{message}</span>
               {running && <span className="omr-time">{Math.floor(elapsed)} s</span>}
             </div>
@@ -74,14 +78,14 @@ export function OmrDialog({ state, onCancel }: { state: OmrUiState; onCancel: ()
               />
             </div>
             <div className="omr-hint">
-              Thường mất 15–30 giây cho mỗi 1–2 trang. Bản xuất từ phần mềm nhận tốt nhất; ảnh chụp dễ sai.
+              {t('Thường mất 15–30 giây cho mỗi 1–2 trang. Bản xuất từ phần mềm nhận tốt nhất; ảnh chụp dễ sai.')}
             </div>
           </div>
         )}
 
         <div className="modal-actions">
           <button type="button" className="btn" onClick={onCancel}>
-            {state.phase === 'unavailable' ? 'Đóng' : 'Huỷ'}
+            {state.phase === 'unavailable' ? t('Đóng') : t('Huỷ')}
           </button>
         </div>
       </div>

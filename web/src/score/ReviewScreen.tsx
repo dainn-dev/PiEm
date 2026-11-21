@@ -4,6 +4,7 @@ import { formatTime } from '../ui/format';
 import { OriginalView } from './OriginalView';
 import { ScorePane, type MeasureFocus } from './ScorePane';
 import { useModalKeys } from './useModalKeys';
+import { t, fmtInt } from '../i18n';
 
 /** Kết quả OMR giữ trong bộ nhớ: bản gốc + .mxl + bài đã đọc, để mở lại màn hình kiểm tra bất cứ lúc nào. */
 export interface ReviewData {
@@ -31,12 +32,14 @@ interface ReviewScreenProps {
   onEdit: () => Promise<string | null>;
 }
 
-const KIND_LABEL: Record<SongWarning['kind'], string> = {
-  'measure-count': 'Số ô nhịp',
-  'measure-duration': 'Độ dài ô nhịp',
-  'no-piano-part': 'Part piano',
-  other: 'Khác',
-};
+const kindLabel = (k: SongWarning['kind']): string =>
+  k === 'measure-count'
+    ? t('Số ô nhịp')
+    : k === 'measure-duration'
+      ? t('Độ dài ô nhịp')
+      : k === 'no-piano-part'
+        ? t('Part piano')
+        : t('Khác');
 
 /**
  * Màn hình kiểm tra kết quả OMR, phủ cả cửa sổ: trái là bản gốc (pdf.js / ảnh), phải là bản nhận dạng (OSMD).
@@ -64,27 +67,27 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit }: Review
       setEditing('opened');
     } catch (err) {
       setEditing('idle');
-      setEditError(`Không mở được MuseScore: ${err instanceof Error ? err.message : String(err)}`);
+      setEditError(t('Không mở được MuseScore: {e}', { e: err instanceof Error ? err.message : String(err) }));
     }
   };
 
   return (
-    <div className="review" role="dialog" aria-label="Kiểm tra bản nhận dạng">
+    <div className="review" role="dialog" aria-label={t('Kiểm tra bản nhận dạng')}>
       <header className="review-bar">
         <div className="review-summary">
           <div className="review-title" title={song.name}>
             {song.name}
           </div>
           <div className="review-facts">
-            <Fact label="Ô nhịp" value={summary.measures} />
-            <Fact label="Note" value={song.notes.length.toLocaleString('vi-VN')} />
-            <Fact label="Tay trái" value={summary.left} kind="hand-l" />
-            <Fact label="Tay phải" value={summary.right} kind="hand-r" />
-            <Fact label="Số ngón" value={summary.fingers} />
-            <Fact label="Thời lượng" value={formatTime(song.duration)} />
+            <Fact label={t('Ô nhịp')} value={summary.measures} />
+            <Fact label="Note" value={fmtInt(song.notes.length)} />
+            <Fact label={t('Tay trái')} value={summary.left} kind="hand-l" />
+            <Fact label={t('Tay phải')} value={summary.right} kind="hand-r" />
+            <Fact label={t('Số ngón')} value={summary.fingers} />
+            <Fact label={t('Thời lượng')} value={formatTime(song.duration)} />
             {summary.parts && <Fact label="Part" value={summary.parts} />}
             {data.elapsed !== undefined && (
-              <Fact label="OMR" value={data.cached ? 'từ cache' : `${Math.round(data.elapsed)} s`} />
+              <Fact label="OMR" value={data.cached ? t('từ cache') : `${Math.round(data.elapsed)} s`} />
             )}
           </div>
         </div>
@@ -94,16 +97,16 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit }: Review
             className="btn"
             onClick={() => void edit()}
             disabled={editing === 'opening'}
-            title="Sửa lỗi nhận dạng trong MuseScore, lưu lại rồi mở file .mxl bằng nút Mở bài"
+            title={t('Sửa lỗi nhận dạng trong MuseScore, lưu lại rồi mở file .mxl bằng nút Mở bài')}
           >
-            {editing === 'opening' ? 'Đang mở…' : 'Mở bằng MuseScore để sửa'}
+            {editing === 'opening' ? t('Đang mở…') : t('Mở bằng MuseScore để sửa')}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            {isCurrent ? 'Đóng' : 'Huỷ'}
+            {isCurrent ? t('Đóng') : t('Huỷ')}
           </button>
           {!isCurrent && (
             <button type="button" className="btn primary" onClick={onUse}>
-              Dùng bài này
+              {t('Dùng bài này')}
             </button>
           )}
         </div>
@@ -113,14 +116,14 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit }: Review
         <div className={`review-note${editError ? ' error' : ''}`}>
           {editError ?? (
             <>
-              Sửa xong, lưu và mở lại file .mxl bằng <b>Mở bài</b>.
+              {t('Sửa xong, lưu và mở lại file .mxl bằng')} <b>{t('Mở bài')}</b>.
               {editPath ? (
                 <>
                   {' '}
-                  File: <code>{editPath}</code>
+                  {t('File:')} <code>{editPath}</code>
                 </>
               ) : (
-                ' (File .mxl đã được tải về máy.)'
+                t(' (File .mxl đã được tải về máy.)')
               )}
             </>
           )}
@@ -130,8 +133,9 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit }: Review
       {warnings.length > 0 ? (
         <div className={`review-warnings${showWarnings ? '' : ' collapsed'}`}>
           <button type="button" className="review-warn-head" onClick={() => setShowWarnings((v) => !v)}>
-            <span className="warn-icon">!</span> {warnings.length} cảnh báo — bản nhận dạng có thể sai, so với bản gốc
-            trước khi luyện <span className="caret">{showWarnings ? '▴' : '▾'}</span>
+            <span className="warn-icon">!</span>{' '}
+            {t('{n} cảnh báo — bản nhận dạng có thể sai, so với bản gốc trước khi luyện', { n: warnings.length })}{' '}
+            <span className="caret">{showWarnings ? '▴' : '▾'}</span>
           </button>
           {showWarnings && (
             <ul className="review-warn-list">
@@ -143,13 +147,13 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit }: Review
                       type="button"
                       className={`warn-item${clickable ? ' link' : ''}${focus && focus.scoreIndex === w.scoreIndex ? ' active' : ''}`}
                       disabled={!clickable}
-                      title={clickable ? 'Tới ô nhịp này trong bản nhận dạng' : undefined}
+                      title={clickable ? t('Tới ô nhịp này trong bản nhận dạng') : undefined}
                       onClick={() =>
                         clickable && setFocus((f) => ({ scoreIndex: w.scoreIndex!, seq: (f?.seq ?? 0) + 1 }))
                       }
                     >
-                      <span className="warn-kind">{KIND_LABEL[w.kind] ?? w.kind}</span>
-                      {w.scoreIndex !== undefined && <span className="warn-measure">Ô {labelOf(w.scoreIndex)}</span>}
+                      <span className="warn-kind">{kindLabel(w.kind)}</span>
+                      {w.scoreIndex !== undefined && <span className="warn-measure">{t('Ô {n}', { n: labelOf(w.scoreIndex) })}</span>}
                       {w.part && <span className="warn-part">{w.part}</span>}
                       <span className="warn-msg">{w.message}</span>
                     </button>
@@ -160,7 +164,7 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit }: Review
           )}
         </div>
       ) : (
-        <div className="review-note ok">Không phát hiện lỗi rõ ràng. Vẫn nên so nhanh với bản gốc.</div>
+        <div className="review-note ok">{t('Không phát hiện lỗi rõ ràng. Vẫn nên so nhanh với bản gốc.')}</div>
       )}
 
       <div className="review-body">
@@ -195,7 +199,7 @@ function summarize(song: Song) {
       ? '—'
       : measures.length === scoreCount
         ? String(scoreCount)
-        : `${scoreCount} (phát ${measures.length} do lặp)`;
+        : t('{n} (phát {p} do lặp)', { n: scoreCount, p: measures.length });
   return {
     left,
     right,

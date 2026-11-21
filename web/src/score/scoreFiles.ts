@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 // Phân loại file người dùng mở: MIDI / MusicXML đọc thẳng, PDF / ảnh phải qua OMR (Audiveris).
 
 export type ScoreFileKind = 'midi' | 'musicxml' | 'pdf' | 'image';
@@ -20,7 +21,7 @@ export const isScoreFile = (name: string) => scoreFileKind(name) !== null;
 export const SCORE_ACCEPT =
   '.mid,.midi,audio/midi,audio/x-midi,.mxl,.musicxml,.xml,.pdf,application/pdf,.png,.jpg,.jpeg,.tif,.tiff';
 
-export const SCORE_FORMATS_TEXT = 'MIDI, MusicXML (.mxl, .musicxml), PDF hoặc ảnh bản nhạc';
+export const scoreFormatsText = (): string => t('MIDI, MusicXML (.mxl, .musicxml), PDF hoặc ảnh bản nhạc');
 
 /** "bai hat.pdf" → "bai hat" */
 export const baseName = (name: string) => name.replace(/\.[^./\\]+$/, '');

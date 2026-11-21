@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { MidiDevice, MidiService } from '../input/types';
+import { t } from '../i18n';
 
 const THROUGH_KEY = 'piem.midi.playThrough';
 
@@ -54,12 +55,12 @@ export function MidiStatusButton({ service, midiOut, onMidiOut, onOpen }: MidiSt
   }, [midiOut, output, onMidiOut]);
 
   const status = !service.supported ? 'unsupported' : input ? 'on' : 'off';
-  const label = !service.supported ? 'Không hỗ trợ MIDI' : input ? input.name : 'Chưa kết nối đàn';
+  const label = !service.supported ? t('Không hỗ trợ MIDI') : input ? input.name : t('Chưa kết nối đàn');
   return (
     <button
       type="button"
       className="btn midi-btn"
-      title="Đàn điện (USB/MIDI): mở cài đặt"
+      title={t('Đàn điện (USB/MIDI): mở cài đặt')}
       onClick={(e) => {
         e.currentTarget.blur();
         onOpen();
@@ -68,7 +69,7 @@ export function MidiStatusButton({ service, midiOut, onMidiOut, onOpen }: MidiSt
       <span className={`midi-dot ${status}`} />
       <span className="midi-btn-text">{label}</span>
       {midiOut && (
-        <span className="midi-out-tag" title="Đang phát bài ra đàn">
+        <span className="midi-out-tag" title={t('Đang phát bài ra đàn')}>
           OUT
         </span>
       )}
@@ -102,7 +103,7 @@ export function MidiSettings({ service, playThrough, onPlayThrough, midiOut, onM
       setInputs(ins);
       setOutputs(outs);
     } catch (err) {
-      onError(`Không đọc được danh sách thiết bị MIDI: ${errText(err)}`);
+      onError(t('Không đọc được danh sách thiết bị MIDI: {e}', { e: errText(err) }));
     }
     sync();
   }, [service, onError, sync]);
@@ -128,8 +129,7 @@ export function MidiSettings({ service, playThrough, onPlayThrough, midiOut, onM
   if (!service.supported) {
     return (
       <p className="midi-note">
-        Trình duyệt này không hỗ trợ Web MIDI. Dùng Chrome hoặc Edge (cho phép truy cập MIDI khi được hỏi), hoặc bản
-        desktop.
+        {t('Trình duyệt này không hỗ trợ Web MIDI. Dùng Chrome hoặc Edge (cho phép truy cập MIDI khi được hỏi), hoặc bản desktop.')}
       </p>
     );
   }
@@ -137,7 +137,7 @@ export function MidiSettings({ service, playThrough, onPlayThrough, midiOut, onM
   return (
     <div className="midi-settings">
       <label className="midi-field">
-        <span className="label">Đầu vào</span>
+        <span className="label">{t('Đầu vào')}</span>
         <select
           value={input?.id ?? ''}
           disabled={busy}
@@ -146,7 +146,7 @@ export function MidiSettings({ service, playThrough, onPlayThrough, midiOut, onM
             void connect('input', e.target.value);
           }}
         >
-          <option value="">— Không dùng —</option>
+          <option value="">{t('— Không dùng —')}</option>
           {inputs.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
@@ -155,7 +155,7 @@ export function MidiSettings({ service, playThrough, onPlayThrough, midiOut, onM
         </select>
       </label>
       <label className="midi-field">
-        <span className="label">Đầu ra</span>
+        <span className="label">{t('Đầu ra')}</span>
         <select
           value={output?.id ?? ''}
           disabled={busy}
@@ -164,7 +164,7 @@ export function MidiSettings({ service, playThrough, onPlayThrough, midiOut, onM
             void connect('output', e.target.value);
           }}
         >
-          <option value="">— Không dùng —</option>
+          <option value="">{t('— Không dùng —')}</option>
           {outputs.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
@@ -174,20 +174,20 @@ export function MidiSettings({ service, playThrough, onPlayThrough, midiOut, onM
       </label>
       <div className="midi-status">
         {inputs.length === 0 && outputs.length === 0
-          ? 'Không thấy thiết bị nào — cắm đàn qua USB rồi bấm Làm mới.'
+          ? t('Không thấy thiết bị nào — cắm đàn qua USB rồi bấm Làm mới.')
           : input
-            ? `Đang nghe: ${input.name}`
-            : 'Chưa chọn đầu vào — chọn đàn để chơi và chấm điểm.'}
+            ? t('Đang nghe: {name}', { name: input.name })
+            : t('Chưa chọn đầu vào — chọn đàn để chơi và chấm điểm.')}
         <button
           type="button"
           className="btn midi-refresh"
-          title="Quét lại thiết bị"
+          title={t('Quét lại thiết bị')}
           onClick={(e) => {
             e.currentTarget.blur();
             void refresh();
           }}
         >
-          ↻ Làm mới
+          ↻ {t('Làm mới')}
         </button>
       </div>
       <Toggle
@@ -196,17 +196,17 @@ export function MidiSettings({ service, playThrough, onPlayThrough, midiOut, onM
           saveFlag(THROUGH_KEY, on);
           onPlayThrough(on);
         }}
-        label="Phát tiếng phím đàn trên máy"
-        hint="Bật nếu đàn không có loa (vd. bàn phím MIDI controller)"
+        label={t('Phát tiếng phím đàn trên máy')}
+        hint={t('Bật nếu đàn không có loa (vd. bàn phím MIDI controller)')}
       />
       <Toggle
         checked={midiOut}
         disabled={!output}
         onChange={onMidiOut}
-        label="Phát bài ra đàn (MIDI out)"
-        hint={output ? `Tay app phát sẽ kêu trên ${output.name}` : 'Chọn đầu ra trước'}
+        label={t('Phát bài ra đàn (MIDI out)')}
+        hint={output ? t('Tay app phát sẽ kêu trên {name}', { name: output.name }) : t('Chọn đầu ra trước')}
       />
-      <div className="label settings-backend">Nền tảng: {service.backend}</div>
+      <div className="label settings-backend">{t('Nền tảng: {b}', { b: service.backend })}</div>
     </div>
   );
 }

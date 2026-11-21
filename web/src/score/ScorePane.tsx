@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
 import { measureRect, renderScore, type Rect } from './osmd';
 import { ZoomControls } from './OriginalView';
+import { t } from '../i18n';
 
 export interface MeasureFocus {
   scoreIndex: number;
@@ -104,12 +105,14 @@ export function ScorePane({ xml, title, focus }: { xml: string; title: string; f
   return (
     <div className="score-pane">
       <div className="pane-tools">
-        <span className="pane-title">Bản nhận dạng · {title}</span>
+        <span className="pane-title">
+          {t('Bản nhận dạng')} · {title}
+        </span>
         <ZoomControls zoom={zoom} onZoom={setZoom} />
       </div>
       <div ref={scrollRef} className="pane-scroll paper-bg">
-        {state === 'loading' && <div className="pane-msg">Đang vẽ bản nhạc…</div>}
-        {state === 'error' && <div className="pane-msg error">Không vẽ được bản nhạc: {error}</div>}
+        {state === 'loading' && <div className="pane-msg">{t('Đang vẽ bản nhạc…')}</div>}
+        {state === 'error' && <div className="pane-msg error">{t('Không vẽ được bản nhạc: {e}', { e: error ?? '' })}</div>}
         {/* OSMD tự quản lý con của host → khung đánh dấu nằm ở lớp anh em, cùng gốc toạ độ. */}
         <div className="osmd-wrap">
           <div ref={hostRef} className="osmd-host" />
