@@ -7,7 +7,7 @@
 //!
 //! | | |
 //! |---|---|
-//! | `GET  /api/auth/config` | `{ googleClientId, emailDelivery: 'smtp'\|'log', dev }` |
+//! | `GET  /api/auth/config` | `{ googleClientId, emailDelivery: 'resend'\|'smtp'\|'log', dev }` |
 //! | `POST /api/auth/email` `{email}` | gửi mã 6 số + link (15 phút, 5 lần thử) → `{ ok, devCode? }` (devCode chỉ khi `PIEM_DEV=1`) |
 //! | `POST /api/auth/email/verify` `{email, code}` | → `{ token, user, expires }` + cookie |
 //! | `GET  /api/auth/email/link?token=` | link trong email → cookie + 303 về `PIEM_PUBLIC_URL/?login=ok` (`?login=expired` nếu hỏng) |
@@ -272,9 +272,10 @@ impl AccountState {
         let db = Db::open(&path).map_err(|e| format!("Không mở được DB {}: {e}", path.display()))?;
         eprintln!("DB: {}", path.display());
         let mailer = Mailer::from_config(SmtpConfig::from_env())?;
-        if !mailer.is_smtp() {
-            eprintln!("CẢNH BÁO: chưa cấu hình SMTP (PIEM_SMTP_HOST) — mã đăng nhập chỉ được in ra log");
+        if !mailer.delivers() {
+            eprintln!("CẢNH BÁO: chưa cấu hình Resend hoặc SMTP — mã đăng nhập chỉ được in ra log");
         }
+        eprintln!("Email provider: {}", mailer.provider());
         let google = GoogleVerifier::new(env("PIEM_GOOGLE_CLIENT_ID"));
         if cfg.dev {
             eprintln!("CẢNH BÁO: PIEM_DEV=1 — mã đăng nhập được trả trong phản hồi; không dùng khi chạy công khai");

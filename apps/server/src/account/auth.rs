@@ -210,7 +210,7 @@ fn login_response(state: &AccountState, token: String, user: User) -> Response {
 pub async fn config(State(state): State<AccountState>) -> Response {
     Json(json!({
         "googleClientId": state.google.client_id(),
-        "emailDelivery": if state.mailer.is_smtp() { "smtp" } else { "log" },
+        "emailDelivery": state.mailer.provider(),
         "dev": state.cfg.dev,
     }))
     .into_response()
@@ -262,7 +262,7 @@ pub async fn request_email_code(
          Your PiEm sign-in code: {code}\n\
          Or open the link above. The code and link expire in 15 minutes. If you didn't ask to sign in, ignore this email.\n"
     );
-    if state.mailer.is_smtp() {
+    if state.mailer.delivers() {
         if let Err(e) = state.mailer.send(&email, &subject, text).await {
             eprintln!("gửi mã đăng nhập lỗi: {e}");
             let em = email.clone();
@@ -273,8 +273,8 @@ pub async fn request_email_code(
             eprintln!("[dev] mã đăng nhập {email}: {code} — {link}");
         }
     } else {
-        // Chưa có SMTP: in ra log để quản trị / người phát triển đăng nhập được.
-        eprintln!("[không có SMTP] mã đăng nhập {email}: {code} — {link}");
+        // Chưa cấu hình provider: in ra log để quản trị / người phát triển đăng nhập được.
+        eprintln!("[không có provider email] mã đăng nhập {email}: {code} — {link}");
     }
     let mut out = json!({ "ok": true });
     if state.cfg.dev {

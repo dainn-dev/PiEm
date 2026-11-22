@@ -295,7 +295,7 @@ pub async fn add_collaborator(
             Ok((title, inserted))
         })
         .await?;
-    if inserted && state.mailer.is_smtp() {
+    if inserted && state.mailer.delivers() {
         let st = state.clone();
         let to = email.clone();
         tokio::spawn(async move {

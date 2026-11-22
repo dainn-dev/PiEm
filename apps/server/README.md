@@ -22,6 +22,7 @@ Thử đăng nhập khi dev: `PIEM_DEV=1 npm run server` (mã đăng nhập in r
 | `PIEM_PUBLIC_URL` | `http://localhost:5173` | gốc trang web: link trong email, link chia sẻ, CORS |
 | `PIEM_ALLOWED_ORIGINS` | | origin khác được gọi API (phẩy ngăn cách); origin của `PIEM_PUBLIC_URL` và app Tauri luôn được phép |
 | `PIEM_SMTP_HOST` / `_PORT` / `_USER` / `_PASS` / `_FROM` | | gửi mã đăng nhập (465 = TLS, khác = STARTTLS; `PIEM_SMTP_TLS=none` chỉ để thử). Không có → in mã ra log |
+| `PIEM_RESEND_API_KEY` / `PIEM_RESEND_FROM` | | gửi mã bằng Resend (ưu tiên); `PIEM_RESEND_FROM` phải là địa chỉ đã verify domain (ví dụ: PiEm <you@resend.com>). Bỏ trống = dùng SMTP hoặc log. |
 | `PIEM_GOOGLE_CLIENT_ID` | | bật đăng nhập Google (kiểm `aud` của ID token) |
 | `PIEM_TRUST_PROXY` | `0` | `1`: lấy IP khách từ `X-Real-IP` (sau nginx) để giới hạn tần suất |
 | `PIEM_DEV` | `0` | `1`: trả `devCode` khi xin mã — **không** dùng khi chạy công khai |
