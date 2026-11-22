@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import { daysLeft, refreshLicense, startTrial, useLicense } from '../license/entitlements';
 import { formatVnd, PLANS, type PlanOption } from '../license/plans';
 import { IconCheck } from '../ui/library/icons';
-import { navigate } from './router';
+import { Link, navigate } from './router';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -156,6 +156,9 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
           {t('Kích hoạt')}
         </button>
       </form>
+      <p className="lp-legal-note">
+        {t('Khi thanh toán, bạn đồng ý với')} <Link to="/terms">{t('Điều khoản sử dụng')}</Link> {t('(mục Gói PiEm Pro).')}
+      </p>
       {promoMsg && <p className="lp-msg ok">✓ {promoMsg}</p>}
       {error && <p className="lp-msg bad">{error}</p>}
     </div>

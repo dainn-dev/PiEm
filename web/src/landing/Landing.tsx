@@ -12,6 +12,7 @@ import { PricingPage } from './pages/Pricing';
 import { DownloadPage } from './pages/Download';
 import { AccountPage } from './pages/Account';
 import { SharePage } from './pages/Share';
+import { LEGAL_PAGES, LegalPage } from './pages/Legal';
 import './landing.css';
 
 interface PageMeta {
@@ -25,6 +26,9 @@ const META: Record<string, PageMeta> = {
   '/pricing': { title: 'Bảng giá — PiEm', description: 'Bắt đầu miễn phí. PiEm Pro mở toàn bộ khoá học, thư viện bài hát, sáng tác và đồng bộ đám mây.' },
   '/download': { title: 'Tải PiEm cho Windows, macOS, Android', description: 'Tải ứng dụng PiEm miễn phí cho máy tính Windows, Mac và điện thoại Android.' },
   '/account': { title: 'Tài khoản — PiEm', description: 'Đăng nhập, đăng ký tài khoản PiEm và quản lý gói Pro.' },
+  '/terms': { title: 'Điều khoản sử dụng — PiEm', description: 'Điều khoản sử dụng ứng dụng và dịch vụ PiEm.' },
+  '/privacy': { title: 'Chính sách quyền riêng tư — PiEm', description: 'PiEm thu thập, sử dụng và bảo vệ dữ liệu cá nhân của bạn như thế nào.' },
+  '/eula': { title: 'Thoả thuận cấp phép người dùng cuối — PiEm', description: 'Thoả thuận cấp phép người dùng cuối (EULA) của ứng dụng PiEm.' },
 };
 
 const NAV: { to: string; label: MsgKey }[] = [
@@ -75,6 +79,7 @@ export function Landing() {
   else if (path === '/pricing') page = <PricingPage />;
   else if (path === '/download') page = <DownloadPage />;
   else if (path === '/account') page = <AccountPage />;
+  else if (LEGAL_PAGES.some((l) => l.path === path)) page = <LegalPage doc={LEGAL_PAGES.find((l) => l.path === path)!.doc} />;
   else page = <NotFound />;
 
   const user = session.status === 'signedIn' ? session.user : null;
@@ -132,7 +137,12 @@ export function Landing() {
             {!user && <Link to="/account?mode=signup">{t('Đăng ký')}</Link>}
           </div>
           <div>
-            <h4>{t('Thông tin')}</h4>
+            <h4>{t('Pháp lý')}</h4>
+            {LEGAL_PAGES.map((l) => (
+              <Link key={l.path} to={l.path}>
+                {t(l.label)}
+              </Link>
+            ))}
             <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">
               {t('Giấy phép phần mềm')}
             </a>

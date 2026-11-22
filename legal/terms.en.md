@@ -3,7 +3,7 @@
 > **DRAFT — not legally binding.** Must be reviewed by a lawyer before accounts / paid plans are opened.
 > Fill in the bracketed parts.
 
-Version 0.1 (draft) · Updated: 2026-11-22 · Tiếng Việt: `terms.vi.md`
+Version 0.2 (draft) · Updated: 2026-11-23 · Tiếng Việt: `terms.vi.md`
 
 These terms apply when you use the PiEm application (desktop, Android, web at https://piano.dainn.online) and the
 related server services (accounts, sync, link sharing, sheet-music recognition from PDF). Provider: Nguyen Hoang Anh, 173/20 Binh Loi Trung, Binh Thanh, Ho Chi Minh City, Vietnam, dainndev@gmail.com ("we", "us"). Installing and using the application is also subject to the End User
@@ -46,11 +46,24 @@ Copyright owners can report a share link with the "Report" button or by email to
 the work infringed, contact details and a statement that they are the owner or authorised agent. We may remove the
 link and suspend repeat infringers.
 
-## 6. Paid plans (when available)
+## 6. PiEm Pro
 
-[To be completed in the payment phases L2–L4 of the plan: prices, billing cycle, renewal, trial, refunds, taxes,
-invoices, payment providers.] When a plan expires or is cancelled your data is not deleted: pieces still open and play,
-only the paid features are locked.
+- **Plans and prices** (tax included, if any): 1 month 99,000 VND, 1 year 699,000 VND, lifetime 1,490,000 VND. The
+  applicable price is the one shown on the Pricing page when you order.
+- **Payment** by bank transfer / VietQR via the PayOS gateway. Pro is activated on your signed-in account as soon as
+  the payment is confirmed.
+- **No automatic renewal**: monthly / yearly plans are valid only for the paid period; buy again to continue. Lifetime
+  is a one-time payment, valid for as long as PiEm provides the service.
+- **Trial**: each account can try Pro for free once (14 days by default), no payment needed; it then reverts to the
+  free plan.
+- **Devices**: one account can be signed in on up to 3 devices at a time.
+- **Promo codes** are issued by us, usable once per account per code, and cannot be exchanged for cash.
+- **Refunds**: [Refund policy — to be decided by the service owner, e.g. request window, conditions, method.] Send
+  requests to dainndev@gmail.com with your account email and order code.
+- **Invoices**: [Invoicing — to be confirmed.]
+
+When a plan expires or is revoked your data is not deleted: pieces still open and play, only the paid features are
+locked.
 
 ## 7. Sheet-music recognition (OMR)
 

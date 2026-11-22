@@ -40,6 +40,10 @@ export function AccountPage() {
           </div>
           <div className="lp-card lp-auth-card">
             <SignInForm key={signupFirst ? 'signup' : 'signin'} showIntentTabs initialIntent={signupFirst ? 'signup' : 'signin'} />
+            <p className="lp-legal-note">
+              {t('Khi tiếp tục, bạn đồng ý với')} <Link to="/terms">{t('Điều khoản sử dụng')}</Link> {t('và')}{' '}
+              <Link to="/privacy">{t('Chính sách quyền riêng tư')}</Link>.
+            </p>
           </div>
         </div>
       </section>

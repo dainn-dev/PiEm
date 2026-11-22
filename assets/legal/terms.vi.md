@@ -3,7 +3,7 @@
 > **BẢN NHÁP — chưa có hiệu lực pháp lý.** Cần luật sư xem lại trước khi mở tài khoản / bán gói trả phí.
 > Các chỗ trong ngoặc vuông cần điền.
 
-Phiên bản 0.1 (bản nháp) · Cập nhật: 22/11/2026 · English: `terms.en.md`
+Phiên bản 0.2 (bản nháp) · Cập nhật: 23/11/2026 · English: `terms.en.md`
 
 Điều khoản này áp dụng khi bạn dùng ứng dụng PiEm (desktop, Android, web tại https://piano.dainn.online) và các dịch vụ
 máy chủ đi kèm (tài khoản, đồng bộ, chia sẻ link, nhận dạng bản nhạc từ PDF). Nhà cung cấp: Nguyễn Hoàng Anh, 173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh, dainndev@gmail.com ("chúng tôi"). Việc cài đặt và dùng ứng dụng còn tuân theo Thoả thuận cấp
@@ -46,11 +46,24 @@ Chủ sở hữu bản quyền có thể báo cáo một link chia sẻ qua nút
 tác phẩm bị vi phạm, thông tin liên hệ và cam kết là chủ sở hữu / người được uỷ quyền. Chúng tôi có thể gỡ link và tạm
 khoá tài khoản vi phạm nhiều lần.
 
-## 6. Gói trả phí (khi có)
+## 6. Gói PiEm Pro
 
-[Phần này hoàn thiện ở giai đoạn thanh toán L2–L4 của kế hoạch: giá, chu kỳ, gia hạn, dùng thử, hoàn tiền, thuế, hoá
-đơn, nhà cung cấp thanh toán.] Khi gói hết hạn hoặc bị huỷ, dữ liệu của bạn không bị xoá: bài vẫn mở và phát được,
-chỉ khoá phần tính năng trả phí.
+- **Gói và giá** (đã gồm thuế, nếu có): 1 tháng 99.000 đ, 1 năm 699.000 đ, trọn đời 1.490.000 đ. Giá hiện hành là giá
+  hiển thị tại trang Bảng giá lúc bạn đặt mua.
+- **Thanh toán** bằng chuyển khoản ngân hàng / mã VietQR qua cổng PayOS. Gói Pro được kích hoạt cho tài khoản đã
+  đăng nhập ngay khi thanh toán được xác nhận.
+- **Không tự gia hạn**: gói tháng / năm chỉ có hiệu lực trong thời hạn đã trả; muốn dùng tiếp, bạn mua lại. Gói trọn
+  đời trả một lần, có hiệu lực trong suốt thời gian PiEm còn cung cấp dịch vụ.
+- **Dùng thử**: mỗi tài khoản được dùng thử Pro miễn phí một lần (mặc định 14 ngày), không cần thanh toán; hết hạn tự
+  về gói miễn phí.
+- **Thiết bị**: một tài khoản đăng nhập tối đa 3 thiết bị cùng lúc.
+- **Mã khuyến mãi** do chúng tôi phát hành, mỗi tài khoản dùng mỗi mã một lần, không quy đổi thành tiền.
+- **Hoàn tiền**: [Chính sách hoàn tiền — cần chủ dịch vụ quyết định, vd. thời hạn yêu cầu, điều kiện, cách hoàn.]
+  Yêu cầu gửi tới dainndev@gmail.com kèm email tài khoản và mã đơn hàng.
+- **Hoá đơn**: [Cách xuất hoá đơn — cần xác nhận.]
+
+Khi gói hết hạn hoặc bị thu hồi, dữ liệu của bạn không bị xoá: bài vẫn mở và phát được, chỉ khoá phần tính năng trả
+phí.
 
 ## 7. Nhận dạng bản nhạc (OMR)
 

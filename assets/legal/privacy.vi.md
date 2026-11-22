@@ -3,7 +3,7 @@
 > **BẢN NHÁP — chưa có hiệu lực pháp lý.** Cần luật sư xem lại (Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân;
 > GDPR nếu bán ra quốc tế) trước khi mở tài khoản cho người dùng. Các chỗ trong ngoặc vuông cần điền / xác nhận.
 
-Phiên bản 0.1 (bản nháp) · Cập nhật: 22/11/2026 · English: `privacy.en.md`
+Phiên bản 0.2 (bản nháp) · Cập nhật: 23/11/2026 · English: `privacy.en.md`
 
 Bên kiểm soát và xử lý dữ liệu: Nguyễn Hoàng Anh, 173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh, dainndev@gmail.com ("chúng tôi").
 
@@ -32,7 +32,7 @@ lại, không gửi đi**. Bạn xoá được bằng cách xoá dữ liệu tra
 | Tiến độ học | Đồng bộ giữa các thiết bị | Tới khi bạn xoá tài khoản |
 | Tệp PDF / ảnh gửi để nhận dạng (bản web) và kết quả | Nhận dạng bản nhạc | 30 ngày |
 | Nhật ký kỹ thuật của máy chủ (địa chỉ IP, thời điểm, đường dẫn yêu cầu) | An ninh, chống lạm dụng, sửa lỗi | 30 ngày |
-| (Khi có gói trả phí) mã đơn hàng, gói, thời hạn — **không lưu số thẻ** | Cấp quyền Pro, hoá đơn, hoàn tiền | Theo quy định kế toán / thuế |
+| Đơn mua Pro: mã đơn hàng, gói, số tiền, trạng thái, thời hạn Pro — **không lưu số thẻ / tài khoản ngân hàng** | Cấp quyền Pro, hoá đơn, hoàn tiền | Theo quy định kế toán / thuế |
 
 Cơ sở xử lý: sự đồng ý của bạn khi tạo tài khoản và thực hiện hợp đồng (cung cấp dịch vụ bạn yêu cầu), theo Nghị định
 13/2023/NĐ-CP. Chúng tôi **không** xử lý dữ liệu cá nhân nhạy cảm, trừ trường hợp người dùng là trẻ em (xem mục 7).
@@ -41,10 +41,12 @@ Cơ sở xử lý: sự đồng ý của bạn khi tạo tài khoản và thực
 
 - **Cloudflare** (đường hầm / mạng phân phối cho https://piano.dainn.online) — chuyển tiếp lưu lượng.
 - **Google** — chỉ khi bạn chọn đăng nhập bằng Google.
-- **Nhà cung cấp gửi email** Google (Gmail) — gửi mã đăng nhập và lời mời.
+- **Resend** (dịch vụ gửi email, máy chủ ở nước ngoài) — nhận địa chỉ email và nội dung thư để gửi mã đăng nhập và
+  lời mời sửa chung.
 - **jsDelivr** (CDN) — ứng dụng tải âm mẫu nhạc cụ khi bài cần; **GitHub** — kiểm tra và tải bản cập nhật. Các dịch vụ
   này thấy địa chỉ IP của bạn khi tải tệp, không nhận dữ liệu tài khoản.
-- (Khi có) nhà cung cấp thanh toán PayOS.
+- **PayOS** (cổng thanh toán VietQR / chuyển khoản) — nhận mã đơn hàng, số tiền và mô tả gói khi bạn mua Pro. Chúng
+  tôi không nhận và không lưu thông tin tài khoản ngân hàng hay số thẻ của bạn.
 
 Một số bên trên đặt máy chủ ở nước ngoài → có thể có **chuyển dữ liệu cá nhân ra nước ngoài**; chúng tôi lập hồ sơ
 đánh giá tác động theo Nghị định 13/2023/NĐ-CP. [Cần luật sư xác nhận thủ tục.] Máy chủ chính của PiEm đặt tại
@@ -55,7 +57,8 @@ Việt Nam.
 Theo Nghị định 13/2023/NĐ-CP, bạn có quyền được biết, đồng ý / rút lại đồng ý, truy cập, chỉnh sửa, xoá, hạn chế xử
 lý, phản đối xử lý, khiếu nại và yêu cầu bồi thường. Cụ thể trong PiEm:
 
-- **Tải về toàn bộ dữ liệu** (JSON + bài `.piem`) trong Cài đặt → Tài khoản. [Tính năng đang làm — giai đoạn L1.]
+- **Tải về toàn bộ dữ liệu** của tài khoản (tệp JSON gồm hồ sơ, bài sáng tác, tiến độ học, lớp học) trong cửa sổ
+  Tài khoản của app.
 - **Xoá tài khoản** trong Cài đặt → Tài khoản: xoá tài khoản, phiên, bài, lịch sử, link chia sẻ và tiến độ trên máy
   chủ. [Dự kiến: 7 ngày chờ có thể huỷ.] Bản sao lưu chứa dữ liệu cũ được xoá theo chu kỳ trong 30 ngày.
 - Sửa tên hiển thị / email trong ứng dụng; yêu cầu khác gửi tới dainndev@gmail.com — chúng tôi trả lời trong thời hạn

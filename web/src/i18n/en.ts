@@ -1818,4 +1818,17 @@ export const EN = {
   'Chọn gói khác': 'Choose another plan',
   'Mã đơn hàng: {code}': 'Order code: {code}',
   'Mã QR thanh toán': 'Payment QR code',
+  // ── Landing page web (web/src/landing) ──
+  'Khi thanh toán, bạn đồng ý với': 'By paying, you agree to the',
+  '(mục Gói PiEm Pro).': '(PiEm Pro section).',
+  'Điều khoản sử dụng — PiEm': 'Terms of Use — PiEm',
+  'Điều khoản sử dụng ứng dụng và dịch vụ PiEm.': 'Terms of use for the PiEm app and services.',
+  'Chính sách quyền riêng tư — PiEm': 'Privacy Policy — PiEm',
+  'PiEm thu thập, sử dụng và bảo vệ dữ liệu cá nhân của bạn như thế nào.': 'How PiEm collects, uses and protects your personal data.',
+  'Thoả thuận cấp phép người dùng cuối — PiEm': 'End User License Agreement — PiEm',
+  'Thoả thuận cấp phép người dùng cuối (EULA) của ứng dụng PiEm.': 'The End User License Agreement (EULA) for the PiEm app.',
+  'Pháp lý': 'Legal',
+  'Khi tiếp tục, bạn đồng ý với': 'By continuing, you agree to the',
+  'và': 'and the',
+  'Không tải được tài liệu. Hãy thử tải lại trang.': "Couldn't load the document. Try reloading the page.",
 } as const satisfies Record<string, string>;

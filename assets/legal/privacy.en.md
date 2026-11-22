@@ -3,7 +3,7 @@
 > **DRAFT — not legally binding.** Must be reviewed by a lawyer (Vietnam Decree 13/2023/ND-CP on personal data
 > protection; GDPR if sold internationally) before accounts are opened to users. Fill in / confirm the bracketed parts.
 
-Version 0.1 (draft) · Updated: 2026-11-22 · Tiếng Việt: `privacy.vi.md`
+Version 0.2 (draft) · Updated: 2026-11-23 · Tiếng Việt: `privacy.vi.md`
 
 Data controller and processor: Nguyen Hoang Anh, 173/20 Binh Loi Trung, Binh Thanh, Ho Chi Minh City, Vietnam, dainndev@gmail.com ("we", "us").
 
@@ -32,7 +32,7 @@ device only — **never recorded or sent**. You can remove it by clearing site d
 | Learning progress | Sync between devices | Until you delete your account |
 | PDF / image files sent for recognition (web) and results | Sheet-music recognition | 30 days |
 | Server technical logs (IP address, time, request path) | Security, abuse prevention, debugging | 30 days |
-| (With paid plans) order ID, plan, period — **card numbers are never stored** | Pro entitlement, invoices, refunds | As required by accounting / tax law |
+| Pro orders: order code, plan, amount, status, Pro period — **card / bank details are never stored** | Pro entitlement, invoices, refunds | As required by accounting / tax law |
 
 Legal basis: your consent when creating an account and performance of the contract (providing the service you
 request), under Decree 13/2023/ND-CP. We do **not** process sensitive personal data, except where the user is a child
@@ -42,10 +42,12 @@ request), under Decree 13/2023/ND-CP. We do **not** process sensitive personal d
 
 - **Cloudflare** (tunnel / delivery network for https://piano.dainn.online) — forwards traffic.
 - **Google** — only if you choose Google sign-in.
-- **Email delivery provider** Google (Gmail) — sends sign-in codes and invitations.
+- **Resend** (email delivery service, servers abroad) — receives your email address and the message content to send
+  sign-in codes and co-editing invitations.
 - **jsDelivr** (CDN) — the app downloads instrument samples when a piece needs them; **GitHub** — update checks and
   downloads. These services see your IP address when serving files, not your account data.
-- (When available) payment providers PayOS.
+- **PayOS** (VietQR / bank-transfer payment gateway) — receives the order code, amount and plan description when you
+  buy Pro. We never receive or store your bank account or card details.
 
 Some of these operate servers abroad, so **cross-border transfer of personal data** may occur; we prepare the impact
 assessment dossier required by Decree 13/2023/ND-CP. [Lawyer to confirm the procedure.] PiEm's main server is located
@@ -57,7 +59,8 @@ Under Decree 13/2023/ND-CP (and GDPR where applicable) you have the right to be 
 consent, to access, rectify and delete your data, to restrict or object to processing, to complain and to claim
 compensation. In PiEm specifically:
 
-- **Download all your data** (JSON + `.piem` pieces) under Settings → Account. [Feature in progress — phase L1.]
+- **Download all your account data** (a JSON file with your profile, compositions, learning progress and classes)
+  from the Account window in the app.
 - **Delete your account** under Settings → Account: removes the account, sessions, pieces, history, share links and
   progress from the server. [Planned: a 7-day grace period during which deletion can be cancelled.] Backups containing
   old data are purged on a rolling 30-day schedule.
