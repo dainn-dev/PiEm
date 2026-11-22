@@ -50,7 +50,10 @@ services:
 
   # PostgreSQL riêng cho CMS. PiEm server vẫn dùng SQLite riêng trong piem-data.
   cms-db:
-    image: postgres:17-alpine
+    # Dùng lại đúng image PostgreSQL đã có trên máy chủ (hệ thống khác cũng dùng) để khỏi tốn thêm ~400 MB; không tự
+    # tải bản mới (pull_policy: missing). Strapi 5 cần PostgreSQL ≥ 14. Đổi bản lớn (16 → 17) cần pg_dump / khôi phục.
+    image: postgres:16-alpine
+    pull_policy: missing
     profiles: ["cms"]
     restart: unless-stopped
     environment:

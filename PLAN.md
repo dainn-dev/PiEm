@@ -365,7 +365,7 @@ che màn đàn, vòng render 3D tạm dừng (`PianoScene.setPaused`) để đ�
   `PUT /api/content/publish` (Bearer `PIEM_CONTENT_TOKEN`, kiểm mục lục ↔ gói, ghi `release.json` + giữ bản trước);
   bảng `entitlements` (migration 2), `GET /api/license`, `POST /api/license/trial`, lệnh `piem-server grant <email>
   <pro|free> [ngày]`. 4 test tích hợp mới (phát hành, 401 / 403, dùng thử một lần, hết hạn, cấp / thu hồi, bản xem trước).
-- **CMS = Strapi 5.63.0 + PostgreSQL 17** (`cms/strapi/`, `scripts/cms-strapi.mjs`, service `cms` + `cms-db` trong
+- **CMS = Strapi 5.63.0 + PostgreSQL** (17 khi thử ở máy dev; trên máy chủ dùng lại `postgres:16-alpine` đã có sẵn — 2026-11-22) (`cms/strapi/`, `scripts/cms-strapi.mjs`, service `cms` + `cms-db` trong
   `deploy/pi/compose.yml`). Directus đã bỏ: từ 12.0 nó khoá quyền theo dòng và số tài khoản sau license key, còn bản
   11.17.4 thì hết đường vá. Strapi MIT, quyền "is creator" miễn phí, không giới hạn tài khoản.
   - Schema dạng code: 4 collection (`courses`, `units`, `lessons`, `songs`; chữ hai ngôn ngữ = cặp trường `_vi` / `_en`),

@@ -244,7 +244,6 @@ export async function setup() {
       url: hookUrl,
       headers: { 'x-piem-hook': hookSecret },
       events: ['entry.publish', 'entry.unpublish', 'entry.delete'],
-      isEnabled: true,
     };
     const old = hooks.find((h) => h.name === body.name);
     if (old) await admin('PUT', `/admin/webhooks/${old.id}`, body);

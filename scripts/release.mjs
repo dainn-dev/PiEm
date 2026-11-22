@@ -121,6 +121,15 @@ function setVersion(v) {
   const next = text.replace(/(\[workspace\.package\][^[]*?\nversion\s*=\s*")[^"]*(")/, `$1${v}$2`);
   if (next === text && !text.includes(`version = "${v}"`)) die('không tìm thấy version trong [workspace.package] của Cargo.toml');
   writeFileSync(cargo, next);
+  // Cargo.lock ghi phiên bản của các crate trong workspace: cập nhật ngay (không tải gì), nếu không thì
+  // `cargo build --locked` (image piem-server) từ chối build.
+  const lock = spawnSync('cargo', ['metadata', '--format-version', '1', '--offline'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'ignore', 'pipe'], // JSON metadata rất lớn (vượt bộ đệm 1 MB của spawnSync) — chỉ cần cập nhật lockfile
+    shell: process.platform === 'win32',
+  });
+  if (lock.status !== 0) die(`không cập nhật được Cargo.lock:\n${lock.stderr}`);
   console.log(`✔ phiên bản → ${v}`);
 }
 
