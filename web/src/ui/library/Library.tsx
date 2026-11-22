@@ -1,6 +1,6 @@
 // Thư viện: màn hình chính của app — thanh bên (Khoá học · Bài hát · Tutor · Cài đặt) và các trang nội dung.
 // Chọn một bài học / bài hát / tầng Tutor thì App ẩn thư viện và mở màn đàn (PlayContext cho biết đang học gì và quay
-// về đâu). Trên điện thoại thanh bên thành thanh tab dưới đáy.
+// về đâu). Trên điện thoại, cùng menu bên trái mở bằng nút menu ở góc trên.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CourseId } from '../../learn/courses';
 import type { NoteNameSettings } from '../../learn/notes';
@@ -17,11 +17,12 @@ import { planLabel, UpgradeSheet } from '../../license/UpgradeSheet';
 import { CourseHome, CoursePage, LessonPage } from './CoursePages';
 import { SongPage, SongsPage } from './SongPages';
 import { TutorPage, TutorSongPage } from './TutorPages';
-import { IconClass, IconCompose, IconCourses, IconCrown, IconPiano, IconSettings, IconSongs, IconTutor, IconUser } from './icons';
+import { IconClass, IconClose, IconCompose, IconCourses, IconCrown, IconMenu, IconPiano, IconSettings, IconSongs, IconTutor, IconUser } from './icons';
 import { AccountModal } from '../AccountModal';
 import { ClassDetailPage, ClassesPage } from './ClassesPage';
 import { CampaignModal } from '../CampaignModal';
 import './library.css';
+import './mobile.css';
 
 export type Route =
   | { tab: 'courses'; course?: CourseId; lesson?: string }
@@ -110,9 +111,11 @@ const TABS: { tab: Route['tab']; label: MsgKey; icon: (p: { size?: number }) => 
 
 export function Library({ route, onRoute, trainer, names, actions, settings, hasUpdate, resume }: LibraryProps) {
   const mainRef = useRef<HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [upgrade, setUpgrade] = useState<{ reason: string | null; then?: () => void; initialPromoCode?: string | null } | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountIntent, setAccountIntent] = useState<'signin' | 'signup'>('signin');
   const session = useSession();
   const lic = useLicense();
   // Mọi lượt chơi từ thư viện đi qua đây: có hoạt động Pro mà chưa có quyền → bảng nâng cấp (dùng thử xong thì chạy tiếp).
@@ -184,6 +187,7 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
   const key = JSON.stringify(route);
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
+    setMenuOpen(false);
   }, [key]);
 
   let page: ReactNode;
@@ -216,7 +220,11 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
   const user = session.status === 'signedIn' ? session.user : null;
 
   return (
-    <div className="library">
+    <div className={`library${menuOpen ? ' menu-open' : ''}`}>
+      <button type="button" className="lib-menu-btn" aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+        {menuOpen ? <IconClose size={20} /> : <IconMenu size={20} />}
+      </button>
+      <button type="button" className="lib-menu-backdrop" aria-label="Đóng menu" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)} />
       <aside className="lib-side" aria-label={t('Điều hướng')}>
         <div className="lib-brand">
           <span className="lib-logo" aria-hidden>
@@ -272,17 +280,23 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
             <span>{t('Cài đặt')}</span>
             {hasUpdate && <i className="lib-dot" aria-label={t('Có bản cập nhật')} />}
           </button>
-          <button type="button" className="lib-nav-item lib-account" onClick={() => setAccountOpen(true)}>
+          <button type="button" className="lib-nav-item lib-account" onClick={() => { setAccountIntent('signin'); setAccountOpen(true); }}>
             <IconUser />
             <span>{user ? (user.name ?? user.email) : t('Đăng nhập')}</span>
           </button>
+          {!user && (
+            <button type="button" className="lib-nav-item" onClick={() => { setAccountIntent('signup'); setAccountOpen(true); }}>
+              <IconUser />
+              <span>{t('Đăng ký')}</span>
+            </button>
+          )}
         </nav>
       </aside>
       <main className="lib-main" ref={mainRef}>
         <div className="lib-page">{page}</div>
       </main>
       <nav className="lib-tabbar" aria-label={t('Điều hướng')}>
-        {TABS.map(({ tab, label, icon: Icon }) => (
+        {TABS.filter(({ tab }) => tab !== 'settings').map(({ tab, label, icon: Icon }) => (
           <button key={tab} type="button" className={route.tab === tab ? 'active' : ''} onClick={() => onRoute({ tab } as Route)}>
             <Icon size={22} />
             <span>{t(label)}</span>
@@ -291,6 +305,11 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
         <button type="button" onClick={resume ? resume.run : actions.freePlay}>
           <IconPiano size={22} />
           <span>{t('Đàn')}</span>
+        </button>
+        <button key="settings" type="button" className={route.tab === 'settings' ? 'active' : ''} onClick={() => onRoute({ tab: 'settings' })}>
+          <IconSettings size={22} />
+          <span>{t('Cài đặt')}</span>
+          {hasUpdate && <i className="lib-dot" aria-label={t('Có bản cập nhật')} />}
         </button>
       </nav>
       {upgrade && (
@@ -317,6 +336,7 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
       )}
       {accountOpen && (
         <AccountModal
+          initialIntent={accountIntent}
           onClose={() => setAccountOpen(false)}
           onOpenSettings={() => {
             setAccountOpen(false);

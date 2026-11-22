@@ -871,49 +871,84 @@
 }
 
 .lib-course-art {
-  display: flex;
-  align-items: flex-end;
-  height: 92px;
-  padding: 16px 18px;
-  color: rgba(255, 255, 255, 0.92);
+  display: none;
 }
 
-.art-solo .lib-course-art,
 .lib-course-hero.art-solo {
   background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
 }
 
-.art-accomp .lib-course-art,
 .lib-course-hero.art-accomp {
   background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
 }
 
-.art-skills .lib-course-art,
 .lib-course-hero.art-skills {
   background: linear-gradient(135deg, #10b981 0%, #0891b2 100%);
+}
+
+.lib-course-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lib-course-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: #fff;
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+}
+
+.art-accomp .lib-course-icon {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+}
+
+.art-skills .lib-course-icon {
+  background: linear-gradient(135deg, #10b981, #0891b2);
+}
+
+.lib-course-count {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--lib-muted);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .lib-course-body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 18px 18px;
+  padding: 14px 16px 15px;
 }
 
 .lib-course-body h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
+  line-height: 1.25;
 }
 
 .lib-course-body p {
-  margin: 0 0 4px;
+  margin: 0;
+  min-height: 2.6em;
   color: var(--lib-muted);
+  font-size: 12.5px;
+  line-height: 1.35;
 }
 
 .lib-course-meta {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
+  gap: 8px;
+  font-size: 12px;
   color: var(--lib-muted);
 }
 
@@ -922,15 +957,22 @@
 }
 
 .lib-course-next {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   padding-top: 8px;
   border-top: 1px solid var(--lib-line);
-  font-size: 13px;
+  font-size: 11px;
   color: var(--lib-muted);
 }
 
 .lib-course-next b {
+  overflow: hidden;
   color: var(--lib-fg);
+  font-size: 12.5px;
   font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lib-skills {
@@ -1507,6 +1549,34 @@
   background: #181920;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
   animation: lib-pop 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.account-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 14px;
+  border: 1px solid var(--lib-line);
+  border-radius: 11px;
+  background: var(--lib-card);
+}
+
+.account-auth-tabs button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lib-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.account-auth-tabs button.active {
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--lib-fg);
+  font-weight: 650;
 }
 
 .lib-modal-actions {

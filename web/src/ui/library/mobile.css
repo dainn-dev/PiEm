@@ -1,0 +1,543 @@
+/* ============================================================
+   mobile.css — Responsive overrides cho điện thoại Android / iOS
+   Import từ library.css. Áp dụng khi max-width ≤ 480px.
+   Mục tiêu: compact như desktop nhưng vừa tay cầm.
+   ============================================================ */
+
+/* ---- Breakpoint điện thoại nhỏ (≤ 480px): thu gọn toàn diện ---- */
+@media (max-width: 860px) {
+  .library {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+  }
+
+  .lib-side,
+  .lib-menu-btn,
+  .lib-menu-backdrop {
+    display: none;
+  }
+
+  .lib-tabbar {
+    display: flex;
+    position: relative;
+    z-index: 20;
+    justify-content: space-around;
+    padding: 5px calc(5px + var(--safe-right)) calc(5px + var(--safe-bottom)) calc(5px + var(--safe-left));
+    background: var(--lib-side);
+    border-top: 1px solid var(--lib-line);
+  }
+
+  .lib-tabbar button {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 46px;
+    padding: 4px 1px;
+    border: 0;
+    background: transparent;
+    color: var(--lib-muted) !important;
+    font-size: 10px;
+    line-height: 1.15;
+  }
+
+  .lib-tabbar button.active {
+    color: var(--lib-accent) !important;
+  }
+
+  .lib-tabbar button svg {
+    width: 19px;
+    height: 19px;
+    flex: none;
+  }
+
+  .lib-page {
+    padding-top: calc(14px + var(--safe-top));
+    padding-bottom: calc(14px + var(--safe-bottom));
+  }
+}
+
+@media (min-width: 861px) {
+  .lib-menu-btn,
+  .lib-menu-backdrop {
+    display: none;
+  }
+}
+/* Mobile base navigation ends here. */
+
+@media (max-width: 480px) {
+
+  /* Kích thước chữ cơ bản nhỏ hơn */
+  .library {
+    font-size: 12px;
+  }
+
+  /* Trang nội dung: padding sát mép hơn */
+  .lib-page {
+    padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(8px + var(--safe-left));
+  }
+
+  .lib-head {
+    margin-bottom: 14px;
+  }
+
+  /* Tiêu đề trang nhỏ hơn */
+  .lib-head h1,
+  .lib-course-hero h1,
+  .lib-lesson-hero h1,
+  .lib-song-hero h1 {
+    font-size: 17px;
+  }
+
+  /* Section title */
+  .lib-section-title {
+    margin: 14px 0 6px;
+    font-size: 13px;
+  }
+
+  /* Lead text */
+  .lib-lead {
+    font-size: 11.5px;
+    margin-top: 2px;
+  }
+
+  /* ---- Nút ---- */
+  .lib-btn {
+    padding: 5px 9px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+
+  .lib-btn.big {
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  .lib-btn.small {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  /* ---- Card chung ---- */
+  .lib-card {
+    padding: 9px 10px;
+    border-radius: 11px;
+  }
+
+  .lib-card-title {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+
+  /* ---- Trang chủ khoá học ---- */
+  .lib-today {
+    display: block;
+    padding: 10px 11px;
+    gap: 8px;
+    border-radius: 11px;
+  }
+
+  .lib-today h2 {
+    margin: 3px 0 1px;
+    font-size: 14px;
+  }
+
+  .lib-today-side {
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+  }
+
+  .lib-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .lib-stat {
+    padding: 6px 8px;
+    gap: 0;
+    border-radius: 10px;
+  }
+
+  .lib-stat b {
+    font-size: 14px;
+  }
+
+  .lib-week {
+    grid-column: 1 / -1;
+  }
+
+  .lib-week {
+    margin-top: 8px;
+    padding: 7px 8px 5px;
+  }
+
+  .lib-week-day {
+    min-height: 36px;
+    padding: 4px 2px;
+  }
+
+  .lib-week-day span {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+
+  /* ---- Course cards: rộng, rõ tiêu đề và tiến độ ---- */
+  .lib-course-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .lib-song-grid,
+  .lib-method {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .lib-course-card,
+  .lib-song-card {
+    border-radius: 12px;
+  }
+
+  .lib-course-body {
+    padding: 10px 11px 0;
+    gap: 6px;
+  }
+
+  .lib-course-heading {
+    padding: 0;
+  }
+
+  .lib-course-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .lib-course-count {
+    font-size: 10px;
+    padding: 3px 8px;
+  }
+
+  .lib-course-body h3 {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .lib-course-body p {
+    min-height: 0;
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .lib-course-body .lib-progress {
+    height: 5px;
+    margin-top: 1px;
+  }
+
+  .lib-course-meta {
+    padding: 0 0 10px;
+    font-size: 10.5px;
+  }
+
+  .lib-course-next {
+    margin: 0 -11px;
+    padding: 7px 11px 9px;
+    font-size: 10px;
+  }
+
+  .lib-course-next b {
+    font-size: 11px;
+  }
+
+  .lib-song-info b,
+  .lib-method h3 {
+    font-size: 12px;
+  }
+
+  .lib-song-info small,
+  .lib-song-tags,
+  .lib-method p {
+    font-size: 10.5px;
+  }
+
+  /* ---- Hero khoá / bài học ---- */
+  .lib-course-hero,
+  .lib-song-hero,
+  .lib-tutor-hero {
+    display: block;
+    padding: 11px;
+    gap: 8px;
+    border-radius: 11px;
+  }
+
+  .lib-lesson-hero {
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+
+  .lib-lesson-hero-cta {
+    margin-top: 8px;
+  }
+
+  /* ---- Unit bài học ---- */
+  .lib-units {
+    gap: 8px;
+  }
+
+  .lib-unit-head {
+    padding: 8px 9px;
+    gap: 7px;
+  }
+
+  .lib-unit-head h2 {
+    font-size: 12px;
+  }
+
+  .lib-unit-head p {
+    font-size: 10.5px;
+  }
+
+  .lib-unit-num {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .lib-lessons {
+    padding: 4px;
+  }
+
+  .lib-lesson-row {
+    padding: 6px 7px;
+    gap: 7px;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+
+  .lib-lesson-text b {
+    font-size: 11.5px;
+  }
+
+  .lib-lesson-text small,
+  .lib-lesson-meta {
+    font-size: 10px;
+  }
+
+  .lib-lesson-state {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .lib-unit-outcome {
+    padding: 10px 14px 12px;
+    font-size: 12px;
+  }
+
+  /* ---- Bài hát / Tutor: hai cột gọn ---- */
+  .lib-song-cover {
+    height: 58px;
+  }
+
+  .lib-song-info {
+    gap: 2px;
+    padding: 6px 7px 7px;
+  }
+
+  .lib-song-tags,
+  .lib-song-foot,
+  .lib-filters,
+  .lib-chips {
+    gap: 4px;
+  }
+
+  .lib-song-cover.big {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+  }
+
+  .lib-song-cover.small {
+    width: 30px;
+    height: 30px;
+  }
+
+  .lib-search input,
+  .lib-chips button,
+  .lib-seg button {
+    height: 28px;
+    font-size: 11px;
+  }
+
+  .lib-method {
+    margin-bottom: 10px;
+  }
+
+  .lib-method-num {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+
+  .lib-tutor-row {
+    gap: 7px;
+    padding: 6px 7px;
+  }
+
+  .lib-tier-dots li {
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
+  }
+
+  /* ---- Tabbar dưới ---- */
+  .lib-tabbar {
+    padding: 4px calc(4px + var(--safe-right)) calc(4px + var(--safe-bottom)) calc(4px + var(--safe-left));
+  }
+
+  .lib-tabbar button {
+    font-size: 10px;
+    padding: 4px 0;
+    gap: 2px;
+  }
+
+  .lib-tabbar button svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* ---- Kế hoạch / upgrade ---- */
+  .lib-plan {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+
+  /* ---- Tiêu đề lớp học ---- */
+  .lib-class-item {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .lib-class-assign {
+    padding: 8px 11px;
+  }
+
+  /* ---- Skills grid ---- */
+  .lib-skills,
+  .lib-tier-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .lib-skills li {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+
+  .lib-skills span {
+    font-size: 11px;
+  }
+
+  /* ---- Tutor rows ---- */
+  .lib-tiers,
+  .lib-tier,
+  .lib-tier-foot,
+  .lib-step-chips {
+    gap: 5px;
+  }
+
+  .lib-tier {
+    padding: 0;
+  }
+
+  .lib-tier-num {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+
+  .lib-tier-card {
+    padding: 8px;
+  }
+
+  .lib-tier-card h3,
+  .lib-tier-goal,
+  .lib-tier-pattern,
+  .lib-tier-cols h4,
+  .lib-tier-cols li,
+  .lib-step-chips li {
+    font-size: 10.5px;
+  }
+
+  /* ---- Section filter chips: scroll ngang ---- */
+  .lib-filters {
+    gap: 6px;
+  }
+
+  /* ---- Table lớp học cuộn ngang ---- */
+  .lib-class-table th,
+  .lib-class-table td {
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+
+  /* ---- Empty state ---- */
+  .lib-empty {
+    padding: 20px;
+  }
+
+  /* ---- Tiêu đề row ---- */
+  .lib-head-row {
+    gap: 10px;
+  }
+
+  .lib-row {
+    gap: 8px 12px;
+    margin-top: 10px;
+  }
+}
+
+/* ---- Điện thoại cực nhỏ (≤ 360px, Android phổ thông) ---- */
+@media (max-width: 360px) {
+  .library {
+    font-size: 11.5px;
+  }
+
+  .lib-page {
+    padding-left: calc(6px + var(--safe-left));
+    padding-right: calc(6px + var(--safe-right));
+  }
+
+  .lib-head h1,
+  .lib-course-hero h1,
+  .lib-lesson-hero h1,
+  .lib-song-hero h1 {
+    font-size: 16px;
+  }
+
+  .lib-course-grid,
+  .lib-song-grid,
+  .lib-method,
+  .lib-skills,
+  .lib-tier-cols {
+    grid-template-columns: 1fr;
+  }
+
+  .lib-btn.big {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  .lib-today {
+    padding: 8px 9px;
+  }
+}

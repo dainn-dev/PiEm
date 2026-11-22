@@ -4298,3 +4298,166 @@ kbd {
     height: clamp(40px, 6vh, 56px);
   }
 }
+
+
+/* ============================================================
+   Mobile Android / điện thoại nhỏ (≤ 480px)
+   Thu gọn HUD, transport, buttons — tương đương desktop nhưng
+   vừa tay cầm.
+   ============================================================ */
+@media (max-width: 480px) {
+
+  /* Edge nhỏ hơn → HUD sát mép hơn */
+  :root {
+    --edge: 10px;
+  }
+
+  /* HUD góc trái: nhỏ gọn */
+  .hud {
+    gap: 10px;
+    padding: 7px 12px;
+    border-radius: 9px;
+  }
+
+  .brand {
+    font-size: 13px;
+  }
+
+  /* Nút cài đặt góc phải */
+  .btn.settings-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* Thanh transport dưới */
+  .transport {
+    padding: 8px 12px 10px;
+    gap: 8px;
+    border-radius: 10px;
+  }
+
+  .transport-row {
+    gap: 10px;
+  }
+
+  /* Nút play */
+  .btn.play {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Các nút thường */
+  .btn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 6px;
+    gap: 5px;
+  }
+
+  /* Tempo control */
+  .btn.tempo-step {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* Seek bar */
+  .seek {
+    gap: 8px;
+  }
+
+  .time {
+    font-size: 11px;
+  }
+
+  /* Minimap: nhỏ hơn trên phone */
+  .minimap {
+    height: clamp(56px, 10vh, 84px);
+  }
+
+  /* Song name / meta */
+  .song-name {
+    font-size: 13px;
+  }
+
+  .song-sub {
+    font-size: 11px;
+  }
+
+  /* Practice bar */
+  .top-right .practice-bar {
+    min-height: 32px;
+    padding: 1px 4px 1px 8px;
+  }
+
+  .top-right .mode-switch .seg-btn {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .top-right .btn.midi-btn {
+    height: 32px;
+  }
+
+  /* Toast thông báo */
+  .toast {
+    font-size: 12px;
+    padding: 6px 8px 6px 12px;
+  }
+
+  /* Settings panel: đầy màn hình hơn */
+  .settings-panel {
+    font-size: 13px;
+  }
+
+  /* Modal / sheet */
+  .sheet-wrap {
+    padding: 10px 10px calc(10px + var(--safe-bottom));
+  }
+
+  /* NoteFinderPanel / TrainerCard */
+  .finder {
+    font-size: 13px;
+  }
+
+  .finder-name {
+    font-size: 30px;
+  }
+
+  /* Group controls gap */
+  .group.controls {
+    gap: 12px;
+  }
+
+  /* Tempo value nhỏ hơn */
+  .tempo .value {
+    min-width: 4ch;
+    font-size: 12px;
+  }
+}
+
+/* ---- Cực nhỏ ≤ 360px ---- */
+@media (max-width: 360px) {
+  :root {
+    --edge: 8px;
+  }
+
+  .hud {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+
+  .transport {
+    padding: 7px 10px 9px;
+  }
+
+  .btn.play {
+    width: 34px;
+    height: 34px;
+  }
+
+  .minimap {
+    height: clamp(50px, 9vh, 72px);
+  }
+}

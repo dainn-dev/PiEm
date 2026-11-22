@@ -1,0 +1,179 @@
+// Landing page của bản web: giới thiệu PiEm, tải app, đăng nhập / đăng ký, mua gói Pro. Học và chơi đàn chỉ có trong
+// app (Windows, macOS, Android) — main.tsx chỉ dựng component này khi chạy trong trình duyệt.
+import { useEffect, useState, type ReactNode } from 'react';
+import { initSession, useSession } from '../account/session';
+import { getLang, setLang, t, type MsgKey } from '../i18n';
+import { shareCodeFromLocation } from '../account/api';
+import { IconClose, IconMenu, IconPiano, IconUser } from '../ui/library/icons';
+import { Link, navigate, usePath } from './router';
+import { HomePage } from './pages/Home';
+import { FeaturesPage } from './pages/Features';
+import { PricingPage } from './pages/Pricing';
+import { DownloadPage } from './pages/Download';
+import { AccountPage } from './pages/Account';
+import { SharePage } from './pages/Share';
+import './landing.css';
+
+interface PageMeta {
+  title: MsgKey;
+  description: MsgKey;
+}
+
+const META: Record<string, PageMeta> = {
+  '/': { title: 'PiEm — Học piano mỗi ngày với đàn 3D', description: 'Ứng dụng học piano có đàn 3D, khoá học từng bước, chấm điểm qua đàn MIDI hoặc micro. Có cho Windows, macOS và Android.' },
+  '/features': { title: 'Tính năng — PiEm', description: 'Đàn 3D thấy rõ từng ngón, khoá học có lộ trình, Tutor cho từng bài hát, sáng tác nhiều bè và lớp học cho giáo viên.' },
+  '/pricing': { title: 'Bảng giá — PiEm', description: 'Bắt đầu miễn phí. PiEm Pro mở toàn bộ khoá học, thư viện bài hát, sáng tác và đồng bộ đám mây.' },
+  '/download': { title: 'Tải PiEm cho Windows, macOS, Android', description: 'Tải ứng dụng PiEm miễn phí cho máy tính Windows, Mac và điện thoại Android.' },
+  '/account': { title: 'Tài khoản — PiEm', description: 'Đăng nhập, đăng ký tài khoản PiEm và quản lý gói Pro.' },
+};
+
+const NAV: { to: string; label: MsgKey }[] = [
+  { to: '/features', label: 'Tính năng' },
+  { to: '/pricing', label: 'Bảng giá' },
+  { to: '/download', label: 'Tải app' },
+];
+
+function setMeta(title: string, description: string): void {
+  document.title = title;
+  let el = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (!el) {
+    el = document.createElement('meta');
+    el.name = 'description';
+    document.head.appendChild(el);
+  }
+  el.content = description;
+}
+
+export function Landing() {
+  const path = usePath();
+  const session = useSession();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const shareCode = shareCodeFromLocation({ pathname: path });
+
+  useEffect(() => {
+    void initSession();
+    document.body.classList.add('lp-body');
+    return () => document.body.classList.remove('lp-body');
+  }, []);
+
+  // Link đăng nhập trong email đưa về /?login=ok → chuyển sang trang Tài khoản.
+  useEffect(() => {
+    if (session.linkResult) navigate('/account', { replace: true });
+  }, [session.linkResult]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+    const m = META[path];
+    if (m) setMeta(t(m.title), t(m.description));
+    else if (shareCode) setMeta(t('Bài chia sẻ — PiEm'), t('Mở bài nhạc được chia sẻ bằng ứng dụng PiEm.'));
+  }, [path, shareCode]);
+
+  let page: ReactNode;
+  if (shareCode) page = <SharePage code={shareCode} />;
+  else if (path === '/') page = <HomePage />;
+  else if (path === '/features') page = <FeaturesPage />;
+  else if (path === '/pricing') page = <PricingPage />;
+  else if (path === '/download') page = <DownloadPage />;
+  else if (path === '/account') page = <AccountPage />;
+  else page = <NotFound />;
+
+  const user = session.status === 'signedIn' ? session.user : null;
+
+  return (
+    <div className="lp">
+      <header className="lp-nav">
+        <div className="lp-wrap lp-nav-inner">
+          <Link to="/" className="lp-logo" aria-label="PiEm">
+            <span className="lp-logo-mark" aria-hidden>
+              <IconPiano size={18} />
+            </span>
+            PiEm
+          </Link>
+          <nav className={`lp-nav-links${menuOpen ? ' open' : ''}`} aria-label={t('Điều hướng')}>
+            {NAV.map((n) => (
+              <Link key={n.to} to={n.to} className={path === n.to ? 'active' : ''}>
+                {t(n.label)}
+              </Link>
+            ))}
+            <Link to="/account" className={`lp-nav-account${path === '/account' ? ' active' : ''}`}>
+              <IconUser size={16} />
+              {user ? (user.name ?? user.email) : t('Đăng nhập')}
+            </Link>
+          </nav>
+          <div className="lp-nav-actions">
+            <Link to="/download" className="lp-btn lp-btn-primary lp-btn-sm">
+              {t('Tải miễn phí')}
+            </Link>
+            <button type="button" className="lp-icon-btn lp-menu-btn" aria-label={menuOpen ? t('Đóng menu') : t('Mở menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
+              {menuOpen ? <IconClose size={20} /> : <IconMenu size={20} />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="lp-main">{page}</main>
+
+      <footer className="lp-footer">
+        <div className="lp-wrap lp-footer-grid">
+          <div>
+            <div className="lp-logo">
+              <span className="lp-logo-mark" aria-hidden>
+                <IconPiano size={18} />
+              </span>
+              PiEm
+            </div>
+            <p className="lp-muted lp-small">{t('Học piano mỗi ngày với đàn 3D, khoá học từng bước và chấm điểm theo thời gian thực.')}</p>
+          </div>
+          <div>
+            <h4>{t('Sản phẩm')}</h4>
+            <Link to="/features">{t('Tính năng')}</Link>
+            <Link to="/pricing">{t('Bảng giá')}</Link>
+            <Link to="/download">{t('Tải app')}</Link>
+          </div>
+          <div>
+            <h4>{t('Tài khoản')}</h4>
+            <Link to="/account">{user ? t('Tài khoản của tôi') : t('Đăng nhập')}</Link>
+            {!user && <Link to="/account?mode=signup">{t('Đăng ký')}</Link>}
+          </div>
+          <div>
+            <h4>{t('Thông tin')}</h4>
+            <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">
+              {t('Giấy phép phần mềm')}
+            </a>
+            <a href="https://github.com/Audiveris/audiveris" target="_blank" rel="noreferrer">
+              {t('Mã nguồn Audiveris (AGPL)')}
+            </a>
+          </div>
+        </div>
+        <div className="lp-wrap lp-footer-bottom">
+          <span className="lp-muted lp-small">© {new Date().getFullYear()} PiEm</span>
+          <div className="lp-lang" role="group" aria-label={t('Ngôn ngữ')}>
+            <button type="button" className={getLang() === 'vi' ? 'on' : ''} onClick={() => setLang('vi')}>
+              Tiếng Việt
+            </button>
+            <button type="button" className={getLang() === 'en' ? 'on' : ''} onClick={() => setLang('en')}>
+              English
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <section className="lp-section">
+      <div className="lp-wrap lp-center">
+        <p className="lp-eyebrow">404</p>
+        <h1 className="lp-h2">{t('Không tìm thấy trang này')}</h1>
+        <p className="lp-muted">{t('Trang bạn mở không tồn tại hoặc đã được chuyển đi.')}</p>
+        <div className="lp-actions lp-actions-center">
+          <Link to="/" className="lp-btn lp-btn-primary">
+            {t('Về trang chủ')}
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}

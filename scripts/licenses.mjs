@@ -85,6 +85,8 @@ const ALLOWED = [
   // Chỉ cho tài nguyên (âm mẫu): ghi công là đủ.
   'CC-BY-3.0',
   'CC-BY-4.0',
+  // Font (Be Vietnam Pro): nhúng / đóng gói tự do, chỉ cấm bán riêng font và phải kèm văn bản giấy phép.
+  'OFL-1.1',
 ];
 const RANK = new Map(ALLOWED.map((id, i) => [id, i]));
 const isAllowed = (id) => RANK.has(id);
@@ -124,6 +126,16 @@ function handsMitText() {
 
 /** Tài nguyên + chương trình ngoài. `bundled: false` = không nằm trong bộ cài / APK → không bị --check tính. */
 const ASSETS = [
+  {
+    name: 'Be Vietnam Pro (font)',
+    version: 'fontsource be-vietnam-pro',
+    license: 'OFL-1.1',
+    author: 'The Be Vietnam Pro Project Authors',
+    url: 'https://github.com/bettergui/BeVietnamPro',
+    bundled: true,
+    note: 'Font của landing page web (assets/fonts/*.woff2), văn bản giấy phép: assets/fonts/OFL.txt.',
+    text: () => readFileSync(join(ROOT, 'assets/fonts/OFL.txt'), 'utf8').trim(),
+  },
   {
     name: 'Salamander Grand Piano (mp3)',
     version: 'V3',

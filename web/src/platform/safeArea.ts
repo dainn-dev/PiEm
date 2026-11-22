@@ -14,13 +14,8 @@ interface Insets {
   left: number;
 }
 
-interface NativeBridge {
-  safeAreaInsets?: () => string;
-}
-
 declare global {
   interface Window {
-    PiEmNative?: NativeBridge;
     __piemInsets?: Partial<Insets>;
   }
 }

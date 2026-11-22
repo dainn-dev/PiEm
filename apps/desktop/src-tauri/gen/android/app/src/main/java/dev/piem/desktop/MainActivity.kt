@@ -1,6 +1,7 @@
 package dev.piem.desktop
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -26,6 +27,7 @@ import org.json.JSONObject
 /**
  * PiEm (sửa tay, không phải file sinh tự động — giữ lại khi chạy lại `tauri android init`).
  *
+ * - Hướng màn hình: dọc cho thư viện và các màn thường; chỉ màn đàn xin xoay ngang (`setPianoLandscape`).
  * - Nằm ngang: toàn màn hình kiểu immersive — ẩn thanh trạng thái + thanh điều hướng, vuốt từ mép để hiện tạm
  *   (BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE). Đàn 3D cần càng nhiều chiều cao càng tốt. Dọc: hiện lại các thanh.
  * - WebView vẽ tràn viền (edge-to-edge, bắt buộc từ targetSdk 35) và có thể báo env(safe-area-inset-*) = 0, nên
@@ -203,6 +205,16 @@ class MainActivity : TauriActivity() {
   private inner class Bridge {
     @JavascriptInterface
     fun safeAreaInsets(): String = insetsJson
+
+    /** Màn đàn cần nằm ngang; thư viện và các màn khác giữ dọc. */
+    @JavascriptInterface
+    fun setPianoLandscape(enabled: Boolean) {
+      runOnUiThread {
+        requestedOrientation =
+          if (enabled) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+          else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+      }
+    }
 
     /** Bắt đầu tải APK mới (chỉ https); false nếu đang tải hoặc URL không hợp lệ. Kết quả qua sự kiện `piem-update`. */
     @JavascriptInterface

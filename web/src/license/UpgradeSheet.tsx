@@ -4,21 +4,9 @@ import { createCheckout, getOrder, redeemPromo, type CheckoutResponse } from '..
 import { t, type MsgKey } from '../i18n';
 import { IconCheck, IconCrown } from '../ui/library/icons';
 import { daysLeft, refreshLicense, startTrial, useLicense } from './entitlements';
+import { PLAN_ROWS, type PlanOption } from './plans';
 
-const PLAN_ROWS: { feature: MsgKey; free: MsgKey | true; pro: MsgKey | true }[] = [
-  { feature: 'Đàn 3D, bàn tay ảo, phát MIDI / MusicXML', free: true, pro: true },
-  { feature: 'Chấm điểm qua đàn MIDI và micro', free: true, pro: true },
-  { feature: 'Khoá Solo', free: '4 chương đầu', pro: 'Cả 8 chương' },
-  { feature: 'Khoá Đệm hát', free: 'Chương 1', pro: 'Cả 6 chương' },
-  { feature: 'Luyện kỹ năng', free: 'Tìm phím, luyện ngón', pro: 'Cả 7 nhóm' },
-  { feature: 'Tutor & bài hát', free: 'Bài Cơ bản', pro: 'Toàn bộ thư viện' },
-  { feature: 'PDF → bản nhạc (OMR)', free: '3 trang / tháng', pro: '200 trang / tháng' },
-  { feature: 'Sáng tác: nhiều bè, lời, xuất WAV / PDF', free: '—', pro: true },
-  { feature: 'Chia sẻ, mời sửa chung, đồng bộ bài sáng tác', free: '—', pro: true },
-  { feature: 'Đồng bộ tiến độ học', free: true, pro: true },
-];
-
-export type PlanOption = 'pro_month' | 'pro_year' | 'pro_lifetime';
+export type { PlanOption } from './plans';
 
 interface Props {
   onClose: () => void;
@@ -332,7 +320,4 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
   );
 }
 
-/** Nhãn gói trên thẻ ở thanh bên. */
-export function planLabel(plan: 'free' | 'trial' | 'pro'): MsgKey {
-  return plan === 'pro' ? 'PiEm Pro' : plan === 'trial' ? 'Dùng thử Pro' : 'Gói miễn phí';
-}
+export { planLabel } from './plans';

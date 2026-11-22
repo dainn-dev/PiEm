@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { t } from '../i18n';
 
 /** Màn hình nhắc xoay ngang khi mở trên điện thoại / thiết bị cầm tay ở chế độ dọc. */
-export function RotatePrompt() {
+export function RotatePrompt({ active = true }: { active?: boolean }) {
   const [dismissed, setDismissed] = useState(false);
   const [isPortrait, setIsPortrait] = useState(false);
 
@@ -15,16 +15,9 @@ export function RotatePrompt() {
     return () => mql.removeEventListener('change', update);
   }, []);
 
-  // Tự động thử khoá xoay ngang nếu trình duyệt hỗ trợ Screen Orientation API
-  useEffect(() => {
-    try {
-      (screen.orientation as any)?.lock?.('landscape').catch(() => {});
-    } catch {
-      // Bỏ qua nếu trình duyệt không hỗ trợ lock khi chưa fullscreen
-    }
-  }, []);
+  // Android: tự đổi hướng theo màn hình (thư viện dọc, đàn ngang). Web: chỉ gợi ý xoay khi đang ở màn đàn.
 
-  if (!isPortrait || dismissed) return null;
+  if (!active || !isPortrait || dismissed) return null;
 
   return (
     <div className="rotate-prompt-overlay" role="dialog" aria-modal="true">

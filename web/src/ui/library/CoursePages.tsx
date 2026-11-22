@@ -204,24 +204,29 @@ function Stat({ icon, value, label }: { icon: ReactNode; value: string; label: s
 }
 
 function CourseCard({ course, p, onOpen }: { course: Course; p: CourseProgress; onOpen: () => void }) {
+  const CourseIcon = course.id === 'solo' ? IconCourses : course.id === 'accomp' ? IconSongs : IconTarget;
   return (
     <button type="button" className={`lib-course-card art-${COURSE_ART[course.id]}`} onClick={onOpen}>
-      <div className="lib-course-art" aria-hidden>
-        {course.id === 'solo' ? <IconCourses size={34} /> : course.id === 'accomp' ? <IconSongs size={34} /> : <IconTarget size={34} />}
-      </div>
       <div className="lib-course-body">
+        <div className="lib-course-heading">
+          <span className="lib-course-icon" aria-hidden>
+            <CourseIcon size={19} />
+          </span>
+          <span className="lib-course-count">{t('{d}/{n} bài', { d: p.done, n: p.total })}</span>
+        </div>
         <h3>{tx(course.title)}</h3>
         <p>{tx(course.tagline)}</p>
         <ProgressBar value={p.ratio} />
         <div className="lib-course-meta">
-          <span>{t('{d}/{n} bài', { d: p.done, n: p.total })}</span>
+          <span>{Math.round(p.ratio * 100)}%</span>
           <span className="lib-inline">
             <IconStar size={13} /> {p.stars}/{p.maxStars}
           </span>
         </div>
         {p.current && (
           <div className="lib-course-next">
-            {t('Tiếp theo')}: <b>{say(p.current.title)}</b>
+            <span>{t('Tiếp theo')}</span>
+            <b>{say(p.current.title)}</b>
           </div>
         )}
       </div>

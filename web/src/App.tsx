@@ -19,6 +19,7 @@ import { isTypingTarget } from './ui/format';
 import { PracticeBar, PracticeModeSwitch } from './ui/PracticeBar';
 import { useMediaQuery } from './ui/useMediaQuery';
 import { RotatePrompt } from './ui/RotatePrompt';
+import { setPianoLandscape } from './platform/orientation';
 import { MidiStatusButton, loadPlayThrough } from './ui/MidiPanel';
 import { MicStatusButton } from './ui/MicPanel';
 import { TrainerCard, type BeginLesson } from './ui/NoteFinderPanel';
@@ -92,6 +93,8 @@ import type { ScoreFollower } from './score/osmd';
 import { t, useLang } from './i18n';
 import { UpgradeHost } from './license/UpgradeHost';
 import { gate } from './license/upgrade';
+// Sau CSS của các component (giữ thứ tự cascade như trước khi tách landing page).
+import './styles.css';
 
 const DEMO_URL = '/songs/demo.mid';
 const SHEET_KEY = 'piem.sheet.open';
@@ -634,6 +637,11 @@ export function App() {
   }, [score.omr]);
 
   const composing = composeView === 'on';
+
+  // Android: thư viện và các màn thường luôn dọc; chỉ màn đàn 3D xin xoay ngang.
+  useEffect(() => {
+    setPianoLandscape(!libraryOpen && !composing);
+  }, [libraryOpen, composing]);
   const hasSheet = !composing && !!song && !!score.xml && (song.source === 'musicxml' || !!score.generated);
   // Nốt rơi thay chỗ bảng bản nhạc (cần bài đang mở, không trong Sáng tác).
   const fallingOpen = !composing && !!song && fallingPref;
@@ -1584,7 +1592,7 @@ export function App() {
           onEdit={editReviewed}
         />
       )}
-      <RotatePrompt />
+      <RotatePrompt active={!libraryOpen && !composing} />
     </div>
   );
 }

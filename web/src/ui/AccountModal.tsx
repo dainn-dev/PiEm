@@ -18,9 +18,12 @@ import { IconCrown } from './library/icons';
 export interface AccountModalProps {
   onClose: () => void;
   onOpenSettings?: () => void;
+  initialIntent?: 'signin' | 'signup';
 }
 
-export function AccountModal({ onClose, onOpenSettings }: AccountModalProps) {
+export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin' }: AccountModalProps) {
+  const [authIntent, setAuthIntent] = useState<'signin' | 'signup'>(initialIntent);
+  useEffect(() => setAuthIntent(initialIntent), [initialIntent]);
   const session = useSession();
   const lic = useLicense();
   const [busy, setBusy] = useState(false);
@@ -166,13 +169,13 @@ export function AccountModal({ onClose, onOpenSettings }: AccountModalProps) {
         className="lib-modal"
         role="dialog"
         aria-modal="true"
-        aria-label={signedIn ? t('Tài khoản') : t('Đăng nhập')}
+        aria-label={signedIn ? t('Tài khoản') : authIntent === 'signup' ? t('Đăng ký') : t('Đăng nhập')}
         onPointerDown={(e) => e.stopPropagation()}
         style={{ width: 'min(480px, 100%)', maxHeight: '90vh', overflowY: 'auto' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-            {signedIn ? t('Tài khoản') : t('Đăng nhập')}
+            {signedIn ? t('Tài khoản') : authIntent === 'signup' ? t('Đăng ký') : t('Đăng nhập')}
           </h2>
           <button
             type="button"
@@ -184,6 +187,17 @@ export function AccountModal({ onClose, onOpenSettings }: AccountModalProps) {
             ✕
           </button>
         </div>
+
+        {!signedIn && (
+          <div className="account-auth-tabs" role="tablist" aria-label={t('Tài khoản')}>
+            <button type="button" role="tab" aria-selected={authIntent === 'signin'} className={authIntent === 'signin' ? 'active' : ''} onClick={() => setAuthIntent('signin')}>
+              {t('Đăng nhập')}
+            </button>
+            <button type="button" role="tab" aria-selected={authIntent === 'signup'} className={authIntent === 'signup' ? 'active' : ''} onClick={() => setAuthIntent('signup')}>
+              {t('Đăng ký')}
+            </button>
+          </div>
+        )}
 
         {signedIn && user ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -403,7 +417,14 @@ export function AccountModal({ onClose, onOpenSettings }: AccountModalProps) {
             </div>
           </div>
         ) : (
-          <SignInForm onSuccess={onClose} />
+          <>
+            {authIntent === 'signup' && (
+              <p className="settings-note" style={{ margin: '0 0 12px' }}>
+                {t('Tài khoản được tạo khi bạn xác nhận mã')}
+              </p>
+            )}
+            <SignInForm intent={authIntent} onSuccess={onClose} />
+          </>
         )}
       </div>
     </div>
