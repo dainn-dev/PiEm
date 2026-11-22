@@ -32,7 +32,8 @@ services:
     depends_on:
       - web
 
-  # Tài khoản, bài sáng tác, chia sẻ, tiến độ học (SQLite trong volume piem-data) + API OMR (không kèm Audiveris).
+  # Tài khoản, bài sáng tác, chia sẻ, tiến độ học (SQLite trong volume piem-data) + API OMR. Image cơ sở không kèm
+  # Audiveris; image production ARM64 có thể build bằng server-omr.Dockerfile.
   server:
     image: piem-server:latest
     profiles: ["server"]

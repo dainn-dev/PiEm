@@ -1,0 +1,3 @@
+# The Dockerfile downloads Audiveris source and all build inputs itself.
+*
+!deploy/pi/server-omr.Dockerfile

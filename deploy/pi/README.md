@@ -95,8 +95,16 @@ image mới rồi `docker compose up -d server` (migration DB chạy khi khởi 
   `real_ip_module`, xem `nginx.conf`) khi request đến từ mạng nội bộ của compose / loopback, nên khách ngoài Internet
   không giả được IP. Không mở cổng 8787 của server ra ngoài; cổng 8090 của nginx cũng chỉ mở cho `127.0.0.1` (ai vào
   được loopback / mạng bridge của compose vẫn đặt được `CF-Connecting-IP`).
-- Image không kèm Audiveris: `/api/omr/health` báo `ok: false`, `POST /api/omr` trả 503 kèm thông báo; nhận dạng PDF
-  vẫn dùng bản desktop.
+- Image cơ sở từ `server.Dockerfile` không kèm Audiveris: `/api/omr/health` báo `ok: false`, `POST /api/omr` trả 503;
+  nhận dạng PDF vẫn dùng bản desktop. Trên Pi ARM64 có thể bật OMR bằng image mở rộng:
+  ```sh
+  docker build --progress=plain --build-arg AUDIVERIS_VERSION=5.11.0 \
+    -f deploy/pi/server-omr.Dockerfile -t piem-server:omr .
+  docker tag piem-server:omr piem-server:latest
+  docker compose up -d --force-recreate server
+  ```
+  Image này tự build Audiveris từ tag chính thức, kèm OpenJDK 25, GTK và dữ liệu OCR tiếng Anh; kiểm tra bằng
+  `GET /api/omr/health` (phải có `engine: "Audiveris 5.11.0 (server)"`).
 - `PIEM_DEV=1` trả mã đăng nhập trong phản hồi — chỉ dùng khi thử nghiệm, không bao giờ khi chạy công khai.
 
 ## Nội dung học + CMS Strapi/PostgreSQL (tuỳ chọn)
