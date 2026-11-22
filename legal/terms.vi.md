@@ -2,8 +2,9 @@
 
 Cập nhật: 23/11/2026
 
-Điều khoản này áp dụng khi bạn dùng ứng dụng PiEm (desktop, Android, web tại https://piano.dainn.online) và các dịch vụ
-máy chủ đi kèm (tài khoản, đồng bộ, chia sẻ link, nhận dạng bản nhạc từ PDF). Nhà cung cấp dịch vụ ("chúng tôi") ghi ở mục Liên hệ. Việc cài đặt và dùng ứng dụng còn tuân theo Thoả thuận cấp
+Điều khoản này áp dụng khi bạn dùng ứng dụng PiEm (Windows, macOS, Android), trang web https://piano.dainn.online
+(giới thiệu, tài khoản, mua gói) và các dịch vụ máy chủ đi kèm (tài khoản, đồng bộ, chia sẻ link, nhận dạng bản nhạc
+từ PDF). Nhà cung cấp dịch vụ ("chúng tôi") ghi ở mục Liên hệ. Việc cài đặt và dùng ứng dụng còn tuân theo Thoả thuận cấp
 phép người dùng cuối ([EULA](/eula)).
 
 ## 1. Dùng không cần tài khoản
@@ -11,8 +12,7 @@ phép người dùng cuối ([EULA](/eula)).
 Phát bài, luyện tập với đàn MIDI / micro, bài học cơ bản và sáng tác lưu trên máy **dùng được không cần tài khoản**.
 Khi đó dữ liệu của bạn (cài đặt, tiến độ học, bài sáng tác) chỉ nằm trên thiết bị của bạn.
 
-Tài khoản chỉ cần cho tính năng phải có máy chủ: đồng bộ giữa thiết bị, chia sẻ link, mời sửa chung, nhận dạng PDF
-trên bản web, và để mua gói Pro.
+Tài khoản chỉ cần cho tính năng phải có máy chủ: đồng bộ giữa thiết bị, chia sẻ link, mời sửa chung, và để mua gói Pro.
 
 ## 2. Tài khoản
 
@@ -48,16 +48,17 @@ khoá tài khoản vi phạm nhiều lần.
 - **Gói và giá** (đã gồm thuế, nếu có): 1 tháng 99.000 đ, 1 năm 699.000 đ, trọn đời 1.490.000 đ. Giá hiện hành là giá
   hiển thị tại trang Bảng giá lúc bạn đặt mua.
 - **Thanh toán** bằng chuyển khoản ngân hàng / mã VietQR qua cổng PayOS. Gói Pro được kích hoạt cho tài khoản đã
-  đăng nhập ngay khi thanh toán được xác nhận.
+  đăng nhập ngay khi thanh toán được xác nhận. Chi tiết: [Chính sách thanh toán](/payment).
 - **Không tự gia hạn**: gói tháng / năm chỉ có hiệu lực trong thời hạn đã trả; muốn dùng tiếp, bạn mua lại. Gói trọn
   đời trả một lần, có hiệu lực trong suốt thời gian PiEm còn cung cấp dịch vụ.
 - **Dùng thử**: mỗi tài khoản được dùng thử Pro miễn phí một lần (mặc định 14 ngày), không cần thanh toán; hết hạn tự
   về gói miễn phí.
 - **Thiết bị**: một tài khoản đăng nhập tối đa 3 thiết bị cùng lúc.
 - **Mã khuyến mãi** do chúng tôi phát hành, mỗi tài khoản dùng mỗi mã một lần, không quy đổi thành tiền.
-- **Hoàn tiền**: gửi yêu cầu tới dainndev@gmail.com kèm email tài khoản và mã đơn hàng; chúng tôi xem xét từng
-  trường hợp và phản hồi qua email.
-- **Hoá đơn**: nếu cần hoá đơn, gửi yêu cầu tới dainndev@gmail.com kèm mã đơn hàng.
+- **Hoàn tiền**: hoàn 100% khi có lỗi (đã trừ tiền nhưng không kích hoạt được, thanh toán trùng, lỗi kéo dài từ phía
+  PiEm) và hoàn 100% trong 7 ngày với lần mua đầu tiên của mỗi tài khoản, không cần lý do. Chi tiết và cách yêu cầu:
+  [Chính sách hoàn tiền](/refund).
+- **Chứng từ**: nếu cần biên nhận / hoá đơn, gửi email kèm mã đơn hàng.
 
 Khi gói hết hạn hoặc bị thu hồi, dữ liệu của bạn không bị xoá: bài vẫn mở và phát được, chỉ khoá phần tính năng trả
 phí.
@@ -77,9 +78,20 @@ thời gian tải dữ liệu về.
 
 Xem EULA (Điều 7 và 9). Điều khoản này được điều chỉnh bởi pháp luật Việt Nam.
 
-## 10. Liên hệ
+## 10. Giải quyết khiếu nại
+
+- Gửi khiếu nại qua email dainndev@gmail.com hoặc điện thoại 0961 645 096, kèm email tài khoản, mã đơn hàng (nếu
+  liên quan) và nội dung khiếu nại.
+- Chúng tôi xác nhận đã nhận trong **3 ngày làm việc** và giải quyết trong **15 ngày làm việc** kể từ khi nhận đủ
+  thông tin; trường hợp phức tạp sẽ báo bạn thời hạn cụ thể.
+- Tranh chấp được ưu tiên giải quyết bằng thương lượng, hoà giải. Nếu không thành, bạn có quyền gửi yêu cầu tới cơ
+  quan quản lý nhà nước về bảo vệ quyền lợi người tiêu dùng, hoặc khởi kiện tại toà án có thẩm quyền theo quy định
+  của pháp luật Việt Nam.
+
+## 11. Liên hệ
 
 Nhà cung cấp dịch vụ: Nguyễn Hoàng Anh
 
 - Địa chỉ: 173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh
+- Điện thoại: 0961 645 096
 - Email: dainndev@gmail.com

@@ -157,7 +157,9 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
         </button>
       </form>
       <p className="lp-legal-note">
-        {t('Khi thanh toán, bạn đồng ý với')} <Link to="/terms">{t('Điều khoản sử dụng')}</Link> {t('(mục Gói PiEm Pro).')}
+        {t('Khi thanh toán, bạn đồng ý với')} <Link to="/terms">{t('Điều khoản sử dụng')}</Link>,{' '}
+        <Link to="/payment">{t('Chính sách thanh toán')}</Link> {t('và')} <Link to="/refund">{t('Chính sách hoàn tiền')}</Link>.{' '}
+        {t('Hoàn 100% trong 7 ngày với lần mua đầu tiên.')}
       </p>
       {promoMsg && <p className="lp-msg ok">✓ {promoMsg}</p>}
       {error && <p className="lp-msg bad">{error}</p>}

@@ -9,7 +9,7 @@ TIẾNG VIỆT
 ============================================================================================================
 
 Thoả thuận này ("EULA") là thoả thuận giữa bạn và Nguyễn Hoàng Anh, địa chỉ 173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh, email
-dainndev@gmail.com ("chúng tôi") về ứng dụng PiEm (bản desktop, Android, bản web và các bản cập nhật — gọi chung là
+dainndev@gmail.com ("chúng tôi") về ứng dụng PiEm (bản Windows, macOS, Android và các bản cập nhật — gọi chung là
 "Phần mềm"). Bằng việc cài đặt, sao chép hoặc sử dụng Phần mềm, bạn đồng ý với EULA này. Nếu không đồng ý, đừng cài
 đặt hay sử dụng Phần mềm.
 
@@ -62,14 +62,14 @@ dainndev@gmail.com ("chúng tôi") về ứng dụng PiEm (bản desktop, Androi
    thành, do toà án có thẩm quyền tại TP. Hồ Chí Minh giải quyết.
 
 10. LIÊN HỆ
-   dainndev@gmail.com · https://piano.dainn.online
+   dainndev@gmail.com · 0961 645 096 · https://piano.dainn.online
 
 ============================================================================================================
 ENGLISH
 ============================================================================================================
 
 This End User License Agreement ("EULA") is an agreement between you and Nguyen Hoang Anh, 173/20 Binh Loi Trung, Binh Thanh, Ho Chi Minh City, Vietnam,
-dainndev@gmail.com ("we", "us") for the PiEm application (desktop, Android and web versions and their updates — the
+dainndev@gmail.com ("we", "us") for the PiEm application (Windows, macOS and Android versions and their updates — the
 "Software"). By installing, copying or using the Software you agree to this EULA. If you do not agree, do not install
 or use the Software.
 
@@ -123,4 +123,4 @@ or use the Software.
    competent court in Ho Chi Minh City.
 
 10. CONTACT
-   dainndev@gmail.com · https://piano.dainn.online
+   dainndev@gmail.com · +84 961 645 096 · https://piano.dainn.online

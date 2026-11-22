@@ -28,6 +28,8 @@ const META: Record<string, PageMeta> = {
   '/account': { title: 'Tài khoản — PiEm', description: 'Đăng nhập, đăng ký tài khoản PiEm và quản lý gói Pro.' },
   '/terms': { title: 'Điều khoản sử dụng — PiEm', description: 'Điều khoản sử dụng ứng dụng và dịch vụ PiEm.' },
   '/privacy': { title: 'Chính sách quyền riêng tư — PiEm', description: 'PiEm thu thập, sử dụng và bảo vệ dữ liệu cá nhân của bạn như thế nào.' },
+  '/payment': { title: 'Chính sách thanh toán — PiEm', description: 'Giá, phương thức thanh toán VietQR và cách kích hoạt gói PiEm Pro.' },
+  '/refund': { title: 'Chính sách hoàn tiền — PiEm', description: 'Khi nào và cách được hoàn tiền gói PiEm Pro.' },
   '/eula': { title: 'Thoả thuận cấp phép người dùng cuối — PiEm', description: 'Thoả thuận cấp phép người dùng cuối (EULA) của ứng dụng PiEm.' },
 };
 
@@ -124,6 +126,13 @@ export function Landing() {
               PiEm
             </div>
             <p className="lp-muted lp-small">{t('Học piano mỗi ngày với đàn 3D, khoá học từng bước và chấm điểm theo thời gian thực.')}</p>
+            <address className="lp-seller lp-muted lp-tiny">
+              {t('Người bán: Nguyễn Hoàng Anh')}
+              <br />
+              {t('173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh')}
+              <br />
+              <a href="tel:+84961645096">0961 645 096</a> · <a href="mailto:dainndev@gmail.com">dainndev@gmail.com</a>
+            </address>
           </div>
           <div>
             <h4>{t('Sản phẩm')}</h4>

@@ -2,8 +2,9 @@
 
 Updated: 23 November 2026
 
-These terms apply when you use the PiEm application (desktop, Android, web at https://piano.dainn.online) and the
-related server services (accounts, sync, link sharing, sheet-music recognition from PDF). The service provider ("we", "us") is listed under Contact. Installing and using the application is also subject to the End User
+These terms apply when you use the PiEm application (Windows, macOS, Android), the website https://piano.dainn.online
+(information, accounts, purchasing plans) and the related server services (accounts, sync, link sharing, sheet-music
+recognition from PDF). The service provider ("we", "us") is listed under Contact. Installing and using the application is also subject to the End User
 License Agreement ([EULA](/eula)).
 
 ## 1. No account required
@@ -11,8 +12,7 @@ License Agreement ([EULA](/eula)).
 Playing pieces, practising with a MIDI keyboard / microphone, basic lessons and composing with local storage **work
 without an account**. In that case your data (settings, learning progress, compositions) stays on your device.
 
-An account is only needed for features that require a server: sync between devices, link sharing, co-editing, PDF
-recognition on the web version, and purchasing Pro.
+An account is only needed for features that require a server: sync between devices, link sharing, co-editing, and purchasing Pro.
 
 ## 2. Accounts
 
@@ -48,16 +48,17 @@ link and suspend repeat infringers.
 - **Plans and prices** (tax included, if any): 1 month 99,000 VND, 1 year 699,000 VND, lifetime 1,490,000 VND. The
   applicable price is the one shown on the Pricing page when you order.
 - **Payment** by bank transfer / VietQR via the PayOS gateway. Pro is activated on your signed-in account as soon as
-  the payment is confirmed.
+  the payment is confirmed. Details: [Payment policy](/payment).
 - **No automatic renewal**: monthly / yearly plans are valid only for the paid period; buy again to continue. Lifetime
   is a one-time payment, valid for as long as PiEm provides the service.
 - **Trial**: each account can try Pro for free once (14 days by default), no payment needed; it then reverts to the
   free plan.
 - **Devices**: one account can be signed in on up to 3 devices at a time.
 - **Promo codes** are issued by us, usable once per account per code, and cannot be exchanged for cash.
-- **Refunds**: send a request to dainndev@gmail.com with your account email and order code; we review each case and
-  reply by email.
-- **Invoices**: if you need an invoice, email dainndev@gmail.com with your order code.
+- **Refunds**: 100% refund when something goes wrong (charged but not activated, duplicate payment, prolonged fault on
+  PiEm's side) and 100% within 7 days of each account's first purchase, no reason needed. Details and how to ask:
+  [Refund policy](/refund).
+- **Receipts**: if you need a receipt / invoice, email us with your order code.
 
 When a plan expires or is revoked your data is not deleted: pieces still open and play, only the paid features are
 locked.
@@ -77,9 +78,19 @@ download your data.
 
 See the EULA (Sections 7 and 9). These terms are governed by the laws of Vietnam.
 
-## 10. Contact
+## 10. Complaints
+
+- Send complaints to dainndev@gmail.com or call +84 961 645 096, with your account email, the order code (if
+  relevant) and a description of the issue.
+- We acknowledge within **3 working days** and resolve within **15 working days** of receiving complete information;
+  for complex cases we will tell you the expected time frame.
+- Disputes are first settled by negotiation or mediation. Failing that, you may contact the state authority for
+  consumer protection or bring a claim before the competent court under Vietnamese law.
+
+## 11. Contact
 
 Service provider: Nguyen Hoang Anh
 
 - Address: 173/20 Binh Loi Trung, Binh Thanh, Ho Chi Minh City, Vietnam
+- Phone: +84 961 645 096
 - Email: dainndev@gmail.com

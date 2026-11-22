@@ -219,6 +219,36 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX class_assignments_class ON class_assignments(class_id, created);
     "#,
+    // 9: giữ đơn hàng khi xoá tài khoản (chứng từ kế toán / thuế): user_id được đặt NULL thay vì xoá dây chuyền,
+    // kèm email lúc mua để còn đối chiếu khi khách liên hệ hoàn tiền / hoá đơn.
+    r#"
+    CREATE TABLE orders_new (
+        id                TEXT PRIMARY KEY,
+        user_id           TEXT REFERENCES users(id) ON DELETE SET NULL,
+        email             TEXT,
+        order_code        INTEGER NOT NULL UNIQUE,
+        plan              TEXT NOT NULL,
+        amount            INTEGER NOT NULL,
+        currency          TEXT NOT NULL DEFAULT 'VND',
+        status            TEXT NOT NULL,
+        provider          TEXT NOT NULL DEFAULT 'payos',
+        provider_order_id TEXT,
+        payment_link      TEXT,
+        qr_code           TEXT,
+        created           INTEGER NOT NULL,
+        paid_at           INTEGER,
+        updated           INTEGER NOT NULL
+    );
+    INSERT INTO orders_new (id, user_id, email, order_code, plan, amount, currency, status, provider, provider_order_id,
+                            payment_link, qr_code, created, paid_at, updated)
+        SELECT o.id, o.user_id, u.email, o.order_code, o.plan, o.amount, o.currency, o.status, o.provider,
+               o.provider_order_id, o.payment_link, o.qr_code, o.created, o.paid_at, o.updated
+        FROM orders o LEFT JOIN users u ON u.id = o.user_id;
+    DROP TABLE orders;
+    ALTER TABLE orders_new RENAME TO orders;
+    CREATE INDEX orders_user ON orders(user_id);
+    CREATE INDEX orders_code ON orders(order_code);
+    "#,
 ];
 
 #[derive(Clone)]
@@ -284,6 +314,28 @@ mod tests {
         let conn = db.0.lock().unwrap();
         let v: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
         assert_eq!(v, MIGRATIONS.len() as i64);
+    }
+
+    #[test]
+    fn orders_migration_keeps_rows_and_backfills_email() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        for (i, sql) in MIGRATIONS.iter().enumerate().take(8) {
+            conn.execute_batch(sql).unwrap();
+            conn.pragma_update(None, "user_version", (i + 1) as i64).unwrap();
+        }
+        conn.execute_batch(
+            "INSERT INTO users (id, email, created) VALUES ('u1', 'a@example.com', 1);
+             INSERT INTO orders (id, user_id, order_code, plan, amount, status, created, updated)
+                 VALUES ('o1', 'u1', 42, 'pro_month', 99000, 'paid', 1, 1);",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let email: String = conn.query_row("SELECT email FROM orders WHERE order_code = 42", [], |r| r.get(0)).unwrap();
+        assert_eq!(email, "a@example.com");
+        conn.execute("DELETE FROM users WHERE id = 'u1'", []).unwrap();
+        let uid: Option<String> = conn.query_row("SELECT user_id FROM orders WHERE order_code = 42", [], |r| r.get(0)).unwrap();
+        assert_eq!(uid, None);
     }
 
     #[test]

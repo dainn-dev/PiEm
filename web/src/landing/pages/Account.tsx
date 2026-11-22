@@ -1,14 +1,75 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { listOrders, type OrderSummary } from '../../account/api';
 import { signOut, useSession } from '../../account/session';
-import { t } from '../../i18n';
+import { getLang, t, type MsgKey } from '../../i18n';
 import { daysLeft, useLicense } from '../../license/entitlements';
-import { planLabel, type PlanOption } from '../../license/plans';
+import { formatVnd, planLabel, PLANS, type PlanOption } from '../../license/plans';
 import { SignInForm } from '../../ui/SignInForm';
 import { CheckoutPanel } from '../Checkout';
 import { Link, navigate, useQuery } from '../router';
 import { PrimaryDownload } from '../parts';
 
 const PLAN_IDS: PlanOption[] = ['pro_month', 'pro_year', 'pro_lifetime'];
+
+const STATUS: Record<OrderSummary['status'], MsgKey> = {
+  pending: 'Chưa thanh toán',
+  paid: 'Đã thanh toán',
+  cancelled: 'Đã huỷ',
+  refunded: 'Đã hoàn tiền',
+};
+
+/** Lịch sử mua: mã đơn hàng cần khi yêu cầu hoàn tiền / chứng từ. Tải lại khi quyền Pro đổi (vừa thanh toán xong). */
+function OrderHistory({ version }: { version: string }) {
+  const [orders, setOrders] = useState<OrderSummary[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    listOrders()
+      .then((o) => live && setOrders(o))
+      .catch(() => live && setOrders([]));
+    return () => {
+      live = false;
+    };
+  }, [version]);
+  if (!orders?.length) return null;
+  const date = (ms: number) => new Date(ms).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'vi-VN');
+  return (
+    <div className="lp-orders">
+      <h2 className="lp-h3">{t('Lịch sử mua')}</h2>
+      <div className="lp-legal-table">
+        <table>
+          <thead>
+            <tr>
+              <th>{t('Mã đơn hàng')}</th>
+              <th>{t('Gói')}</th>
+              <th>{t('Số tiền')}</th>
+              <th>{t('Ngày')}</th>
+              <th>{t('Trạng thái')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.map((o) => {
+              const p = PLANS.find((x) => x.id === o.plan);
+              return (
+                <tr key={o.orderCode}>
+                  <td>
+                    <code>{o.orderCode}</code>
+                  </td>
+                  <td>{p ? t(p.name) : o.plan}</td>
+                  <td>{formatVnd(o.amount)}</td>
+                  <td>{date(o.paidAt ?? o.created)}</td>
+                  <td className={o.status === 'paid' ? 'lp-ok' : 'lp-muted'}>{t(STATUS[o.status] ?? 'Chưa thanh toán')}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="lp-muted lp-tiny">
+        {t('Cần hoàn tiền hoặc chứng từ? Xem')} <Link to="/refund">{t('Chính sách hoàn tiền')}</Link>.
+      </p>
+    </div>
+  );
+}
 
 export function AccountPage() {
   const session = useSession();
@@ -84,6 +145,7 @@ export function AccountPage() {
           <div>
             <h2 className="lp-h3">{lic.plan === 'pro' ? t('Gói của bạn') : t('Nâng cấp PiEm Pro')}</h2>
             <CheckoutPanel initialPlan={plan} />
+            <OrderHistory version={`${lic.plan}:${lic.expires ?? ''}`} />
           </div>
           <aside className="lp-card lp-side-card">
             <h3>{t('Học trong app')}</h3>

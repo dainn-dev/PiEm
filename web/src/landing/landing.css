@@ -1720,6 +1720,26 @@ select.lp-input {
   font-size: 14px;
 }
 
+.lp-footer-grid .lp-seller {
+  margin-top: 14px;
+  font-style: normal;
+  line-height: 1.7;
+}
+
+.lp-footer-grid .lp-seller a {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+}
+
+.lp-orders {
+  margin-top: 40px;
+}
+
+.lp-orders code {
+  font-size: 13px;
+}
+
 .lp-footer-grid a:hover {
   color: var(--lp-fg);
   text-decoration: underline;

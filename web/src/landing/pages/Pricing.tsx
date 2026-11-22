@@ -12,6 +12,7 @@ const FAQ: { q: MsgKey; a: MsgKey }[] = [
   { q: 'Thanh toán bằng cách nào?', a: 'Chuyển khoản ngân hàng hoặc quét mã VietQR qua PayOS. Gói được mở ngay sau khi thanh toán xác nhận.' },
   { q: 'Dùng thử có mất phí không?', a: 'Không. Mỗi tài khoản được dùng thử Pro miễn phí một lần, không cần thẻ. Hết hạn sẽ tự về gói miễn phí, không trừ tiền.' },
   { q: 'Gói tháng / năm có tự gia hạn không?', a: 'Không. Mỗi lần thanh toán mở Pro trong một khoảng thời gian; bạn tự gia hạn khi muốn. Gói trọn đời chỉ trả một lần.' },
+  { q: 'Tôi có được hoàn tiền không?', a: 'Có. Hoàn 100% nếu có lỗi (đã trừ tiền mà không kích hoạt được, thanh toán trùng, lỗi kéo dài từ phía PiEm) và hoàn 100% trong 7 ngày với lần mua đầu tiên, không cần lý do. Xem Chính sách hoàn tiền.' },
 ];
 
 export function PricingPage() {
@@ -110,6 +111,9 @@ export function PricingPage() {
               </details>
             ))}
           </div>
+          <p className="lp-muted lp-small">
+            {t('Chi tiết:')} <Link to="/payment">{t('Chính sách thanh toán')}</Link> · <Link to="/refund">{t('Chính sách hoàn tiền')}</Link>
+          </p>
         </div>
       </section>
     </>

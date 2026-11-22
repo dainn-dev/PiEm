@@ -112,6 +112,7 @@ pub async fn checkout(
     let now = state.now();
     let order_id = format!("ord_{}", uuid::Uuid::new_v4().simple());
     let uid = user.id.clone();
+    let email = user.email.clone();
     let plan = req.plan.clone();
 
     let order_code = state
@@ -119,9 +120,9 @@ pub async fn checkout(
         .call(move |c| {
             let code = generate_order_code(c, now)?;
             c.execute(
-                "INSERT INTO orders (id, user_id, order_code, plan, amount, currency, status, provider, created, updated)
-                 VALUES (?1, ?2, ?3, ?4, ?5, 'VND', 'pending', 'payos', ?6, ?6)",
-                params![order_id, uid, code, plan, amount, now],
+                "INSERT INTO orders (id, user_id, email, order_code, plan, amount, currency, status, provider, created, updated)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'VND', 'pending', 'payos', ?7, ?7)",
+                params![order_id, uid, email, code, plan, amount, now],
             )?;
             Ok(code)
         })
@@ -282,13 +283,14 @@ pub async fn list_orders(
 }
 
 /// Hàm áp dụng thanh toán thành công vào đơn hàng và cấp quyền Pro (Idempotent).
+/// Trả `None` nếu không có đơn; `Some((None, plan))` nếu đơn thuộc tài khoản đã xoá (ghi nhận tiền, không cấp Pro).
 pub fn apply_successful_payment(
     c: &Connection,
     order_code: i64,
     provider_order_id: Option<&str>,
     now: i64,
-) -> rusqlite::Result<Option<(String, String)>> {
-    let row: Option<(String, String, String, Option<i64>)> = c
+) -> rusqlite::Result<Option<(Option<String>, String)>> {
+    let row: Option<(Option<String>, String, String, Option<i64>)> = c
         .query_row(
             "SELECT user_id, plan, status, paid_at FROM orders WHERE order_code = ?1",
             [order_code],
@@ -299,10 +301,20 @@ pub fn apply_successful_payment(
     let Some((user_id, plan, status, _)) = row else {
         return Ok(None);
     };
+    // Tài khoản đã bị xoá trước khi tiền về: vẫn ghi nhận đơn đã thanh toán (để hoàn tiền), nhưng không còn ai để cấp Pro.
+    let Some(user_id) = user_id else {
+        if status != "paid" {
+            c.execute(
+                "UPDATE orders SET status = 'paid', provider_order_id = ?1, paid_at = ?2, updated = ?2 WHERE order_code = ?3",
+                params![provider_order_id, now, order_code],
+            )?;
+        }
+        return Ok(Some((None, plan)));
+    };
 
     // Idempotent: nếu đã thanh toán rồi thì không làm gì thêm
     if status == "paid" {
-        return Ok(Some((user_id, plan)));
+        return Ok(Some((Some(user_id), plan)));
     }
 
     // Cập nhật trạng thái đơn hàng
@@ -339,7 +351,7 @@ pub fn apply_successful_payment(
         params![user_id, new_expires, now],
     )?;
 
-    Ok(Some((user_id, plan)))
+    Ok(Some((Some(user_id), plan)))
 }
 
 /// Webhook nhận thông báo từ PayOS (`POST /api/billing/webhook/payos`).

@@ -508,7 +508,7 @@ pub async fn logout(State(state): State<AccountState>, user: AuthUser) -> ApiRes
 }
 
 /// Xoá tài khoản + mọi dữ liệu: phiên, bài (kèm lịch sử, link chia sẻ, lời mời), tiến độ, lời mời mình nhận,
-/// tên mình trong lịch sử bài của người khác.
+/// tên mình trong lịch sử bài của người khác. Đơn mua Pro được giữ (bỏ liên kết) vì là chứng từ thanh toán.
 pub async fn delete_me(State(state): State<AccountState>, user: AuthUser) -> ApiResult<Response> {
     let (id, email) = (user.id.clone(), user.email.clone());
     state
@@ -520,6 +520,7 @@ pub async fn delete_me(State(state): State<AccountState>, user: AuthUser) -> Api
             tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
             // ON DELETE CASCADE: sessions, pieces → (piece_history, shares, collaborators), progress,
             // classes → (class_members, class_assignments), class_members của mình ở lớp người khác.
+            // ON DELETE SET NULL: orders — đơn mua giữ lại làm chứng từ (kèm email lúc mua), không còn gắn tài khoản.
             tx.execute("DELETE FROM users WHERE id = ?1", [&id])?;
             tx.commit()?;
             Ok(())

@@ -22,6 +22,8 @@ pub struct ExportData {
     pub license: LicenseInfo,
     /// Lớp học: `{ teaching, joined }`, mỗi lớp kèm `assignments` (xem `classes::export_data`).
     pub classes: Value,
+    /// Đơn mua gói Pro (mã đơn, gói, số tiền, trạng thái, thời điểm tạo / thanh toán).
+    pub orders: Vec<Value>,
 }
 
 #[derive(Serialize)]
@@ -112,6 +114,24 @@ pub async fn export(
 
             let classes = super::classes::export_data(c, &uid)?;
 
+            let mut ostmt = c.prepare(
+                "SELECT order_code, plan, amount, currency, status, created, paid_at FROM orders
+                 WHERE user_id = ?1 ORDER BY created ASC",
+            )?;
+            let orders = ostmt
+                .query_map([&uid], |r| {
+                    Ok(serde_json::json!({
+                        "orderCode": r.get::<_, i64>(0)?,
+                        "plan": r.get::<_, String>(1)?,
+                        "amount": r.get::<_, i64>(2)?,
+                        "currency": r.get::<_, String>(3)?,
+                        "status": r.get::<_, String>(4)?,
+                        "created": r.get::<_, i64>(5)?,
+                        "paidAt": r.get::<_, Option<i64>>(6)?,
+                    }))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+
             Ok(ExportData {
                 user: u,
                 exported_at: now,
@@ -119,6 +139,7 @@ pub async fn export(
                 progress,
                 license: lic,
                 classes,
+                orders,
             })
         })
         .await?;

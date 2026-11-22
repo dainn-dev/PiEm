@@ -1178,6 +1178,49 @@ async fn payos_billing_checkout_and_webhook_idempotence() {
 }
 
 #[tokio::test]
+async fn deleting_account_keeps_orders_unlinked() {
+    let t = setup();
+    let tok = t.login("leaver@example.com").await;
+    let paid = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_month" })).await.body["orderCode"].as_i64().unwrap();
+    assert_eq!(t.post(&format!("/api/billing/mock-pay/{paid}"), Some(&tok), json!({})).await.status, StatusCode::OK);
+    let pending = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_year" })).await.body["orderCode"].as_i64().unwrap();
+
+    // Bản xuất dữ liệu có danh sách đơn.
+    let exp = t.get("/api/me/export", Some(&tok)).await;
+    assert_eq!(exp.body["orders"].as_array().unwrap().len(), 2);
+
+    assert_eq!(t.delete("/api/me", Some(&tok)).await.status, StatusCode::NO_CONTENT);
+
+    // Đơn vẫn còn, không gắn tài khoản, giữ email lúc mua.
+    let rows: Vec<(Option<String>, Option<String>, String)> = t
+        .state
+        .db
+        .call(|c| {
+            let mut st = c.prepare("SELECT user_id, email, status FROM orders ORDER BY created, order_code")?;
+            let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(rows)
+        })
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|(u, e, _)| u.is_none() && e.as_deref() == Some("leaver@example.com")));
+
+    // Tiền về sau khi đã xoá tài khoản: vẫn ghi nhận đã thanh toán, không lỗi.
+    assert_eq!(t.post(&format!("/api/billing/mock-pay/{pending}"), None, json!({})).await.status, StatusCode::OK);
+    let paid_count: i64 = t
+        .state
+        .db
+        .call(|c| Ok(c.query_row("SELECT COUNT(*) FROM orders WHERE status = 'paid'", [], |r| r.get(0))?))
+        .await
+        .unwrap();
+    assert_eq!(paid_count, 2);
+
+    // Đăng ký lại cùng email: tài khoản mới không thấy đơn cũ.
+    let tok2 = t.login("leaver@example.com").await;
+    assert_eq!(t.get("/api/billing/orders", Some(&tok2)).await.body.as_array().unwrap().len(), 0);
+}
+
+#[tokio::test]
 async fn admin_promos_reports_and_logs() {
     let t = setup_with(|c| {
         c.admin_emails = vec!["boss@piem.vn".into()];

@@ -35,7 +35,7 @@ const OUT_JSON = join(ROOT, 'assets', 'third-party-licenses.json');
 const LEGAL_SRC = join(ROOT, 'legal');
 const LEGAL_OUT = join(ROOT, 'assets', 'legal');
 /** Tệp trong legal/ chép sang assets/legal/ (app và web mở bằng đường dẫn tương đối `legal/<tệp>`). */
-const LEGAL_FILES = ['EULA.txt', 'terms.vi.md', 'terms.en.md', 'privacy.vi.md', 'privacy.en.md'];
+const LEGAL_FILES = ['EULA.txt', 'terms.vi.md', 'terms.en.md', 'privacy.vi.md', 'privacy.en.md', 'payment.vi.md', 'payment.en.md', 'refund.vi.md', 'refund.en.md'];
 
 const argv = process.argv.slice(2);
 const flag = (n) => argv.includes(`--${n}`);

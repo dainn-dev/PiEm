@@ -1,15 +1,17 @@
-// Trang pháp lý: Điều khoản sử dụng, Chính sách quyền riêng tư, EULA. Nội dung là legal/*.md (chép sang
+// Trang pháp lý: Điều khoản sử dụng, Chính sách quyền riêng tư, thanh toán, hoàn tiền, EULA. Nội dung là legal/*.md (chép sang
 // assets/legal/ bởi scripts/licenses.mjs, phục vụ tại /legal/…), theo ngôn ngữ đang chọn.
 import { useEffect, useState } from 'react';
 import { getLang, t, useLang, type MsgKey } from '../../i18n';
 import { Link } from '../router';
 import { Markdown } from '../markdown';
 
-export type LegalDoc = 'terms' | 'privacy' | 'eula';
+export type LegalDoc = 'terms' | 'privacy' | 'payment' | 'refund' | 'eula';
 
 export const LEGAL_PAGES: { doc: LegalDoc; path: string; label: MsgKey }[] = [
   { doc: 'terms', path: '/terms', label: 'Điều khoản sử dụng' },
   { doc: 'privacy', path: '/privacy', label: 'Chính sách quyền riêng tư' },
+  { doc: 'payment', path: '/payment', label: 'Chính sách thanh toán' },
+  { doc: 'refund', path: '/refund', label: 'Chính sách hoàn tiền' },
   { doc: 'eula', path: '/eula', label: 'Thoả thuận cấp phép (EULA)' },
 ];
 

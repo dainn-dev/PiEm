@@ -27,7 +27,7 @@ lại, không gửi đi**. Bạn xoá được bằng cách xoá dữ liệu tra
 | Tiến độ học | Đồng bộ giữa các thiết bị | Tới khi bạn xoá tài khoản |
 | Tệp PDF / ảnh gửi để nhận dạng (bản web) và kết quả | Nhận dạng bản nhạc | 30 ngày |
 | Nhật ký kỹ thuật của máy chủ (địa chỉ IP, thời điểm, đường dẫn yêu cầu) | An ninh, chống lạm dụng, sửa lỗi | 30 ngày |
-| Đơn mua Pro: mã đơn hàng, gói, số tiền, trạng thái, thời hạn Pro — **không lưu số thẻ / tài khoản ngân hàng** | Cấp quyền Pro, hoá đơn, hoàn tiền | Theo quy định kế toán / thuế |
+| Đơn mua Pro: mã đơn hàng, gói, số tiền, trạng thái, thời điểm, email lúc mua — **không lưu số thẻ / tài khoản ngân hàng** | Cấp quyền Pro, chứng từ, hoàn tiền, nghĩa vụ kế toán / thuế | Theo thời hạn pháp luật kế toán, thuế quy định, kể cả sau khi xoá tài khoản |
 
 Cơ sở xử lý: sự đồng ý của bạn khi tạo tài khoản và thực hiện hợp đồng (cung cấp dịch vụ bạn yêu cầu), theo Nghị định
 13/2023/NĐ-CP. Chúng tôi **không** xử lý dữ liệu cá nhân nhạy cảm, trừ trường hợp người dùng là trẻ em (xem mục 7).
@@ -52,10 +52,12 @@ Việt Nam.
 Theo Nghị định 13/2023/NĐ-CP, bạn có quyền được biết, đồng ý / rút lại đồng ý, truy cập, chỉnh sửa, xoá, hạn chế xử
 lý, phản đối xử lý, khiếu nại và yêu cầu bồi thường. Cụ thể trong PiEm:
 
-- **Tải về toàn bộ dữ liệu** của tài khoản (tệp JSON gồm hồ sơ, bài sáng tác, tiến độ học, lớp học) trong cửa sổ
+- **Tải về toàn bộ dữ liệu** của tài khoản (tệp JSON gồm hồ sơ, bài sáng tác, tiến độ học, lớp học, đơn mua) trong cửa sổ
   Tài khoản của app.
 - **Xoá tài khoản** trong Cài đặt → Tài khoản: xoá tài khoản, phiên, bài, lịch sử, link chia sẻ và tiến độ trên máy
-  chủ. Bản sao lưu chứa dữ liệu cũ được xoá theo chu kỳ trong 30 ngày.
+  chủ. Bản sao lưu chứa dữ liệu cũ được xoá theo chu kỳ trong 30 ngày. Riêng **đơn mua Pro** (mã đơn, gói, số tiền,
+  thời điểm, email lúc mua) là chứng từ thanh toán nên được giữ theo thời hạn pháp luật kế toán, thuế, tách khỏi tài
+  khoản đã xoá, chỉ dùng cho kế toán, hoàn tiền và giải quyết khiếu nại.
 - Sửa tên hiển thị / email trong ứng dụng; yêu cầu khác gửi tới dainndev@gmail.com — chúng tôi trả lời trong thời hạn
   pháp luật quy định.
 
@@ -79,4 +81,5 @@ Thay đổi quan trọng được báo trong ứng dụng hoặc qua email trư�
 Bên kiểm soát và xử lý dữ liệu ("chúng tôi"): Nguyễn Hoàng Anh
 
 - Địa chỉ: 173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh
+- Điện thoại: 0961 645 096
 - Email: dainndev@gmail.com

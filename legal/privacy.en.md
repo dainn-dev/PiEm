@@ -27,7 +27,7 @@ device only — **never recorded or sent**. You can remove it by clearing site d
 | Learning progress | Sync between devices | Until you delete your account |
 | PDF / image files sent for recognition (web) and results | Sheet-music recognition | 30 days |
 | Server technical logs (IP address, time, request path) | Security, abuse prevention, debugging | 30 days |
-| Pro orders: order code, plan, amount, status, Pro period — **card / bank details are never stored** | Pro entitlement, invoices, refunds | As required by accounting / tax law |
+| Pro orders: order code, plan, amount, status, time, email at purchase — **card / bank details are never stored** | Pro entitlement, receipts, refunds, accounting / tax obligations | For the period required by accounting and tax law, including after account deletion |
 
 Legal basis: your consent when creating an account and performance of the contract (providing the service you
 request), under Decree 13/2023/ND-CP. We do **not** process sensitive personal data, except where the user is a child
@@ -54,11 +54,12 @@ Under Decree 13/2023/ND-CP (and GDPR where applicable) you have the right to be 
 consent, to access, rectify and delete your data, to restrict or object to processing, to complain and to claim
 compensation. In PiEm specifically:
 
-- **Download all your account data** (a JSON file with your profile, compositions, learning progress and classes)
+- **Download all your account data** (a JSON file with your profile, compositions, learning progress, classes and orders)
   from the Account window in the app.
 - **Delete your account** under Settings → Account: removes the account, sessions, pieces, history, share links and
-  progress from the server. Backups containing
-  old data are purged on a rolling 30-day schedule.
+  progress from the server. Backups containing old data are purged on a rolling 30-day schedule. **Pro orders** (order
+  code, plan, amount, time, email at purchase) are payment records, so they are kept for the period required by
+  accounting and tax law, detached from the deleted account, and used only for accounting, refunds and complaints.
 - Change your display name / email in the app; send any other request to dainndev@gmail.com — we respond within the
   legal time limit.
 
@@ -82,4 +83,5 @@ Material changes are announced in the app or by email before they take effect.
 Data controller and processor ("we", "us"): Nguyen Hoang Anh
 
 - Address: 173/20 Binh Loi Trung, Binh Thanh, Ho Chi Minh City, Vietnam
+- Phone: +84 961 645 096
 - Email: dainndev@gmail.com
