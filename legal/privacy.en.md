@@ -20,7 +20,7 @@ device only — **never recorded or sent**. You can remove it by clearing site d
 
 | Data | Purpose | Retention |
 |---|---|---|
-| Email; Google account identifier (if you sign in with Google); display name (if set) | Sign-in, account communication | Until you delete your account |
+| Email; Google account identifier (if you sign in with Google); display name (if set); password (if set — stored only as an Argon2id hash, nobody can read the original) | Sign-in, account communication | Until you delete your account |
 | Sessions: hashed session token (SHA-256), created / last used / expiry times; `piem_session` cookie (HttpOnly) | Keep you signed in, remote sign-out | Until expiry / sign-out |
 | One-time email sign-in code (hashed) | Email verification | 15 minutes |
 | Compositions and edit history; invited collaborators (email); share links | Sync, sharing, co-editing | Until you delete them; deleted pieces stay in the trash for 30 days |
@@ -46,7 +46,9 @@ request), under Decree 13/2023/ND-CP. We do **not** process sensitive personal d
 
 Some of these operate servers abroad, so **cross-border transfer of personal data** may occur; we prepare the impact
 assessment dossier required by Decree 13/2023/ND-CP. PiEm's main server is located
-in Vietnam.
+in Vietnam. Account details (email, name, plan) and orders are copied to an internal admin system (CMS) running
+on that same server, accessible only to PiEm administrators, for customer support and refunds; when you delete your
+account, its copy in the CMS is deleted too.
 
 ## 5. Your rights
 
@@ -65,7 +67,8 @@ compensation. In PiEm specifically:
 
 ## 6. Security
 
-HTTPS for all connections; session tokens and sign-in codes stored only as hashes; HttpOnly, Secure session cookie.
+HTTPS for all connections; passwords, session tokens and sign-in codes stored only as hashes; changing or resetting
+your password signs out your other devices; HttpOnly, Secure session cookie.
 In the event of a personal data breach we notify the competent authority (Ministry of Public Security — A05) within
 72 hours and affected users as required.
 

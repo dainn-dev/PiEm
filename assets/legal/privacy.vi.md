@@ -20,7 +20,7 @@ lại, không gửi đi**. Bạn xoá được bằng cách xoá dữ liệu tra
 
 | Dữ liệu | Mục đích | Lưu bao lâu |
 |---|---|---|
-| Email; mã định danh Google (nếu đăng nhập bằng Google); tên hiển thị (nếu bạn đặt) | Đăng nhập, liên hệ về tài khoản | Tới khi bạn xoá tài khoản |
+| Email; mã định danh Google (nếu đăng nhập bằng Google); tên hiển thị (nếu bạn đặt); mật khẩu (nếu bạn đặt — chỉ lưu dạng băm Argon2id, không ai đọc được mật khẩu gốc) | Đăng nhập, liên hệ về tài khoản | Tới khi bạn xoá tài khoản |
 | Phiên đăng nhập: mã phiên đã băm (SHA-256), thời điểm tạo / dùng gần nhất / hết hạn; cookie `piem_session` (HttpOnly) | Giữ bạn đăng nhập, đăng xuất từ xa | Tới khi hết hạn / đăng xuất |
 | Mã đăng nhập một lần qua email (đã băm) | Xác minh email | 15 phút |
 | Bài sáng tác và lịch sử sửa; danh sách người được mời (email); link chia sẻ | Đồng bộ, chia sẻ, sửa chung | Tới khi bạn xoá; bài đã xoá nằm trong thùng rác 30 ngày |
@@ -45,7 +45,9 @@ Cơ sở xử lý: sự đồng ý của bạn khi tạo tài khoản và thực
 
 Một số bên trên đặt máy chủ ở nước ngoài → có thể có **chuyển dữ liệu cá nhân ra nước ngoài**; chúng tôi lập hồ sơ
 đánh giá tác động theo Nghị định 13/2023/NĐ-CP. Máy chủ chính của PiEm đặt tại
-Việt Nam.
+Việt Nam. Thông tin tài khoản (email, tên, gói) và đơn hàng được sao sang hệ thống quản trị nội bộ (CMS) chạy
+cùng máy chủ đó, chỉ người quản trị PiEm truy cập, để chăm sóc khách hàng và xử lý hoàn tiền; khi bạn xoá tài
+khoản, bản sao tài khoản trong CMS cũng bị xoá.
 
 ## 5. Quyền của bạn
 
@@ -63,7 +65,8 @@ lý, phản đối xử lý, khiếu nại và yêu cầu bồi thường. Cụ 
 
 ## 6. Bảo mật
 
-HTTPS cho mọi kết nối; mã phiên và mã đăng nhập chỉ lưu dạng băm; cookie phiên HttpOnly, Secure. Nếu xảy ra vi phạm
+HTTPS cho mọi kết nối; mật khẩu, mã phiên và mã đăng nhập chỉ lưu dạng băm; đổi / đặt lại mật khẩu sẽ đăng xuất
+các thiết bị khác; cookie phiên HttpOnly, Secure. Nếu xảy ra vi phạm
 dữ liệu cá nhân, chúng tôi thông báo cho cơ quan có thẩm quyền (Bộ Công an — A05) trong 72 giờ và cho người dùng bị
 ảnh hưởng theo quy định.
 

@@ -5,6 +5,7 @@
 // Biến môi trường của CMS: PIEM_SERVER (vd http://server:8787), PIEM_ADMIN_TOKEN (cùng giá trị với piem-server).
 
 const PLUGIN = 'piem-admin';
+const sync = require('./sync');
 
 /** Quyền: xem (thống kê, người dùng, báo cáo, nhật ký) · cấp / thu Pro · kiểm duyệt (bỏ qua báo cáo, gỡ link). */
 const ACTIONS = [
@@ -29,6 +30,11 @@ const routes = {
       { method: 'DELETE', path: '/shares/:code', handler: 'admin.removeShare', config: policy('moderate') },
       { method: 'GET', path: '/logs', handler: 'admin.logs', config: policy('read') },
     ],
+  },
+  // piem-server đẩy Khách hàng / Đơn hàng sang (POST /api/piem-admin/sync, Bearer PIEM_ADMIN_TOKEN — xem sync.js).
+  'content-api': {
+    type: 'content-api',
+    routes: [{ method: 'POST', path: '/sync', handler: 'sync.receive', config: { auth: false, policies: [] } }],
   },
 };
 
@@ -100,11 +106,13 @@ const controllers = {
     removeShare: (ctx) => forward(ctx, 'DELETE', `/api/admin/shares/${enc(ctx.params.code)}`),
     logs: (ctx) => forward(ctx, 'GET', '/api/admin/logs'),
   }),
+  sync: sync.controller,
 };
 
 module.exports = {
   async register({ strapi }) {
     await strapi.service('admin::permission').actionProvider.registerMany(ACTIONS);
+    sync.registerGuard(strapi);
   },
   routes,
   controllers,

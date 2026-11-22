@@ -10,7 +10,7 @@ import { HomePage } from './pages/Home';
 import { FeaturesPage } from './pages/Features';
 import { PricingPage } from './pages/Pricing';
 import { DownloadPage } from './pages/Download';
-import { AccountPage } from './pages/Account';
+import { AccountPage, ResetPasswordPage } from './pages/Account';
 import { SharePage } from './pages/Share';
 import { LEGAL_PAGES, LegalPage } from './pages/Legal';
 import './landing.css';
@@ -26,6 +26,7 @@ const META: Record<string, PageMeta> = {
   '/pricing': { title: 'Bảng giá — PiEm', description: 'Bắt đầu miễn phí. PiEm Pro mở toàn bộ khoá học, thư viện bài hát, sáng tác và đồng bộ đám mây.' },
   '/download': { title: 'Tải PiEm cho Windows, macOS, Android', description: 'Tải ứng dụng PiEm miễn phí cho máy tính Windows, Mac và điện thoại Android.' },
   '/account': { title: 'Tài khoản — PiEm', description: 'Đăng nhập, đăng ký tài khoản PiEm và quản lý gói Pro.' },
+  '/account/reset': { title: 'Đặt lại mật khẩu — PiEm', description: 'Đặt mật khẩu mới cho tài khoản PiEm.' },
   '/terms': { title: 'Điều khoản sử dụng — PiEm', description: 'Điều khoản sử dụng ứng dụng và dịch vụ PiEm.' },
   '/privacy': { title: 'Chính sách quyền riêng tư — PiEm', description: 'PiEm thu thập, sử dụng và bảo vệ dữ liệu cá nhân của bạn như thế nào.' },
   '/payment': { title: 'Chính sách thanh toán — PiEm', description: 'Giá, phương thức thanh toán VietQR và cách kích hoạt gói PiEm Pro.' },
@@ -81,6 +82,7 @@ export function Landing() {
   else if (path === '/pricing') page = <PricingPage />;
   else if (path === '/download') page = <DownloadPage />;
   else if (path === '/account') page = <AccountPage />;
+  else if (path === '/account/reset') page = <ResetPasswordPage />;
   else if (LEGAL_PAGES.some((l) => l.path === path)) page = <LegalPage doc={LEGAL_PAGES.find((l) => l.path === path)!.doc} />;
   else page = <NotFound />;
 

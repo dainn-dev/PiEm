@@ -1473,6 +1473,30 @@ kbd {
   color: #fca5a5;
 }
 
+/* Biểu mẫu tài khoản (SignInForm): link chữ, ô "Hiện mật khẩu". */
+.auth-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent, #38bdf8);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+}
+
+.auth-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted, #94a3b8);
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .btn.progress-reset {
   align-self: flex-start;
   color: #fca5a5;

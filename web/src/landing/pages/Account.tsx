@@ -4,7 +4,7 @@ import { signOut, useSession } from '../../account/session';
 import { getLang, t, type MsgKey } from '../../i18n';
 import { daysLeft, useLicense } from '../../license/entitlements';
 import { formatVnd, planLabel, PLANS, type PlanOption } from '../../license/plans';
-import { SignInForm } from '../../ui/SignInForm';
+import { PasswordSettings, ResetPasswordForm, SignInForm } from '../../ui/SignInForm';
 import { CheckoutPanel } from '../Checkout';
 import { Link, navigate, useQuery } from '../router';
 import { PrimaryDownload } from '../parts';
@@ -155,6 +155,9 @@ export function AccountPage() {
               {t('Tất cả bản tải')} →
             </Link>
             <hr />
+            <h3>{t('Mật khẩu')}</h3>
+            <PasswordSettings />
+            <hr />
             <button type="button" className="lp-btn lp-btn-ghost" disabled={busy} onClick={() => void doSignOut()}>
               {t('Đăng xuất')}
             </button>
@@ -162,5 +165,34 @@ export function AccountPage() {
         </div>
       </section>
     </>
+  );
+}
+
+/** Trang mở từ link trong thư "Quên mật khẩu": /account/reset?email=…&token=… */
+export function ResetPasswordPage() {
+  const query = useQuery();
+  const email = query.get('email') ?? '';
+  const token = query.get('token') ?? '';
+  const valid = /^[^\s@]+@[^\s@]+$/.test(email) && token.length > 10;
+  return (
+    <section className="lp-section lp-auth">
+      <div className="lp-wrap lp-auth-grid">
+        <div className="lp-auth-copy">
+          <p className="lp-eyebrow">{t('Tài khoản PiEm')}</p>
+          <h1 className="lp-h1 lp-h1-sm">{t('Đặt lại mật khẩu')}</h1>
+          <p className="lp-lead lp-lead-sm">{t('Chọn mật khẩu mới. Sau khi lưu, bạn được đăng nhập ở đây và các thiết bị khác cần đăng nhập lại.')}</p>
+        </div>
+        <div className="lp-card lp-auth-card">
+          {valid ? (
+            <ResetPasswordForm email={email} token={token} onSuccess={() => navigate('/account', { replace: true })} />
+          ) : (
+            <>
+              <p className="lp-msg bad">{t('Link đặt lại mật khẩu không hợp lệ. Hãy yêu cầu link mới.')}</p>
+              <SignInForm showIntentTabs />
+            </>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

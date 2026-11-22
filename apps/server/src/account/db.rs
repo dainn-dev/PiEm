@@ -249,6 +249,56 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX orders_user ON orders(user_id);
     CREATE INDEX orders_code ON orders(order_code);
     "#,
+    // 10: mật khẩu (Argon2id), mã email theo mục đích (đăng nhập / đăng ký / đặt lại mật khẩu), hàng đợi đồng bộ
+    // khách hàng + đơn hàng sang Strapi (trigger tự xếp hàng mọi thay đổi, xem `cms_sync.rs`).
+    r#"
+    ALTER TABLE users ADD COLUMN password_hash TEXT;
+    ALTER TABLE orders ADD COLUMN refunded_at INTEGER;
+    ALTER TABLE orders ADD COLUMN refund_note TEXT;
+    DROP TABLE login_codes;
+    CREATE TABLE login_codes (
+        email         TEXT NOT NULL,
+        purpose       TEXT NOT NULL DEFAULT 'login',
+        code_hash     BLOB NOT NULL,
+        link_hash     BLOB NOT NULL UNIQUE,
+        expires       INTEGER NOT NULL,
+        attempts      INTEGER NOT NULL DEFAULT 0,
+        password_hash TEXT,
+        name          TEXT,
+        PRIMARY KEY (email, purpose)
+    );
+    CREATE TABLE cms_outbox (
+        kind    TEXT NOT NULL,
+        key     TEXT NOT NULL,
+        gen     INTEGER NOT NULL DEFAULT 0,
+        tries   INTEGER NOT NULL DEFAULT 0,
+        next_at INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (kind, key)
+    );
+    CREATE TRIGGER cms_user_ins AFTER INSERT ON users BEGIN
+        INSERT INTO cms_outbox (kind, key) VALUES ('user', NEW.id) ON CONFLICT DO UPDATE SET gen = gen + 1, tries = 0, next_at = 0;
+    END;
+    CREATE TRIGGER cms_user_upd AFTER UPDATE OF email, name, google_sub, password_hash ON users BEGIN
+        INSERT INTO cms_outbox (kind, key) VALUES ('user', NEW.id) ON CONFLICT DO UPDATE SET gen = gen + 1, tries = 0, next_at = 0;
+    END;
+    CREATE TRIGGER cms_user_del AFTER DELETE ON users BEGIN
+        INSERT INTO cms_outbox (kind, key) VALUES ('user', OLD.id) ON CONFLICT DO UPDATE SET gen = gen + 1, tries = 0, next_at = 0;
+    END;
+    CREATE TRIGGER cms_ent_ins AFTER INSERT ON entitlements BEGIN
+        INSERT INTO cms_outbox (kind, key) VALUES ('user', NEW.user_id) ON CONFLICT DO UPDATE SET gen = gen + 1, tries = 0, next_at = 0;
+    END;
+    CREATE TRIGGER cms_ent_upd AFTER UPDATE ON entitlements BEGIN
+        INSERT INTO cms_outbox (kind, key) VALUES ('user', NEW.user_id) ON CONFLICT DO UPDATE SET gen = gen + 1, tries = 0, next_at = 0;
+    END;
+    CREATE TRIGGER cms_order_ins AFTER INSERT ON orders BEGIN
+        INSERT INTO cms_outbox (kind, key) VALUES ('order', CAST(NEW.order_code AS TEXT)) ON CONFLICT DO UPDATE SET gen = gen + 1, tries = 0, next_at = 0;
+    END;
+    CREATE TRIGGER cms_order_upd AFTER UPDATE OF user_id, status, paid_at, refunded_at, refund_note, provider_order_id ON orders BEGIN
+        INSERT INTO cms_outbox (kind, key) VALUES ('order', CAST(NEW.order_code AS TEXT)) ON CONFLICT DO UPDATE SET gen = gen + 1, tries = 0, next_at = 0;
+    END;
+    INSERT INTO cms_outbox (kind, key) SELECT 'user', id FROM users;
+    INSERT INTO cms_outbox (kind, key) SELECT 'order', CAST(order_code AS TEXT) FROM orders;
+    "#,
 ];
 
 #[derive(Clone)]
@@ -275,6 +325,11 @@ impl Db {
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         migrate(&mut conn)?;
         Ok(Self(Arc::new(Mutex::new(conn))))
+    }
+
+    #[cfg(test)]
+    pub fn with_conn<R>(&self, f: impl FnOnce(&mut Connection) -> R) -> R {
+        f(&mut self.0.lock().unwrap())
     }
 
     /// Chạy `f` với kết nối trong luồng blocking.

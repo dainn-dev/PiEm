@@ -1,0 +1,60 @@
+{
+  "kind": "collectionType",
+  "collectionName": "customers",
+  "info": {
+    "singularName": "customer",
+    "pluralName": "customers",
+    "displayName": "Khách hàng",
+    "description": "Tài khoản PiEm — đồng bộ tự động từ máy chủ PiEm (chỉ đọc). Xoá tài khoản trong app thì mục này bị xoá."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "email": {
+      "type": "email",
+      "required": true
+    },
+    "name": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "enumeration",
+      "enum": ["free", "trial", "pro"],
+      "default": "free"
+    },
+    "pro_expires": {
+      "type": "datetime"
+    },
+    "plan_source": {
+      "type": "string"
+    },
+    "trial_used": {
+      "type": "boolean",
+      "default": false
+    },
+    "has_password": {
+      "type": "boolean",
+      "default": false
+    },
+    "google": {
+      "type": "boolean",
+      "default": false
+    },
+    "registered_at": {
+      "type": "datetime"
+    },
+    "orders": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::order.order",
+      "mappedBy": "customer"
+    },
+    "piem_id": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    }
+  }
+}

@@ -12,7 +12,8 @@ import { signOut, useSession } from '../account/session';
 import { t } from '../i18n';
 import { refreshLicense, startTrial, useLicense } from '../license/entitlements';
 import { planLabel } from '../license/UpgradeSheet';
-import { SignInForm } from './AccountPanel';
+import { PasswordSettings, SignInForm } from './SignInForm';
+import { OrderList } from './OrderList';
 import { IconCrown } from './library/icons';
 
 export interface AccountModalProps {
@@ -327,6 +328,14 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
               </div>
             )}
 
+            {/* Mật khẩu */}
+            <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
+              <PasswordSettings />
+            </div>
+
+            {/* Lịch sử mua */}
+            <OrderList version={`${lic.plan}:${lic.expires ?? ''}`} />
+
             {/* Devices & Sessions Management */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -418,11 +427,6 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
           </div>
         ) : (
           <>
-            {authIntent === 'signup' && (
-              <p className="settings-note" style={{ margin: '0 0 12px' }}>
-                {t('Tài khoản được tạo khi bạn xác nhận mã')}
-              </p>
-            )}
             <SignInForm intent={authIntent} onSuccess={onClose} />
           </>
         )}

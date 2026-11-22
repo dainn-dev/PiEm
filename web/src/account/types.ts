@@ -9,13 +9,15 @@ export interface User {
   /** Tên hiển thị (từ Google), có thể thiếu. */
   name?: string;
   created: number;
+  /** Đã đặt mật khẩu (tài khoản cũ / Google có thể chưa có). Máy chủ cũ không gửi → coi như chưa. */
+  hasPassword?: boolean;
 }
 
 export interface AuthConfig {
   /** Client ID của Google Sign-In; null = máy chủ chưa bật đăng nhập Google. */
   googleClientId: string | null;
   /** 'log' = máy chủ chưa cấu hình SMTP (mã chỉ in ra log máy chủ). */
-  emailDelivery: 'smtp' | 'log';
+  emailDelivery: 'resend' | 'smtp' | 'log';
   /** Máy chủ chạy chế độ phát triển (trả devCode). */
   dev: boolean;
 }

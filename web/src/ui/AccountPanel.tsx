@@ -18,9 +18,9 @@ import { startProgressSync, type ProgressSync, type ProgressSyncState } from '..
 import type { Trainer } from '../learn/Trainer';
 import { Toggle } from './MidiPanel';
 
-import { accountErrorText, fieldStyle, SignInForm } from './SignInForm';
+import { accountErrorText, fieldStyle, PasswordSettings, SignInForm } from './SignInForm';
 
-export { accountErrorText, fieldStyle, SignInForm };
+export { accountErrorText, fieldStyle, PasswordSettings, SignInForm };
 
 // ───────────────────────── Bảng tài khoản ─────────────────────────
 

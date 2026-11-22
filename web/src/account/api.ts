@@ -240,8 +240,44 @@ export function requestEmailCode(email: string, opts?: RequestOptions): Promise<
 }
 
 /** Đổi mã lấy phiên. Sai mã → ApiError 400, `body.attemptsLeft` = số lần thử còn lại. Không tự lưu phiên (xem session.ts). */
-export function verifyEmailCode(email: string, code: string, force = false, opts?: RequestOptions): Promise<LoginResult> {
-  return json('POST', '/api/auth/email/verify', { ...opts, auth: false, body: { email, code, force } });
+export function verifyEmailCode(
+  email: string,
+  code: string,
+  force = false,
+  opts?: RequestOptions & { purpose?: 'login' | 'signup' },
+): Promise<LoginResult> {
+  const purpose = opts?.purpose ?? 'login';
+  return json('POST', '/api/auth/email/verify', { ...opts, auth: false, body: { email, code, force, purpose } });
+}
+
+/** Đăng ký bằng email + mật khẩu: máy chủ gửi mã xác nhận (xác nhận bằng `verifyEmailCode(..., { purpose: 'signup' })`).
+ *  Email đã có mật khẩu → ApiError 409 `body.code = 'account_exists'`. */
+export function signUp(email: string, password: string, name?: string, opts?: RequestOptions): Promise<EmailCodeResult> {
+  return json('POST', '/api/auth/signup', { ...opts, auth: false, body: { email, password, name: name || undefined } });
+}
+
+/** Đăng nhập bằng mật khẩu. Sai → ApiError 400 `body.code = 'bad_credentials'`; tài khoản chưa có mật khẩu →
+ *  `'no_password'`. */
+export function loginWithPassword(email: string, password: string, force = false, opts?: RequestOptions): Promise<LoginResult> {
+  return json('POST', '/api/auth/password', { ...opts, auth: false, body: { email, password, force } });
+}
+
+/** Gửi mã + link đặt lại mật khẩu (luôn ok, kể cả email chưa có tài khoản). */
+export function forgotPassword(email: string, opts?: RequestOptions): Promise<EmailCodeResult> {
+  return json('POST', '/api/auth/password/forgot', { ...opts, auth: false, body: { email } });
+}
+
+/** Mã (hoặc token của link trong thư) + mật khẩu mới → đăng nhập. Mọi thiết bị khác bị đăng xuất. */
+export function resetPassword(
+  body: { email: string; code?: string; token?: string; password: string; force?: boolean },
+  opts?: RequestOptions,
+): Promise<LoginResult> {
+  return json('POST', '/api/auth/password/reset', { ...opts, auth: false, body });
+}
+
+/** Đặt (lần đầu) / đổi mật khẩu khi đã đăng nhập. Các thiết bị khác bị đăng xuất. */
+export function changePassword(newPassword: string, currentPassword?: string, opts?: RequestOptions): Promise<User> {
+  return json('PUT', '/api/me/password', { ...opts, body: { newPassword, currentPassword } });
 }
 
 /** Đổi ID token của Google Sign-In (credential của GIS) lấy phiên. Không tự lưu phiên (xem session.ts). */

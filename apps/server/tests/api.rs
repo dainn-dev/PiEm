@@ -1198,6 +1198,124 @@ async fn payos_billing_checkout_and_webhook_idempotence() {
 }
 
 #[tokio::test]
+async fn password_signup_login_reset_and_change() {
+    let t = setup();
+    // Mật khẩu quá ngắn.
+    let r = t.post("/api/auth/signup", None, json!({ "email": "pw@example.com", "password": "short" })).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert_eq!(r.body["code"], "weak_password");
+
+    // 1. Đăng ký: gửi mã, xác nhận bằng mã (purpose signup) → đăng nhập, đã có mật khẩu và tên.
+    let r = t
+        .post("/api/auth/signup", None, json!({ "email": "PW@example.com", "password": "mật khẩu 1", "name": " Lan " }))
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let code = r.body["devCode"].as_str().unwrap().to_string();
+    // Mã đăng ký không dùng được như mã đăng nhập thường.
+    let wrong = t.post("/api/auth/email/verify", None, json!({ "email": "pw@example.com", "code": code })).await;
+    assert_eq!(wrong.status, StatusCode::BAD_REQUEST);
+    let r = t
+        .post("/api/auth/email/verify", None, json!({ "email": "pw@example.com", "code": code, "purpose": "signup" }))
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(r.body["user"]["hasPassword"], true);
+    assert_eq!(r.body["user"]["name"], "Lan");
+    let tok1 = r.body["token"].as_str().unwrap().to_string();
+
+    // 2. Đăng ký lại cùng email → 409.
+    let r = t.post("/api/auth/signup", None, json!({ "email": "pw@example.com", "password": "abcdefgh" })).await;
+    assert_eq!(r.status, StatusCode::CONFLICT);
+    assert_eq!(r.body["code"], "account_exists");
+
+    // 3. Đăng nhập bằng mật khẩu.
+    let r = t.post("/api/auth/password", None, json!({ "email": "pw@example.com", "password": "sai mật khẩu" })).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert_eq!(r.body["code"], "bad_credentials");
+    let r = t.post("/api/auth/password", None, json!({ "email": "nobody@example.com", "password": "abcdefgh" })).await;
+    assert_eq!(r.body["code"], "bad_credentials");
+    let r = t.post("/api/auth/password", None, json!({ "email": "pw@example.com", "password": "mật khẩu 1" })).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let tok2 = r.body["token"].as_str().unwrap().to_string();
+
+    // 4. Đổi mật khẩu: sai mật khẩu hiện tại bị từ chối; đúng → thiết bị khác bị đăng xuất.
+    let r = t.put("/api/me/password", Some(&tok2), json!({ "currentPassword": "x", "newPassword": "mật khẩu 2" })).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    let r = t
+        .put("/api/me/password", Some(&tok2), json!({ "currentPassword": "mật khẩu 1", "newPassword": "mật khẩu 2" }))
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(t.get("/api/me", Some(&tok1)).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(t.get("/api/me", Some(&tok2)).await.status, StatusCode::OK);
+
+    // 5. Quên mật khẩu: email lạ vẫn trả ok (không có mã); email thật → mã → đặt mật khẩu mới, đăng xuất mọi nơi.
+    let r = t.post("/api/auth/password/forgot", None, json!({ "email": "ghost@example.com" })).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert!(r.body.get("devCode").is_none());
+    let r = t.post("/api/auth/password/forgot", None, json!({ "email": "pw@example.com" })).await;
+    let code = r.body["devCode"].as_str().unwrap().to_string();
+    let r = t
+        .post("/api/auth/password/reset", None, json!({ "email": "pw@example.com", "code": "000000", "password": "mật khẩu 3" }))
+        .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    let r = t
+        .post("/api/auth/password/reset", None, json!({ "email": "pw@example.com", "code": code, "password": "mật khẩu 3" }))
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(t.get("/api/me", Some(&tok2)).await.status, StatusCode::UNAUTHORIZED);
+    let r = t.post("/api/auth/password", None, json!({ "email": "pw@example.com", "password": "mật khẩu 2" })).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    let r = t.post("/api/auth/password", None, json!({ "email": "pw@example.com", "password": "mật khẩu 3" })).await;
+    assert_eq!(r.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn code_only_account_can_add_password() {
+    let t = setup();
+    let tok = t.login("otp@example.com").await;
+    assert_eq!(t.get("/api/me", Some(&tok)).await.body["hasPassword"], false);
+    let r = t.post("/api/auth/password", None, json!({ "email": "otp@example.com", "password": "abcdefgh" })).await;
+    assert_eq!(r.body["code"], "no_password");
+    // Đặt mật khẩu lần đầu khi đã đăng nhập: không cần mật khẩu hiện tại.
+    let r = t.put("/api/me/password", Some(&tok), json!({ "newPassword": "abcdefgh" })).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(r.body["hasPassword"], true);
+    let r = t.post("/api/auth/password", None, json!({ "email": "otp@example.com", "password": "abcdefgh" })).await;
+    assert_eq!(r.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn admin_refund_revokes_pro_time() {
+    const ADMIN: &str = "admin-token-for-tests-0123456789";
+    let t = setup_with(|c| c.admin_token = Some(ADMIN.into()));
+    let tok = t.login("refund@example.com").await;
+    let m1 = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_month" })).await.body["orderCode"].as_i64().unwrap();
+    t.post(&format!("/api/billing/mock-pay/{m1}"), Some(&tok), json!({})).await;
+    let m2 = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_month" })).await.body["orderCode"].as_i64().unwrap();
+    t.post(&format!("/api/billing/mock-pay/{m2}"), Some(&tok), json!({})).await;
+    let before = t.get("/api/license", Some(&tok)).await.body["expires"].as_i64().unwrap();
+
+    // Người dùng thường không gọi được.
+    assert_eq!(t.post(&format!("/api/admin/orders/{m2}/refund"), Some(&tok), json!({})).await.status, StatusCode::FORBIDDEN);
+    // Hoàn một đơn: trừ 30 ngày, vẫn còn Pro.
+    let r = t.post(&format!("/api/admin/orders/{m2}/refund"), Some(ADMIN), json!({ "note": "khách đổi ý" })).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let lic = t.get("/api/license", Some(&tok)).await.body;
+    assert_eq!(lic["plan"], "pro");
+    assert_eq!(lic["expires"].as_i64().unwrap(), before - 30 * 86_400_000);
+    // Gọi lại: idempotent, không trừ thêm.
+    assert_eq!(t.post(&format!("/api/admin/orders/{m2}/refund"), Some(ADMIN), json!({})).await.status, StatusCode::OK);
+    assert_eq!(t.get("/api/license", Some(&tok)).await.body["expires"], lic["expires"]);
+    // Hoàn đơn còn lại → hết Pro.
+    t.post(&format!("/api/admin/orders/{m1}/refund"), Some(ADMIN), json!({})).await;
+    assert_eq!(t.get("/api/license", Some(&tok)).await.body["plan"], "free");
+    let orders = t.get("/api/billing/orders", Some(&tok)).await.body;
+    assert!(orders.as_array().unwrap().iter().all(|o| o["status"] == "refunded"));
+    // Đơn chưa thanh toán không hoàn được.
+    let p = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_year" })).await.body["orderCode"].as_i64().unwrap();
+    assert_eq!(t.post(&format!("/api/admin/orders/{p}/refund"), Some(ADMIN), json!({})).await.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
 async fn payos_webhook_rejected_without_checksum_key() {
     let t = setup();
     let tok = t.login("forger@example.com").await;
@@ -1448,7 +1566,7 @@ async fn max_three_devices_session_validation() {
         .call(move |c| {
             c.execute(
                 "INSERT INTO login_codes (email, code_hash, link_hash, expires, attempts) VALUES (?1, ?2, X'00', ?3, 0)
-                 ON CONFLICT(email) DO UPDATE SET code_hash = ?2, link_hash = X'00', expires = ?3, attempts = 0",
+                 ON CONFLICT(email, purpose) DO UPDATE SET code_hash = ?2, link_hash = X'00', expires = ?3, attempts = 0",
                 rusqlite::params![em, ch, now + 900_000],
             )?;
             Ok(())
@@ -1501,7 +1619,7 @@ async fn max_three_devices_session_validation() {
         .call(move |c| {
             c.execute(
                 "INSERT INTO login_codes (email, code_hash, link_hash, expires, attempts) VALUES (?1, ?2, X'00', ?3, 0)
-                 ON CONFLICT(email) DO UPDATE SET code_hash = ?2, link_hash = X'00', expires = ?3, attempts = 0",
+                 ON CONFLICT(email, purpose) DO UPDATE SET code_hash = ?2, link_hash = X'00', expires = ?3, attempts = 0",
                 rusqlite::params![em2, ch2, now2 + 900_000],
             )?;
             Ok(())

@@ -1,8 +1,19 @@
-// Biểu mẫu đăng nhập / đăng ký (email → mã 6 số, Google trên web). Tách khỏi AccountPanel để landing page web
+// Biểu mẫu đăng nhập / đăng ký / quên mật khẩu (email + mật khẩu, mã 6 số qua email, Google trên web). Tách khỏi AccountPanel để landing page web
 // dùng được mà không kéo theo các lớp đồng bộ bài / tiến độ và MIDI.
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { ApiError, getAuthConfig, isApiError, type AuthConfig } from '../account/api';
-import { requestCode, signInWithCode, signInWithGoogle } from '../account/session';
+import {
+  changePassword,
+  confirmSignUp,
+  forgotPassword,
+  requestCode,
+  resetPassword,
+  signInWithCode,
+  signInWithGoogle,
+  signInWithPassword,
+  signUp,
+  useSession,
+} from '../account/session';
 import { t } from '../i18n';
 import { isTauri } from '../platform';
 
@@ -20,7 +31,6 @@ export const fieldStyle: CSSProperties = {
   borderRadius: 8,
 };
 
-const rowStyle: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' };
 
 /** Câu báo lỗi thân thiện cho lỗi API (máy chủ không chạy → câu riêng). */
 export function accountErrorText(e: unknown): string {
@@ -147,7 +157,82 @@ function GoogleButton({
 
 // ───────────────────────── Đăng nhập ─────────────────────────
 
-/** Biểu mẫu xác thực (email → mã 6 số, Google trên web). Dùng lại trong tài khoản và các luồng chia sẻ. */
+/** Ô nhập trong biểu mẫu dọc (một ô một dòng). */
+const inputStyle: CSSProperties = { ...fieldStyle, flex: 'none', width: '100%' };
+const stackStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 };
+const linksStyle: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: '4px 14px', alignItems: 'center' };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD = 8;
+
+type Mode = 'signin' | 'signup' | 'otp' | 'forgot';
+type Msg = { text: string; ok: boolean } | null;
+
+/** Nút chữ (link) trong biểu mẫu. */
+function TextButton({ onClick, children, disabled }: { onClick: () => void; children: ReactNode; disabled?: boolean }) {
+  return (
+    <button type="button" className="auth-link" onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  );
+}
+
+function PasswordInput({
+  value,
+  onChange,
+  autoComplete,
+  placeholder,
+  show,
+  disabled,
+  inputRef,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  autoComplete: 'current-password' | 'new-password';
+  placeholder: string;
+  show: boolean;
+  disabled?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
+}) {
+  return (
+    <input
+      ref={inputRef}
+      type={show ? 'text' : 'password'}
+      autoComplete={autoComplete}
+      placeholder={placeholder}
+      aria-label={placeholder}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      style={inputStyle}
+      disabled={disabled}
+      maxLength={128}
+    />
+  );
+}
+
+function ShowPassword({ show, onChange }: { show: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="auth-check">
+      <input type="checkbox" checked={show} onChange={(e) => onChange(e.target.checked)} /> {t('Hiện mật khẩu')}
+    </label>
+  );
+}
+
+/** Lỗi API → câu báo; trả mã lỗi máy chủ (`body.code`) và yêu cầu "đăng xuất thiết bị cũ" nếu có. */
+function describeError(err: unknown): { text: string; code?: string; deviceLimit: boolean } {
+  if (err instanceof ApiError) {
+    const code = typeof err.body?.code === 'string' ? err.body.code : undefined;
+    const left = typeof err.body?.attemptsLeft === 'number' ? err.body.attemptsLeft : null;
+    const text = left !== null && !err.message.includes(String(left)) ? t('{e} (còn {n} lần thử)', { e: accountErrorText(err), n: left }) : accountErrorText(err);
+    return { text, code, deviceLimit: !!err.body?.devicesLimitReached };
+  }
+  return { text: accountErrorText(err), deviceLimit: false };
+}
+
+/**
+ * Biểu mẫu tài khoản dùng chung cho web và app: đăng nhập (email + mật khẩu, hoặc mã 6 số qua email, hoặc Google),
+ * đăng ký (email + mật khẩu, xác nhận email bằng mã), quên mật khẩu (mã qua email → mật khẩu mới).
+ */
 export function SignInForm({
   compact,
   intent: intentProp = 'signin',
@@ -156,22 +241,26 @@ export function SignInForm({
   onSuccess,
 }: {
   compact?: boolean;
+  /** Chế độ ban đầu khi không có tab (AccountModal tự làm tab và đổi prop này). */
   intent?: 'signin' | 'signup';
   /** Tab chọn sẵn khi showIntentTabs. */
   initialIntent?: 'signin' | 'signup';
   showIntentTabs?: boolean;
   onSuccess?: () => void;
 }) {
-  const [localIntent, setLocalIntent] = useState<'signin' | 'signup'>(initialIntent);
-  const intent = showIntentTabs ? localIntent : intentProp;
+  const [mode, setMode] = useState<Mode>(showIntentTabs ? initialIntent : intentProp);
+  const [codeStep, setCodeStep] = useState(false);
   const [cfg, setCfg] = useState<AuthConfig | null>(null);
-  const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
   const [code, setCode] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
-  const [deviceLimit, setDeviceLimit] = useState(false);
-  const [googleCredential, setGoogleCredential] = useState<string | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [hint, setHint] = useState<'no_password' | 'account_exists' | null>(null);
+  /** Lần thử lại với `force` (đăng xuất thiết bị cũ nhất) khi vượt giới hạn 3 thiết bị. */
+  const [retry, setRetry] = useState<(() => Promise<void>) | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -182,117 +271,254 @@ export function SignInForm({
     return () => ctl.abort();
   }, []);
 
-  const send = async () => {
-    const e = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) {
-      setMsg({ text: t('Email không hợp lệ'), ok: false });
-      return;
-    }
+  const go = (m: Mode) => {
+    setMode(m);
+    setCodeStep(false);
+    setCode('');
+    setMsg(null);
+    setHint(null);
+    setRetry(null);
+  };
+
+  // AccountModal đổi tab bằng prop `intent`.
+  useEffect(() => {
+    if (!showIntentTabs) go(intentProp);
+  }, [intentProp, showIntentTabs]);
+
+  const done = () => {
+    setPassword('');
+    setCode('');
+    setCodeStep(false);
+    setMsg(null);
+    onSuccess?.();
+  };
+
+  /** Chạy một thao tác: khoá nút, xử lý lỗi; `again` = cùng thao tác với force (giới hạn thiết bị). */
+  const run = async (fn: () => Promise<void>, again?: () => Promise<void>) => {
     setBusy(true);
     setMsg(null);
-    setDeviceLimit(false);
-    setGoogleCredential(null);
+    setHint(null);
+    setRetry(null);
     try {
-      const r = await requestCode(e);
-      setStep('code');
-      if (r.devCode) setCode(r.devCode);
-      setMsg({
-        text: r.devCode
-          ? t('Máy chủ đang chạy chế độ thử: mã là {code}', { code: r.devCode })
-          : t('Đã gửi mã 6 số tới {email} (hết hạn sau 15 phút). Trên trình duyệt có thể bấm luôn link trong thư.', { email: e }),
-        ok: true,
+      await fn();
+    } catch (err) {
+      const d = describeError(err);
+      setMsg({ text: d.text, ok: false });
+      if (d.deviceLimit && again) setRetry(() => again);
+      if (d.code === 'no_password' || d.code === 'account_exists') setHint(d.code);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const checkEmail = () => {
+    if (EMAIL_RE.test(email.trim())) return true;
+    setMsg({ text: t('Email không hợp lệ'), ok: false });
+    return false;
+  };
+  const checkNewPassword = () => {
+    if (password.length >= MIN_PASSWORD) return true;
+    setMsg({ text: t('Mật khẩu cần ít nhất {n} ký tự', { n: MIN_PASSWORD }), ok: false });
+    return false;
+  };
+  const checkCode = () => {
+    if (/^\d{6}$/.test(code.trim())) return true;
+    setMsg({ text: t('Mã gồm 6 chữ số'), ok: false });
+    return false;
+  };
+
+  /** Đã gửi mã: sang bước nhập mã (chế độ dev điền sẵn mã). */
+  const codeSent = (devCode: string | undefined, text: string) => {
+    setCodeStep(true);
+    if (devCode) setCode(devCode);
+    setMsg({ text: devCode ? t('Máy chủ đang chạy chế độ thử: mã là {code}', { code: devCode }) : text, ok: true });
+    setTimeout(() => codeRef.current?.focus(), 0);
+  };
+
+  const sendCode = () => {
+    if (!checkEmail()) return;
+    if (mode === 'signup') {
+      if (!checkNewPassword()) return;
+      void run(async () => {
+        const r = await signUp(email, password, name);
+        codeSent(r.devCode, t('Đã gửi mã xác nhận tới {email} (hết hạn sau 15 phút). Trên trình duyệt có thể bấm luôn link trong thư.', { email: email.trim() }));
       });
-      setTimeout(() => codeRef.current?.focus(), 0);
-    } catch (err) {
-      setMsg({ text: accountErrorText(err), ok: false });
-    } finally {
-      setBusy(false);
+    } else if (mode === 'forgot') {
+      void run(async () => {
+        const r = await forgotPassword(email);
+        setPassword('');
+        codeSent(r.devCode, t('Nếu {email} có tài khoản PiEm, mã đặt lại mật khẩu đã được gửi (hết hạn sau 15 phút).', { email: email.trim() }));
+      });
+    } else {
+      void run(async () => {
+        const r = await requestCode(email);
+        codeSent(r.devCode, t('Đã gửi mã 6 số tới {email} (hết hạn sau 15 phút). Trên trình duyệt có thể bấm luôn link trong thư.', { email: email.trim() }));
+      });
     }
   };
 
-  const verify = async (force = false) => {
-    if (!/^\d{6}$/.test(code.trim())) {
-      setMsg({ text: t('Mã gồm 6 chữ số'), ok: false });
+  const submitCode = () => {
+    if (!checkCode()) return;
+    if (mode === 'signup') {
+      void run(
+        async () => {
+          await confirmSignUp(email, code);
+          done();
+        },
+        async () => {
+          await confirmSignUp(email, code, true);
+          done();
+        },
+      );
+    } else if (mode === 'forgot') {
+      if (!checkNewPassword()) return;
+      const body = { email, code, password };
+      void run(
+        async () => {
+          await resetPassword(body);
+          done();
+        },
+        async () => {
+          await resetPassword({ ...body, force: true });
+          done();
+        },
+      );
+    } else {
+      void run(
+        async () => {
+          await signInWithCode(email, code);
+          done();
+        },
+        async () => {
+          await signInWithCode(email, code, true);
+          done();
+        },
+      );
+    }
+  };
+
+  const passwordLogin = () => {
+    if (!checkEmail()) return;
+    if (!password) {
+      setMsg({ text: t('Nhập mật khẩu'), ok: false });
       return;
     }
-    setBusy(true);
-    setMsg(null);
-    setDeviceLimit(false);
-    try {
-      await signInWithCode(email, code, force);
-      setCode('');
-      setStep('email');
-      onSuccess?.();
-    } catch (err) {
-      if (err instanceof ApiError && err.body?.devicesLimitReached) {
-        setDeviceLimit(true);
-        setMsg({ text: err.message, ok: false });
-      } else {
-        const left = err instanceof ApiError && typeof err.body?.attemptsLeft === 'number' ? err.body.attemptsLeft : null;
-        setMsg({ text: left !== null ? t('{e} (còn {n} lần thử)', { e: accountErrorText(err), n: left }) : accountErrorText(err), ok: false });
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleForceGoogle = async () => {
-    if (!googleCredential) return;
-    setBusy(true);
-    setMsg(null);
-    setDeviceLimit(false);
-    try {
-      await signInWithGoogle(googleCredential, true);
-      setGoogleCredential(null);
-      onSuccess?.();
-    } catch (err) {
-      setMsg({ text: accountErrorText(err), ok: false });
-    } finally {
-      setBusy(false);
-    }
+    void run(
+      async () => {
+        await signInWithPassword(email, password);
+        done();
+      },
+      async () => {
+        await signInWithPassword(email, password, true);
+        done();
+      },
+    );
   };
 
   const gid = googleClientId(cfg);
+  const signinTab = mode !== 'signup';
+  const emailInput = (
+    <input
+      type="email"
+      inputMode="email"
+      autoComplete="email username"
+      placeholder={t('Email của bạn')}
+      aria-label={t('Email của bạn')}
+      value={email}
+      onChange={(e) => setEmail(e.target.value)}
+      style={inputStyle}
+      disabled={busy}
+      maxLength={254}
+    />
+  );
 
   return (
-    <div className="progress-settings">
+    <div className="progress-settings signin-form">
       {showIntentTabs && (
         <div className="account-auth-tabs" role="tablist" aria-label={t('Tài khoản')}>
-          <button type="button" role="tab" aria-selected={intent === 'signin'} className={intent === 'signin' ? 'active' : ''} onClick={() => setLocalIntent('signin')}>{t('Đăng nhập')}</button>
-          <button type="button" role="tab" aria-selected={intent === 'signup'} className={intent === 'signup' ? 'active' : ''} onClick={() => setLocalIntent('signup')}>{t('Đăng ký')}</button>
+          <button type="button" role="tab" aria-selected={signinTab} className={signinTab ? 'active' : ''} onClick={() => go('signin')}>
+            {t('Đăng nhập')}
+          </button>
+          <button type="button" role="tab" aria-selected={!signinTab} className={!signinTab ? 'active' : ''} onClick={() => go('signup')}>
+            {t('Đăng ký')}
+          </button>
         </div>
       )}
-      {!compact && !showIntentTabs && <p className="settings-note">{t('Đăng nhập để đồng bộ bài sáng tác và tiến độ học giữa các máy, và chia sẻ bài bằng link.')}</p>}
-      {showIntentTabs && <p className="settings-note">{intent === 'signup' ? t('Tài khoản được tạo khi bạn xác nhận mã') : t('Đăng nhập để đồng bộ bài sáng tác và tiến độ học giữa các máy, và chia sẻ bài bằng link.')}</p>}
-      {step === 'email' ? (
+
+      {mode === 'signin' && !compact && !showIntentTabs && (
+        <p className="settings-note">{t('Đăng nhập để đồng bộ bài sáng tác và tiến độ học giữa các máy, và chia sẻ bài bằng link.')}</p>
+      )}
+      {mode === 'signup' && <p className="settings-note">{t('Tạo tài khoản bằng email và mật khẩu. Chúng tôi gửi mã 6 số để xác nhận email của bạn.')}</p>}
+      {mode === 'otp' && <p className="settings-note">{t('Nhận mã 6 số qua email để đăng nhập, không cần mật khẩu.')}</p>}
+      {mode === 'forgot' && <p className="settings-note">{t('Nhập email tài khoản. Chúng tôi gửi mã 6 số để bạn đặt mật khẩu mới.')}</p>}
+
+      {!codeStep ? (
         <form
-          style={rowStyle}
+          style={stackStyle}
           onSubmit={(e) => {
             e.preventDefault();
-            void send();
+            if (mode === 'signin') passwordLogin();
+            else sendCode();
           }}
         >
-          <input
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            placeholder={t('Email của bạn')}
-            aria-label={t('Email của bạn')}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={fieldStyle}
-            disabled={busy}
-          />
-          <button type="submit" className="btn" disabled={busy || !email.trim()}>
-            {busy ? t('Đang gửi…') : intent === 'signup' ? t('Bắt đầu đăng ký') : t('Gửi mã')}
-          </button>
+          {mode === 'signup' && (
+            <input
+              type="text"
+              autoComplete="name"
+              placeholder={t('Tên hiển thị (không bắt buộc)')}
+              aria-label={t('Tên hiển thị (không bắt buộc)')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              style={inputStyle}
+              disabled={busy}
+              maxLength={80}
+            />
+          )}
+          {emailInput}
+          {(mode === 'signin' || mode === 'signup') && (
+            <>
+              <PasswordInput
+                value={password}
+                onChange={setPassword}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                placeholder={mode === 'signup' ? t('Mật khẩu (ít nhất 8 ký tự)') : t('Mật khẩu')}
+                show={showPw}
+                disabled={busy}
+              />
+              <ShowPassword show={showPw} onChange={setShowPw} />
+            </>
+          )}
+          <div style={linksStyle}>
+            <button type="submit" className="btn active" disabled={busy || !email.trim()}>
+              {busy
+                ? t('Đang xử lý…')
+                : mode === 'signin'
+                  ? t('Đăng nhập')
+                  : mode === 'signup'
+                    ? t('Tạo tài khoản')
+                    : mode === 'forgot'
+                      ? t('Gửi mã đặt lại')
+                      : t('Gửi mã')}
+            </button>
+          </div>
+          <div style={linksStyle}>
+            {mode === 'signin' && (
+              <>
+                <TextButton onClick={() => go('forgot')}>{t('Quên mật khẩu?')}</TextButton>
+                <TextButton onClick={() => go('otp')}>{t('Đăng nhập bằng mã email')}</TextButton>
+                {!showIntentTabs && <TextButton onClick={() => go('signup')}>{t('Chưa có tài khoản? Đăng ký')}</TextButton>}
+              </>
+            )}
+            {mode === 'signup' && !showIntentTabs && <TextButton onClick={() => go('signin')}>{t('Đã có tài khoản? Đăng nhập')}</TextButton>}
+            {(mode === 'otp' || mode === 'forgot') && <TextButton onClick={() => go('signin')}>{t('← Đăng nhập bằng mật khẩu')}</TextButton>}
+          </div>
         </form>
       ) : (
         <form
-          style={rowStyle}
+          style={stackStyle}
           onSubmit={(e) => {
             e.preventDefault();
-            void verify();
+            submitCode();
           }}
         >
           <input
@@ -305,74 +531,248 @@ export function SignInForm({
             aria-label={t('Mã 6 số')}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            style={{ ...fieldStyle, flex: '0 1 120px', letterSpacing: 3, fontVariantNumeric: 'tabular-nums' }}
+            style={{ ...inputStyle, letterSpacing: 3, fontVariantNumeric: 'tabular-nums' }}
             disabled={busy}
           />
-          <button type="submit" className="btn active" disabled={busy || code.length !== 6}>
-            {t('Đăng nhập')}
-          </button>
-          <button type="button" className="btn tiny" disabled={busy} onClick={() => void send()}>
-            {t('Gửi lại mã')}
-          </button>
-          <button
-            type="button"
-            className="btn tiny"
-            disabled={busy}
-            onClick={() => {
-              setStep('email');
-              setCode('');
-              setMsg(null);
-            }}
-          >
-            {t('Đổi email')}
-          </button>
+          {mode === 'forgot' && (
+            <>
+              <PasswordInput
+                value={password}
+                onChange={setPassword}
+                autoComplete="new-password"
+                placeholder={t('Mật khẩu mới (ít nhất 8 ký tự)')}
+                show={showPw}
+                disabled={busy}
+              />
+              <ShowPassword show={showPw} onChange={setShowPw} />
+            </>
+          )}
+          <div style={linksStyle}>
+            <button type="submit" className="btn active" disabled={busy || code.length !== 6}>
+              {mode === 'signup' ? t('Xác nhận') : mode === 'forgot' ? t('Đặt mật khẩu mới') : t('Đăng nhập')}
+            </button>
+            <button type="button" className="btn tiny" disabled={busy} onClick={sendCode}>
+              {t('Gửi lại mã')}
+            </button>
+            <button
+              type="button"
+              className="btn tiny"
+              disabled={busy}
+              onClick={() => {
+                setCodeStep(false);
+                setCode('');
+                setMsg(null);
+              }}
+            >
+              {t('Đổi email')}
+            </button>
+          </div>
         </form>
       )}
-      {gid && step === 'email' && (
+
+      {gid && !codeStep && mode !== 'forgot' && (
         <GoogleButton
           clientId={gid}
-          intent={intent}
+          intent={mode === 'signup' ? 'signup' : 'signin'}
           onError={(text, tok) => {
             setMsg({ text, ok: false });
             if (tok) {
-              setGoogleCredential(tok);
-              setDeviceLimit(true);
+              setRetry(() => async () => {
+                await signInWithGoogle(tok, true);
+                done();
+              });
             }
           }}
           onBusy={setBusy}
           onSuccess={onSuccess}
         />
       )}
+
       {msg && <p className={`progress-msg${msg.ok ? ' ok' : ' bad'}`}>{msg.text}</p>}
-      {deviceLimit && (
-        <div style={{ marginTop: 6 }}>
-          {googleCredential ? (
-            <button
-              type="button"
-              className="lib-btn small"
-              style={{ color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)' }}
-              disabled={busy}
-              onClick={() => void handleForceGoogle()}
-            >
-              {t('Đăng xuất thiết bị cũ nhất và đăng nhập Google')}
-            </button>
-          ) : step === 'code' ? (
-            <button
-              type="button"
-              className="lib-btn small"
-              style={{ color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)' }}
-              disabled={busy}
-              onClick={() => void verify(true)}
-            >
-              {t('Đăng xuất thiết bị cũ nhất và tiếp tục')}
-            </button>
-          ) : null}
+
+      {hint === 'no_password' && (
+        <div style={linksStyle}>
+          <button
+            type="button"
+            className="btn tiny"
+            disabled={busy}
+            onClick={() => {
+              setMode('otp');
+              setHint(null);
+              void run(async () => {
+                const r = await requestCode(email);
+                codeSent(r.devCode, t('Đã gửi mã 6 số tới {email} (hết hạn sau 15 phút). Trên trình duyệt có thể bấm luôn link trong thư.', { email: email.trim() }));
+              });
+            }}
+          >
+            {t('Gửi mã đăng nhập')}
+          </button>
+          <button type="button" className="btn tiny" disabled={busy} onClick={() => go('forgot')}>
+            {t('Đặt mật khẩu')}
+          </button>
         </div>
       )}
-      {cfg?.emailDelivery === 'log' && !cfg.dev && step === 'code' && (
+      {hint === 'account_exists' && (
+        <div style={linksStyle}>
+          <button type="button" className="btn tiny" disabled={busy} onClick={() => go('signin')}>
+            {t('Đăng nhập')}
+          </button>
+          <button type="button" className="btn tiny" disabled={busy} onClick={() => go('forgot')}>
+            {t('Quên mật khẩu?')}
+          </button>
+        </div>
+      )}
+      {retry && (
+        <div style={{ marginTop: 6 }}>
+          <button
+            type="button"
+            className="lib-btn small"
+            style={{ color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+            disabled={busy}
+            onClick={() => void run(retry)}
+          >
+            {t('Đăng xuất thiết bị cũ nhất và tiếp tục')}
+          </button>
+        </div>
+      )}
+      {cfg?.emailDelivery === 'log' && !cfg.dev && codeStep && (
         <p className="settings-note">{t('Máy chủ chưa cấu hình gửi thư — mã chỉ được ghi vào nhật ký máy chủ.')}</p>
       )}
     </div>
   );
 }
 
+/** Đặt mật khẩu mới từ link trong thư "Quên mật khẩu" (web: /account/reset?email=…&token=…). */
+export function ResetPasswordForm({ email, token, onSuccess }: { email: string; token: string; onSuccess?: () => void }) {
+  const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [retry, setRetry] = useState(false);
+
+  const submit = async (force = false) => {
+    if (password.length < MIN_PASSWORD) {
+      setMsg({ text: t('Mật khẩu cần ít nhất {n} ký tự', { n: MIN_PASSWORD }), ok: false });
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    setRetry(false);
+    try {
+      await resetPassword({ email, token, password, force });
+      setPassword('');
+      onSuccess?.();
+    } catch (err) {
+      const d = describeError(err);
+      setMsg({ text: d.text, ok: false });
+      setRetry(d.deviceLimit);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="progress-settings signin-form">
+      <p className="settings-note">{t('Đặt mật khẩu mới cho {email}. Mọi thiết bị đang đăng nhập sẽ bị đăng xuất.', { email })}</p>
+      <form
+        style={stackStyle}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <input type="email" autoComplete="username" value={email} readOnly hidden />
+        <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" placeholder={t('Mật khẩu mới (ít nhất 8 ký tự)')} show={showPw} disabled={busy} />
+        <ShowPassword show={showPw} onChange={setShowPw} />
+        <div style={linksStyle}>
+          <button type="submit" className="btn active" disabled={busy || !password}>
+            {busy ? t('Đang xử lý…') : t('Đặt mật khẩu mới')}
+          </button>
+        </div>
+      </form>
+      {msg && <p className={`progress-msg${msg.ok ? ' ok' : ' bad'}`}>{msg.text}</p>}
+      {retry && (
+        <button type="button" className="lib-btn small" disabled={busy} onClick={() => void submit(true)}>
+          {t('Đăng xuất thiết bị cũ nhất và tiếp tục')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Đặt / đổi mật khẩu khi đã đăng nhập (cửa sổ Tài khoản của app, trang Tài khoản của web). */
+export function PasswordSettings() {
+  const session = useSession();
+  const hasPassword = !!session.user?.hasPassword;
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+
+  const submit = async () => {
+    if (next.length < MIN_PASSWORD) {
+      setMsg({ text: t('Mật khẩu cần ít nhất {n} ký tự', { n: MIN_PASSWORD }), ok: false });
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      await changePassword(next, hasPassword ? current : undefined);
+      setCurrent('');
+      setNext('');
+      setOpen(false);
+      setMsg({ text: hasPassword ? t('Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất.') : t('Đã đặt mật khẩu. Từ giờ bạn có thể đăng nhập bằng email và mật khẩu.'), ok: true });
+    } catch (err) {
+      setMsg({ text: describeError(err).text, ok: false });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (session.status !== 'signedIn') return null;
+  return (
+    <div className="progress-settings signin-form password-settings">
+      {!open ? (
+        <div style={linksStyle}>
+          <span className="settings-note">{hasPassword ? t('Mật khẩu: đã đặt') : t('Chưa đặt mật khẩu — bạn đang đăng nhập bằng mã email / Google.')}</span>
+          <button
+            type="button"
+            className="btn tiny"
+            onClick={() => {
+              setOpen(true);
+              setMsg(null);
+            }}
+          >
+            {hasPassword ? t('Đổi mật khẩu') : t('Đặt mật khẩu')}
+          </button>
+        </div>
+      ) : (
+        <form
+          style={stackStyle}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <input type="email" autoComplete="username" value={session.user?.email ?? ''} readOnly hidden />
+          {hasPassword && (
+            <PasswordInput value={current} onChange={setCurrent} autoComplete="current-password" placeholder={t('Mật khẩu hiện tại')} show={showPw} disabled={busy} />
+          )}
+          <PasswordInput value={next} onChange={setNext} autoComplete="new-password" placeholder={t('Mật khẩu mới (ít nhất 8 ký tự)')} show={showPw} disabled={busy} />
+          <ShowPassword show={showPw} onChange={setShowPw} />
+          <div style={linksStyle}>
+            <button type="submit" className="btn active" disabled={busy || !next || (hasPassword && !current)}>
+              {busy ? t('Đang xử lý…') : t('Lưu mật khẩu')}
+            </button>
+            <button type="button" className="btn tiny" disabled={busy} onClick={() => setOpen(false)}>
+              {t('Huỷ')}
+            </button>
+          </div>
+        </form>
+      )}
+      {msg && <p className={`progress-msg${msg.ok ? ' ok' : ' bad'}`}>{msg.text}</p>}
+    </div>
+  );
+}

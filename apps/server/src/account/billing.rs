@@ -437,3 +437,88 @@ pub async fn mock_pay(
 
     Ok(Json(json!({ "success": true, "orderCode": order_code, "status": "paid" })))
 }
+
+/// Hoàn tiền một đơn đã thanh toán (idempotent): đánh dấu `refunded`, thu lại thời hạn Pro của đơn đó nếu Pro đang đến
+/// từ thanh toán — gói tháng / năm trừ số ngày của gói (không lùi quá hiện tại), trọn đời thì kết thúc ngay (trừ khi còn
+/// đơn trọn đời khác đã thanh toán). Trả `None` nếu không có đơn; `Some(false)` nếu đơn không ở trạng thái hoàn được.
+pub fn refund_order(c: &Connection, order_code: i64, note: Option<&str>, now: i64) -> rusqlite::Result<Option<bool>> {
+    let row: Option<(Option<String>, String, String)> = c
+        .query_row("SELECT user_id, plan, status FROM orders WHERE order_code = ?1", [order_code], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        })
+        .optional()?;
+    let Some((user_id, plan, status)) = row else { return Ok(None) };
+    if status == "refunded" {
+        return Ok(Some(true));
+    }
+    if status != "paid" {
+        return Ok(Some(false));
+    }
+    c.execute(
+        "UPDATE orders SET status = 'refunded', refunded_at = ?1, refund_note = ?2, updated = ?1 WHERE order_code = ?3",
+        params![now, note, order_code],
+    )?;
+    let Some(uid) = user_id else { return Ok(Some(true)) };
+    let ent: Option<(Option<i64>, Option<String>)> = c
+        .query_row("SELECT expires, source FROM entitlements WHERE user_id = ?1", [&uid], |r| Ok((r.get(0)?, r.get(1)?)))
+        .optional()?;
+    let Some((expires, Some(source))) = ent else { return Ok(Some(true)) };
+    if source != "payos" {
+        return Ok(Some(true));
+    }
+    let new_expires = match (plan_details(&plan).and_then(|p| p.2), expires) {
+        // Trọn đời: còn đơn trọn đời khác đã thanh toán thì giữ.
+        (None, _) => {
+            let other: bool = c
+                .query_row(
+                    "SELECT 1 FROM orders WHERE user_id = ?1 AND plan = 'pro_lifetime' AND status = 'paid' LIMIT 1",
+                    [&uid],
+                    |_| Ok(true),
+                )
+                .optional()?
+                .is_some();
+            if other { None } else { Some(now) }
+        }
+        (Some(days), Some(e)) => Some((e - days * 86_400_000).max(now)),
+        // Đang trọn đời nhưng hoàn đơn có thời hạn: thời hạn không đổi.
+        (Some(_), None) => None,
+    };
+    c.execute("UPDATE entitlements SET expires = ?1, updated = ?2 WHERE user_id = ?3", params![new_expires, now, uid])?;
+    Ok(Some(true))
+}
+
+#[derive(serde::Deserialize, Default)]
+pub struct RefundBody {
+    #[serde(default)]
+    note: Option<String>,
+}
+
+/// `POST /api/admin/orders/{orderCode}/refund` — dùng bởi Strapi khi biên tập viên đặt đơn sang "refunded".
+pub async fn admin_refund(
+    State(state): State<AccountState>,
+    admin: super::admin::AdminUser,
+    Path(order_code): Path<i64>,
+    body: axum::body::Bytes,
+) -> ApiResult<Json<Value>> {
+    let body: RefundBody = if body.is_empty() { RefundBody::default() } else { parse_json(&body)? };
+    let note = body.note.map(|n| n.trim().chars().take(500).collect::<String>()).filter(|n| !n.is_empty());
+    let now = state.now();
+    let actor = admin.email.clone();
+    let res = state
+        .db
+        .call(move |c| {
+            let tx = c.transaction()?;
+            let r = refund_order(&tx, order_code, note.as_deref(), now)?;
+            if r == Some(true) {
+                super::admin::log_action(&tx, &actor, "refund_order", Some(&order_code.to_string()), note.as_deref(), now)?;
+            }
+            tx.commit()?;
+            Ok(r)
+        })
+        .await?;
+    match res {
+        None => Err(ApiError::new(StatusCode::NOT_FOUND, "Không tìm thấy đơn hàng")),
+        Some(false) => Err(ApiError::bad_request("Chỉ hoàn tiền được đơn đã thanh toán")),
+        Some(true) => Ok(Json(json!({ "ok": true, "orderCode": order_code, "status": "refunded" }))),
+    }
+}

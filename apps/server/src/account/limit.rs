@@ -40,6 +40,10 @@ pub struct Limits {
     pub email_verify_ip: Rate,
     /// Đăng nhập Google, theo IP.
     pub google_ip: Rate,
+    /// Đăng nhập bằng mật khẩu, theo IP.
+    pub password_ip: Rate,
+    /// Đăng nhập / đổi mật khẩu, theo địa chỉ email (chống dò mật khẩu một tài khoản từ nhiều IP).
+    pub password_addr: Rate,
     /// Mở link chia sẻ công khai, theo IP.
     pub share_ip: Rate,
     /// Mời sửa chung (mỗi lượt mời mới gửi một thư bằng SMTP của người vận hành), theo tài khoản.
@@ -59,6 +63,8 @@ impl Default for Limits {
             email_send_addr: Rate::new(3, Duration::from_secs(300)),
             email_verify_ip: Rate::new(10, Duration::from_secs(30)),
             google_ip: Rate::new(10, Duration::from_secs(6)),
+            password_ip: Rate::new(10, Duration::from_secs(6)),
+            password_addr: Rate::new(10, Duration::from_secs(60)),
             share_ip: Rate::new(60, Duration::from_secs(1)),
             invite_user: Rate::new(10, Duration::from_secs(600)),
             invite_ip: Rate::new(20, Duration::from_secs(600)),

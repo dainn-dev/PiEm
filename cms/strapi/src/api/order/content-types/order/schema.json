@@ -1,0 +1,67 @@
+{
+  "kind": "collectionType",
+  "collectionName": "orders",
+  "info": {
+    "singularName": "order",
+    "pluralName": "orders",
+    "displayName": "Đơn hàng",
+    "description": "Đơn mua PiEm Pro — đồng bộ tự động từ máy chủ PiEm. Chỉ sửa được: đổi trạng thái đơn đã thanh toán sang \"refunded\" (hoàn tiền, thu lại thời hạn Pro) và ghi chú hoàn tiền."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "order_code": {
+      "type": "biginteger",
+      "required": true,
+      "unique": true
+    },
+    "status": {
+      "type": "enumeration",
+      "enum": ["pending", "paid", "cancelled", "refunded"],
+      "default": "pending"
+    },
+    "plan": {
+      "type": "enumeration",
+      "enum": ["pro_month", "pro_year", "pro_lifetime"]
+    },
+    "amount": {
+      "type": "integer"
+    },
+    "currency": {
+      "type": "string",
+      "default": "VND"
+    },
+    "email": {
+      "type": "email"
+    },
+    "customer": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::customer.customer",
+      "inversedBy": "orders"
+    },
+    "ordered_at": {
+      "type": "datetime"
+    },
+    "paid_at": {
+      "type": "datetime"
+    },
+    "refunded_at": {
+      "type": "datetime"
+    },
+    "refund_note": {
+      "type": "text"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "provider_order_id": {
+      "type": "string"
+    },
+    "piem_user_id": {
+      "type": "string"
+    }
+  }
+}

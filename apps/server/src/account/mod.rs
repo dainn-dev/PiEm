@@ -42,6 +42,9 @@ mod db;
 pub mod devices;
 mod error;
 pub mod export;
+pub mod auth_password;
+pub mod cms_sync;
+pub mod password;
 mod google;
 pub mod license;
 mod limit;
@@ -120,6 +123,8 @@ pub struct Config {
     /// `PIEM_ADMIN_TOKEN` (≥ 24 ký tự): token dịch vụ cho trang "PiEm · Quản trị" trong Strapi gọi `/api/admin/*`
     /// (Bearer + header `X-PiEm-Actor: <email người thao tác trong Strapi>`). None = chỉ admin đăng nhập.
     pub admin_token: Option<String>,
+    /// Strapi nhận đồng bộ khách hàng / đơn hàng (`PIEM_CMS_URL`, vd `http://cms:1337`; xem `cms_sync.rs`).
+    pub cms_url: Option<String>,
 }
 
 impl Config {
@@ -155,6 +160,7 @@ impl Config {
             payos_checksum_key: None,
             admin_emails: Vec::new(),
             admin_token: None,
+            cms_url: None,
         }
     }
 
@@ -171,6 +177,7 @@ impl Config {
         cfg.payos_api_key = env("PIEM_PAYOS_API_KEY");
         cfg.payos_checksum_key = env("PIEM_PAYOS_CHECKSUM_KEY");
         cfg.admin_token = env("PIEM_ADMIN_TOKEN").filter(|t| t.len() >= 24);
+        cfg.cms_url = env("PIEM_CMS_URL");
         if let Some(list) = env("PIEM_ADMIN_EMAILS") {
             cfg.admin_emails = list.split(',').filter_map(util::normalize_email).collect();
         }
@@ -346,11 +353,16 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/auth/email/verify", post(auth::verify_email_code))
         .route("/api/auth/email/link", get(auth::email_link))
         .route("/api/auth/google", post(auth::google))
+        .route("/api/auth/signup", post(auth_password::signup))
+        .route("/api/auth/password", post(auth_password::password_login))
+        .route("/api/auth/password/forgot", post(auth_password::forgot_password))
+        .route("/api/auth/password/reset", post(auth_password::reset_password))
         .route("/api/auth/logout", post(auth::logout))
         .route("/api/me", get(auth::me).patch(profile::update).delete(auth::delete_me))
         .route("/api/me/sessions", get(devices::list).delete(devices::revoke_others))
         .route("/api/me/sessions/{id}", delete(devices::revoke))
         .route("/api/me/export", get(export::export))
+        .route("/api/me/password", axum::routing::put(auth_password::change_password))
         .route("/api/pieces", get(pieces::list))
         .route("/api/pieces/{id}", get(pieces::get).put(pieces::put).delete(pieces::delete))
         .route("/api/pieces/{id}/history", get(pieces::history))
@@ -389,6 +401,7 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/admin/reports/{id}/dismiss", post(admin::dismiss_report))
         .route("/api/admin/shares/{code}", delete(admin::remove_shared_content))
         .route("/api/admin/logs", get(admin::list_logs))
+        .route("/api/admin/orders/{orderCode}/refund", post(billing::admin_refund))
         .route("/api/campaigns/active", get(campaign::get_active_campaign))
         .route("/api/content/catalog", get(content::catalog))
         .route("/api/content/packs/{id}", get(content::pack))

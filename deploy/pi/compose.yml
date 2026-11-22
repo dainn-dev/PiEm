@@ -46,6 +46,8 @@ services:
       PIEM_ADDR: 0.0.0.0:8787
       PIEM_DB: /data/piem.db
       PIEM_TRUST_PROXY: "1"
+      # Đồng bộ Khách hàng / Đơn hàng sang Strapi (cần PIEM_ADMIN_TOKEN giống CMS; không chạy CMS thì chỉ log lỗi kết nối).
+      PIEM_CMS_URL: ${PIEM_CMS_URL:-http://cms:1337}
     volumes:
       - piem-data:/data
 

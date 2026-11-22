@@ -138,6 +138,35 @@ export async function signInWithCode(email: string, code: string, force = false)
   return finishLogin(await api.verifyEmailCode(email.trim(), code.trim(), force));
 }
 
+/** Đăng ký email + mật khẩu → máy chủ gửi mã xác nhận. */
+export function signUp(email: string, password: string, name?: string): Promise<EmailCodeResult> {
+  return api.signUp(email.trim(), password, name?.trim());
+}
+
+/** Nhập mã xác nhận đăng ký → tài khoản được tạo (hoặc đặt mật khẩu cho tài khoản cũ) và đăng nhập. */
+export async function confirmSignUp(email: string, code: string, force = false): Promise<User> {
+  return finishLogin(await api.verifyEmailCode(email.trim(), code.trim(), force, { purpose: 'signup' }));
+}
+
+export async function signInWithPassword(email: string, password: string, force = false): Promise<User> {
+  return finishLogin(await api.loginWithPassword(email.trim(), password, force));
+}
+
+export function forgotPassword(email: string): Promise<EmailCodeResult> {
+  return api.forgotPassword(email.trim());
+}
+
+export async function resetPassword(body: { email: string; code?: string; token?: string; password: string; force?: boolean }): Promise<User> {
+  return finishLogin(await api.resetPassword({ ...body, email: body.email.trim() }));
+}
+
+/** Đặt / đổi mật khẩu; cập nhật `user.hasPassword` trong phiên. */
+export async function changePassword(newPassword: string, currentPassword?: string): Promise<User> {
+  const user = await api.changePassword(newPassword, currentPassword);
+  updateUser(user);
+  return user;
+}
+
 /** Đăng nhập bằng ID token (credential) của Google Identity Services. */
 export async function signInWithGoogle(idToken: string, force = false): Promise<User> {
   return finishLogin(await api.loginWithGoogle(idToken, force));

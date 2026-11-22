@@ -29,6 +29,8 @@ pub struct User {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     pub created: i64,
+    /// Đã đặt mật khẩu chưa (tài khoản cũ / Google có thể chỉ đăng nhập bằng mã email hoặc Google).
+    pub has_password: bool,
 }
 
 /// Người dùng đã đăng nhập (extractor). Thiếu / sai phiên → 401. Đã áp giới hạn tần suất theo tài khoản.
@@ -120,11 +122,15 @@ fn clear_cookie() -> HeaderValue {
 }
 
 fn user_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<User> {
-    Ok(User { id: r.get(0)?, email: r.get(1)?, name: r.get(2)?, created: r.get(3)? })
+    Ok(User { id: r.get(0)?, email: r.get(1)?, name: r.get(2)?, created: r.get(3)?, has_password: r.get(4)? })
 }
 
 pub(crate) fn load_user(c: &Connection, id: &str) -> rusqlite::Result<User> {
-    c.query_row("SELECT id, email, name, created FROM users WHERE id = ?1", [id], user_from_row)
+    c.query_row(
+        "SELECT id, email, name, created, password_hash IS NOT NULL FROM users WHERE id = ?1",
+        [id],
+        user_from_row,
+    )
 }
 
 /// Tìm theo email, chưa có thì tạo.
@@ -197,7 +203,7 @@ pub(crate) fn create_session(
 }
 
 /// Phản hồi đăng nhập thành công: `{ token, user, expires }` + cookie phiên.
-fn login_response(state: &AccountState, token: String, user: User) -> Response {
+pub(crate) fn login_response(state: &AccountState, token: String, user: User) -> Response {
     let expires = state.now() + state.cfg.session_days * 86_400_000;
     let mut res = Json(json!({ "token": token, "user": user, "expires": expires })).into_response();
     res.headers_mut().insert(header::SET_COOKIE, session_cookie(state, &token));
@@ -218,10 +224,10 @@ pub async fn config(State(state): State<AccountState>) -> Response {
 
 #[derive(Deserialize)]
 pub struct EmailBody {
-    email: String,
+    pub(crate) email: String,
 }
 
-fn code_hash(email: &str, code: &str) -> Vec<u8> {
+pub(crate) fn code_hash(email: &str, code: &str) -> Vec<u8> {
     sha256(format!("code:{email}:{code}").as_bytes())
 }
 
@@ -244,8 +250,8 @@ pub async fn request_email_code(
             .db
             .call(move |c| {
                 c.execute(
-                    "INSERT INTO login_codes (email, code_hash, link_hash, expires, attempts) VALUES (?1, ?2, ?3, ?4, 0)
-                     ON CONFLICT(email) DO UPDATE SET code_hash = ?2, link_hash = ?3, expires = ?4, attempts = 0",
+                    "INSERT INTO login_codes (email, purpose, code_hash, link_hash, expires, attempts) VALUES (?1, 'login', ?2, ?3, ?4, 0)
+                     ON CONFLICT(email, purpose) DO UPDATE SET code_hash = ?2, link_hash = ?3, expires = ?4, attempts = 0",
                     params![email, ch, lh, now + CODE_TTL_MS],
                 )?;
                 Ok(())
@@ -266,7 +272,10 @@ pub async fn request_email_code(
         if let Err(e) = state.mailer.send(&email, &subject, text).await {
             eprintln!("gửi mã đăng nhập lỗi: {e}");
             let em = email.clone();
-            let _ = state.db.call(move |c| Ok(c.execute("DELETE FROM login_codes WHERE email = ?1", [em])?)).await;
+            let _ = state
+                .db
+                .call(move |c| Ok(c.execute("DELETE FROM login_codes WHERE email = ?1 AND purpose = 'login'", [em])?))
+                .await;
             return Err(ApiError::new(StatusCode::BAD_GATEWAY, "Không gửi được email, hãy thử lại sau"));
         }
         if state.cfg.dev {
@@ -289,9 +298,12 @@ pub struct VerifyBody {
     code: String,
     #[serde(default)]
     force: bool,
+    /// "login" (mặc định) hoặc "signup" (mã gửi bởi `POST /api/auth/signup`; xác nhận xong thì đặt mật khẩu).
+    #[serde(default)]
+    purpose: Option<String>,
 }
 
-enum VerifyOutcome {
+pub(crate) enum VerifyOutcome {
     Ok(String, User),
     Wrong(i64),
     Expired,
@@ -307,6 +319,11 @@ pub async fn verify_email_code(
 ) -> ApiResult<Response> {
     let body: VerifyBody = parse_json(&body)?;
     let force = body.force;
+    let purpose = match body.purpose.as_deref() {
+        None | Some("login") => "login",
+        Some("signup") => "signup",
+        Some(_) => return Err(ApiError::bad_request("purpose không hợp lệ")),
+    };
     state.limiter.check_api(&format!("everify-ip:{ip}"), state.cfg.limits.email_verify_ip)?;
     let email = normalize_email(&body.email).ok_or_else(|| ApiError::bad_request("Địa chỉ email không hợp lệ"))?;
     let code: String = body.code.chars().filter(|c| !c.is_whitespace()).collect();
@@ -319,41 +336,22 @@ pub async fn verify_email_code(
         .db
         .call(move |c| {
             let tx = c.transaction()?;
-            let row = tx
-                .query_row(
-                    "SELECT code_hash, expires, attempts FROM login_codes WHERE email = ?1",
-                    [&email],
-                    |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)),
-                )
-                .optional()?;
-            let out = match row {
-                None => VerifyOutcome::Expired,
-                Some((_, expires, _)) if expires <= now => {
-                    tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
-                    VerifyOutcome::Expired
-                }
-                Some((_, _, attempts)) if attempts >= MAX_ATTEMPTS => {
-                    tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
-                    VerifyOutcome::TooMany
-                }
-                Some((hash, _, attempts)) => {
-                    if hash == code_hash(&email, &code) {
-                        let user = upsert_user_by_email(&tx, &email, now)?;
-                        match create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), force)? {
-                            Ok(token) => {
-                                tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
-                                VerifyOutcome::Ok(token, user)
-                            }
-                            Err(count) => VerifyOutcome::DeviceLimit(count),
+            let out = match check_code(&tx, &email, purpose, &code, now)? {
+                CodeCheck::Ok { password_hash, name } => {
+                    let user = upsert_user_by_email(&tx, &email, now)?;
+                    apply_signup(&tx, &user.id, password_hash.as_deref(), name.as_deref())?;
+                    let user = load_user(&tx, &user.id)?;
+                    match create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), force)? {
+                        Ok(token) => {
+                            tx.execute("DELETE FROM login_codes WHERE email = ?1 AND purpose = ?2", params![email, purpose])?;
+                            VerifyOutcome::Ok(token, user)
                         }
-                    } else if attempts + 1 >= MAX_ATTEMPTS {
-                        tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
-                        VerifyOutcome::TooMany
-                    } else {
-                        tx.execute("UPDATE login_codes SET attempts = attempts + 1 WHERE email = ?1", [&email])?;
-                        VerifyOutcome::Wrong(MAX_ATTEMPTS - attempts - 1)
+                        Err(count) => VerifyOutcome::DeviceLimit(count),
                     }
                 }
+                CodeCheck::Wrong(left) => VerifyOutcome::Wrong(left),
+                CodeCheck::Expired => VerifyOutcome::Expired,
+                CodeCheck::TooMany => VerifyOutcome::TooMany,
             };
             tx.commit()?;
             Ok(out)
@@ -369,12 +367,7 @@ pub async fn verify_email_code(
         }
         VerifyOutcome::Expired => Err(ApiError::bad_request("Mã đã hết hạn hoặc chưa được gửi, hãy xin mã mới")),
         VerifyOutcome::TooMany => Err(ApiError::bad_request("Nhập sai quá nhiều lần, hãy xin mã mới")),
-        VerifyOutcome::DeviceLimit(count) => Err(ApiError::bad_request(
-            "Tài khoản đã đăng nhập trên tối đa 3 thiết bị. Vui lòng đăng xuất ở thiết bị khác trước khi đăng nhập mới.",
-        )
-        .with("devicesLimitReached", json!(true))
-        .with("maxDevices", json!(MAX_ACTIVE_DEVICES))
-        .with("activeDevices", json!(count))),
+        VerifyOutcome::DeviceLimit(count) => Err(device_limit_error(count)),
     }
 }
 
@@ -406,12 +399,18 @@ pub async fn email_link(
         .db
         .call(move |c| {
             let tx = c.transaction()?;
-            let email: Option<String> = tx
-                .query_row("SELECT email FROM login_codes WHERE link_hash = ?1 AND expires > ?2", params![hash, now], |r| r.get(0))
+            let row: Option<(String, String, Option<String>, Option<String>)> = tx
+                .query_row(
+                    "SELECT email, purpose, password_hash, name FROM login_codes
+                     WHERE link_hash = ?1 AND expires > ?2 AND purpose IN ('login', 'signup')",
+                    params![hash, now],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                )
                 .optional()?;
-            let Some(email) = email else { return Ok(None) };
-            tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
+            let Some((email, purpose, pw, name)) = row else { return Ok(None) };
+            tx.execute("DELETE FROM login_codes WHERE email = ?1 AND purpose = ?2", params![email, purpose])?;
             let user = upsert_user_by_email(&tx, &email, now)?;
+            apply_signup(&tx, &user.id, pw.as_deref(), name.as_deref())?;
             let session_res = create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), true)?;
             let token = session_res.expect("force=true always succeeds");
             tx.commit()?;
@@ -487,12 +486,7 @@ pub async fn google(
             eprintln!("đăng nhập Google: user {}", user.id);
             Ok(login_response(&state, token, user))
         }
-        Err(count) => Err(ApiError::bad_request(
-            "Tài khoản đã đăng nhập trên tối đa 3 thiết bị. Vui lòng đăng xuất ở thiết bị khác trước khi đăng nhập mới.",
-        )
-        .with("devicesLimitReached", json!(true))
-        .with("maxDevices", json!(MAX_ACTIVE_DEVICES))
-        .with("activeDevices", json!(count))),
+        Err(count) => Err(device_limit_error(count)),
     }
 }
 
@@ -533,4 +527,72 @@ pub async fn delete_me(State(state): State<AccountState>, user: AuthUser) -> Api
 /// Đọc JSON từ body, lỗi → 400 `{ error }` (thay vì lỗi văn bản thuần của extractor `Json`).
 pub fn parse_json<T: serde::de::DeserializeOwned>(body: &[u8]) -> ApiResult<T> {
     serde_json::from_slice(body).map_err(|e| ApiError::bad_request(format!("Dữ liệu gửi lên không hợp lệ: {e}")))
+}
+
+// ─────────────────────────────── Dùng chung với auth_password.rs ───────────────────────────────
+
+pub(crate) fn device_limit_error(count: usize) -> ApiError {
+    ApiError::bad_request(
+        "Tài khoản đã đăng nhập trên tối đa 3 thiết bị. Vui lòng đăng xuất ở thiết bị khác trước khi đăng nhập mới.",
+    )
+    .with("devicesLimitReached", json!(true))
+    .with("maxDevices", json!(MAX_ACTIVE_DEVICES))
+    .with("activeDevices", json!(count))
+}
+
+pub(crate) enum CodeCheck {
+    Ok { password_hash: Option<String>, name: Option<String> },
+    Wrong(i64),
+    Expired,
+    TooMany,
+}
+
+/// Kiểm mã 6 số của `(email, purpose)`: đếm lần sai, hết hạn / sai quá nhiều thì xoá. Không xoá khi đúng (người gọi
+/// xoá sau khi tạo phiên xong, để lỗi giới hạn thiết bị không làm mất mã).
+pub(crate) fn check_code(c: &Connection, email: &str, purpose: &str, code: &str, now: i64) -> rusqlite::Result<CodeCheck> {
+    type Row = (Vec<u8>, i64, i64, Option<String>, Option<String>);
+    let row: Option<Row> = c
+        .query_row(
+            "SELECT code_hash, expires, attempts, password_hash, name FROM login_codes WHERE email = ?1 AND purpose = ?2",
+            params![email, purpose],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .optional()?;
+    let del = |c: &Connection| c.execute("DELETE FROM login_codes WHERE email = ?1 AND purpose = ?2", params![email, purpose]);
+    Ok(match row {
+        None => CodeCheck::Expired,
+        Some((_, expires, ..)) if expires <= now => {
+            del(c)?;
+            CodeCheck::Expired
+        }
+        Some((_, _, attempts, ..)) if attempts >= MAX_ATTEMPTS => {
+            del(c)?;
+            CodeCheck::TooMany
+        }
+        Some((hash, _, attempts, password_hash, name)) => {
+            if hash == code_hash(email, code) {
+                CodeCheck::Ok { password_hash, name }
+            } else if attempts + 1 >= MAX_ATTEMPTS {
+                del(c)?;
+                CodeCheck::TooMany
+            } else {
+                c.execute(
+                    "UPDATE login_codes SET attempts = attempts + 1 WHERE email = ?1 AND purpose = ?2",
+                    params![email, purpose],
+                )?;
+                CodeCheck::Wrong(MAX_ATTEMPTS - attempts - 1)
+            }
+        }
+    })
+}
+
+/// Hoàn tất đăng ký (mã / link đã xác nhận email): đặt mật khẩu đang chờ và tên (nếu chưa có).
+fn apply_signup(c: &Connection, user_id: &str, password_hash: Option<&str>, name: Option<&str>) -> rusqlite::Result<()> {
+    if let Some(h) = password_hash {
+        c.execute("UPDATE users SET password_hash = ?1 WHERE id = ?2", params![h, user_id])?;
+    }
+    if let Some(n) = name {
+        c.execute("UPDATE users SET name = ?1 WHERE id = ?2 AND name IS NULL", params![n, user_id])?;
+    }
+    Ok(())
 }
