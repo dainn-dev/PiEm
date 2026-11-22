@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { initSession, useSession } from '../account/session';
 import { getLang, setLang, t, type MsgKey } from '../i18n';
 import { shareCodeFromLocation } from '../account/api';
-import { IconClose, IconMenu, IconPiano, IconUser } from '../ui/library/icons';
+import { IconClose, IconMenu, IconUser } from '../ui/library/icons';
 import { Link, navigate, usePath } from './router';
 import { HomePage } from './pages/Home';
 import { FeaturesPage } from './pages/Features';
@@ -84,9 +84,7 @@ export function Landing() {
       <header className="lp-nav">
         <div className="lp-wrap lp-nav-inner">
           <Link to="/" className="lp-logo" aria-label="PiEm">
-            <span className="lp-logo-mark" aria-hidden>
-              <IconPiano size={18} />
-            </span>
+            <img className="lp-logo-mark" src="/icons/icon-256.png" alt="" width={40} height={40} />
             PiEm
           </Link>
           <nav className={`lp-nav-links${menuOpen ? ' open' : ''}`} aria-label={t('Điều hướng')}>
@@ -117,9 +115,7 @@ export function Landing() {
         <div className="lp-wrap lp-footer-grid">
           <div>
             <div className="lp-logo">
-              <span className="lp-logo-mark" aria-hidden>
-                <IconPiano size={18} />
-              </span>
+              <img className="lp-logo-mark" src="/icons/icon-256.png" alt="" width={40} height={40} />
               PiEm
             </div>
             <p className="lp-muted lp-small">{t('Học piano mỗi ngày với đàn 3D, khoá học từng bước và chấm điểm theo thời gian thực.')}</p>

@@ -395,14 +395,13 @@ body.lp-body {
   letter-spacing: -0.01em;
 }
 
+/* Logo = icon app desktop (assets/icons/icon-256.png, từ apps/desktop/src-tauri/icons). */
 .lp-logo-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--lp-accent);
-  color: var(--lp-accent-ink);
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: 0 -4px 0 -6px; /* icon có lề trong suốt quanh khung bo góc */
 }
 
 .lp-nav-links {
