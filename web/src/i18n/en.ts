@@ -1776,7 +1776,7 @@ export const EN = {
   'Khoảng 58.000 đ mỗi tháng — lựa chọn phổ biến nhất.': 'About 58,000 đ a month — the most popular choice.',
   'Trả một lần, dùng mãi mãi.': 'Pay once, use forever.',
   'Toàn bộ khoá học và bài hát': 'Every course and song',
-  'Sáng tác, chia sẻ, mời sửa chung': 'Compose, share, co-edit',
+  'Sáng tác, chia sẻ, mời sửa chung': 'Compose, share, edit together',
   '200 trang PDF → bản nhạc mỗi tháng': '200 PDF pages → sheet music per month',
   'Mua gói này': 'Buy this plan',
   'Đăng ký để mua': 'Sign up to buy',
