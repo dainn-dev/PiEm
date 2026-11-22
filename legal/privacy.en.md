@@ -1,11 +1,6 @@
 # PiEm Privacy Policy
 
-> **DRAFT — not legally binding.** Must be reviewed by a lawyer (Vietnam Decree 13/2023/ND-CP on personal data
-> protection; GDPR if sold internationally) before accounts are opened to users. Fill in / confirm the bracketed parts.
-
-Version 0.2 (draft) · Updated: 2026-11-23 · Tiếng Việt: `privacy.vi.md`
-
-Data controller and processor: Nguyen Hoang Anh, 173/20 Binh Loi Trung, Binh Thanh, Ho Chi Minh City, Vietnam, dainndev@gmail.com ("we", "us").
+Updated: 23 November 2026
 
 ## 1. Principles
 
@@ -50,7 +45,7 @@ request), under Decree 13/2023/ND-CP. We do **not** process sensitive personal d
   buy Pro. We never receive or store your bank account or card details.
 
 Some of these operate servers abroad, so **cross-border transfer of personal data** may occur; we prepare the impact
-assessment dossier required by Decree 13/2023/ND-CP. [Lawyer to confirm the procedure.] PiEm's main server is located
+assessment dossier required by Decree 13/2023/ND-CP. PiEm's main server is located
 in Vietnam.
 
 ## 5. Your rights
@@ -62,10 +57,10 @@ compensation. In PiEm specifically:
 - **Download all your account data** (a JSON file with your profile, compositions, learning progress and classes)
   from the Account window in the app.
 - **Delete your account** under Settings → Account: removes the account, sessions, pieces, history, share links and
-  progress from the server. [Planned: a 7-day grace period during which deletion can be cancelled.] Backups containing
+  progress from the server. Backups containing
   old data are purged on a rolling 30-day schedule.
 - Change your display name / email in the app; send any other request to dainndev@gmail.com — we respond within the
-  legal time limit ([72 hours] for consent withdrawal / deletion under Decree 13 — lawyer to confirm).
+  legal time limit.
 
 ## 6. Security
 
@@ -76,7 +71,7 @@ In the event of a personal data breach we notify the competent authority (Minist
 ## 7. Children
 
 The app includes lessons for children. Children can use PiEm **without an account** (no data is sent to us). Users
-under 16 may only create an account with parental / guardian consent. [Verification mechanism — lawyer to advise.]
+under 16 may only create an account with parental / guardian consent.
 
 ## 8. Changes
 
@@ -84,4 +79,7 @@ Material changes are announced in the app or by email before they take effect.
 
 ## 9. Contact
 
-dainndev@gmail.com
+Data controller and processor ("we", "us"): Nguyen Hoang Anh
+
+- Address: 173/20 Binh Loi Trung, Binh Thanh, Ho Chi Minh City, Vietnam
+- Email: dainndev@gmail.com

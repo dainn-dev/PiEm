@@ -1,13 +1,10 @@
 # Điều khoản sử dụng PiEm
 
-> **BẢN NHÁP — chưa có hiệu lực pháp lý.** Cần luật sư xem lại trước khi mở tài khoản / bán gói trả phí.
-> Các chỗ trong ngoặc vuông cần điền.
-
-Phiên bản 0.2 (bản nháp) · Cập nhật: 23/11/2026 · English: `terms.en.md`
+Cập nhật: 23/11/2026
 
 Điều khoản này áp dụng khi bạn dùng ứng dụng PiEm (desktop, Android, web tại https://piano.dainn.online) và các dịch vụ
-máy chủ đi kèm (tài khoản, đồng bộ, chia sẻ link, nhận dạng bản nhạc từ PDF). Nhà cung cấp: Nguyễn Hoàng Anh, 173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh, dainndev@gmail.com ("chúng tôi"). Việc cài đặt và dùng ứng dụng còn tuân theo Thoả thuận cấp
-phép người dùng cuối (`EULA.txt`).
+máy chủ đi kèm (tài khoản, đồng bộ, chia sẻ link, nhận dạng bản nhạc từ PDF). Nhà cung cấp dịch vụ ("chúng tôi") ghi ở mục Liên hệ. Việc cài đặt và dùng ứng dụng còn tuân theo Thoả thuận cấp
+phép người dùng cuối ([EULA](/eula)).
 
 ## 1. Dùng không cần tài khoản
 
@@ -22,7 +19,7 @@ trên bản web, và để mua gói Pro.
 - Bạn đăng nhập bằng mã gửi qua email hoặc tài khoản Google. Bạn chịu trách nhiệm giữ an toàn email / thiết bị đã
   đăng nhập và cho mọi hoạt động dưới tài khoản của mình.
 - Người dưới 16 tuổi chỉ tạo tài khoản khi có sự đồng ý của cha mẹ / người giám hộ; trẻ em có thể dùng ứng dụng không
-  cần tài khoản. [Cần luật sư xác nhận theo Nghị định 13/2023/NĐ-CP — dữ liệu của trẻ em là dữ liệu nhạy cảm.]
+  cần tài khoản.
 - Bạn có thể tải về dữ liệu và xoá tài khoản bất kỳ lúc nào (xem Chính sách quyền riêng tư).
 
 ## 3. Nội dung của bạn
@@ -58,9 +55,9 @@ khoá tài khoản vi phạm nhiều lần.
   về gói miễn phí.
 - **Thiết bị**: một tài khoản đăng nhập tối đa 3 thiết bị cùng lúc.
 - **Mã khuyến mãi** do chúng tôi phát hành, mỗi tài khoản dùng mỗi mã một lần, không quy đổi thành tiền.
-- **Hoàn tiền**: [Chính sách hoàn tiền — cần chủ dịch vụ quyết định, vd. thời hạn yêu cầu, điều kiện, cách hoàn.]
-  Yêu cầu gửi tới dainndev@gmail.com kèm email tài khoản và mã đơn hàng.
-- **Hoá đơn**: [Cách xuất hoá đơn — cần xác nhận.]
+- **Hoàn tiền**: gửi yêu cầu tới dainndev@gmail.com kèm email tài khoản và mã đơn hàng; chúng tôi xem xét từng
+  trường hợp và phản hồi qua email.
+- **Hoá đơn**: nếu cần hoá đơn, gửi yêu cầu tới dainndev@gmail.com kèm mã đơn hàng.
 
 Khi gói hết hạn hoặc bị thu hồi, dữ liệu của bạn không bị xoá: bài vẫn mở và phát được, chỉ khoá phần tính năng trả
 phí.
@@ -82,4 +79,7 @@ Xem EULA (Điều 7 và 9). Điều khoản này được điều chỉnh bởi 
 
 ## 10. Liên hệ
 
-dainndev@gmail.com
+Nhà cung cấp dịch vụ: Nguyễn Hoàng Anh
+
+- Địa chỉ: 173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh
+- Email: dainndev@gmail.com

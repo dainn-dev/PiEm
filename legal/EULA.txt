@@ -2,11 +2,7 @@ THOẢ THUẬN CẤP PHÉP NGƯỜI DÙNG CUỐI — PIEM
 END USER LICENSE AGREEMENT — PIEM
 (English version below / Bản tiếng Anh ở phía dưới)
 
-[BẢN NHÁP — CHƯA CÓ HIỆU LỰC PHÁP LÝ. Cần luật sư xem lại trước khi phát hành hoặc bán. Các chỗ trong ngoặc vuông
-cần điền.]
-[DRAFT — NOT LEGALLY REVIEWED. Must be reviewed by a lawyer before release or sale. Fill in the bracketed parts.]
-
-Phiên bản: 0.1 (bản nháp) · Cập nhật: 22/11/2026
+Phiên bản: 1.0 · Cập nhật: 23/11/2026 · Version 1.0 · Updated: 2026-11-23
 
 ============================================================================================================
 TIẾNG VIỆT
@@ -63,8 +59,7 @@ dainndev@gmail.com ("chúng tôi") về ứng dụng PiEm (bản desktop, Androi
 
 9. LUẬT ÁP DỤNG
    EULA này được điều chỉnh bởi pháp luật Việt Nam. Tranh chấp được ưu tiên giải quyết bằng thương lượng; nếu không
-   thành, do toà án có thẩm quyền tại TP. Hồ Chí Minh giải quyết. [Cần luật sư xem điều khoản cho người dùng ở nước
-   ngoài.]
+   thành, do toà án có thẩm quyền tại TP. Hồ Chí Minh giải quyết.
 
 10. LIÊN HỆ
    dainndev@gmail.com · https://piano.dainn.online
@@ -125,7 +120,7 @@ or use the Software.
 
 9. GOVERNING LAW
    This EULA is governed by the laws of Vietnam. Disputes shall first be settled by negotiation, failing which by the
-   competent court in Ho Chi Minh City. [Lawyer to review terms for users outside Vietnam.]
+   competent court in Ho Chi Minh City.
 
 10. CONTACT
    dainndev@gmail.com · https://piano.dainn.online

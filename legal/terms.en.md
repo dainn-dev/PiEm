@@ -1,13 +1,10 @@
 # PiEm Terms of Use
 
-> **DRAFT — not legally binding.** Must be reviewed by a lawyer before accounts / paid plans are opened.
-> Fill in the bracketed parts.
-
-Version 0.2 (draft) · Updated: 2026-11-23 · Tiếng Việt: `terms.vi.md`
+Updated: 23 November 2026
 
 These terms apply when you use the PiEm application (desktop, Android, web at https://piano.dainn.online) and the
-related server services (accounts, sync, link sharing, sheet-music recognition from PDF). Provider: Nguyen Hoang Anh, 173/20 Binh Loi Trung, Binh Thanh, Ho Chi Minh City, Vietnam, dainndev@gmail.com ("we", "us"). Installing and using the application is also subject to the End User
-License Agreement (`EULA.txt`).
+related server services (accounts, sync, link sharing, sheet-music recognition from PDF). The service provider ("we", "us") is listed under Contact. Installing and using the application is also subject to the End User
+License Agreement ([EULA](/eula)).
 
 ## 1. No account required
 
@@ -22,7 +19,7 @@ recognition on the web version, and purchasing Pro.
 - You sign in with a code sent by email or with a Google account. You are responsible for keeping your email and
   signed-in devices secure and for all activity under your account.
 - Users under 16 may only create an account with the consent of a parent / guardian; children can use the app without
-  an account. [Lawyer to confirm under Decree 13/2023/ND-CP — children's data is sensitive personal data.]
+  an account.
 - You can download your data and delete your account at any time (see the Privacy Policy).
 
 ## 3. Your content
@@ -58,9 +55,9 @@ link and suspend repeat infringers.
   free plan.
 - **Devices**: one account can be signed in on up to 3 devices at a time.
 - **Promo codes** are issued by us, usable once per account per code, and cannot be exchanged for cash.
-- **Refunds**: [Refund policy — to be decided by the service owner, e.g. request window, conditions, method.] Send
-  requests to dainndev@gmail.com with your account email and order code.
-- **Invoices**: [Invoicing — to be confirmed.]
+- **Refunds**: send a request to dainndev@gmail.com with your account email and order code; we review each case and
+  reply by email.
+- **Invoices**: if you need an invoice, email dainndev@gmail.com with your order code.
 
 When a plan expires or is revoked your data is not deleted: pieces still open and play, only the paid features are
 locked.
@@ -82,4 +79,7 @@ See the EULA (Sections 7 and 9). These terms are governed by the laws of Vietnam
 
 ## 10. Contact
 
-dainndev@gmail.com
+Service provider: Nguyen Hoang Anh
+
+- Address: 173/20 Binh Loi Trung, Binh Thanh, Ho Chi Minh City, Vietnam
+- Email: dainndev@gmail.com

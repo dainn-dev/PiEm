@@ -1,11 +1,6 @@
 # Chính sách quyền riêng tư PiEm
 
-> **BẢN NHÁP — chưa có hiệu lực pháp lý.** Cần luật sư xem lại (Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân;
-> GDPR nếu bán ra quốc tế) trước khi mở tài khoản cho người dùng. Các chỗ trong ngoặc vuông cần điền / xác nhận.
-
-Phiên bản 0.2 (bản nháp) · Cập nhật: 23/11/2026 · English: `privacy.en.md`
-
-Bên kiểm soát và xử lý dữ liệu: Nguyễn Hoàng Anh, 173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh, dainndev@gmail.com ("chúng tôi").
+Cập nhật: 23/11/2026
 
 ## 1. Nguyên tắc
 
@@ -49,7 +44,7 @@ Cơ sở xử lý: sự đồng ý của bạn khi tạo tài khoản và thực
   tôi không nhận và không lưu thông tin tài khoản ngân hàng hay số thẻ của bạn.
 
 Một số bên trên đặt máy chủ ở nước ngoài → có thể có **chuyển dữ liệu cá nhân ra nước ngoài**; chúng tôi lập hồ sơ
-đánh giá tác động theo Nghị định 13/2023/NĐ-CP. [Cần luật sư xác nhận thủ tục.] Máy chủ chính của PiEm đặt tại
+đánh giá tác động theo Nghị định 13/2023/NĐ-CP. Máy chủ chính của PiEm đặt tại
 Việt Nam.
 
 ## 5. Quyền của bạn
@@ -60,9 +55,9 @@ lý, phản đối xử lý, khiếu nại và yêu cầu bồi thường. Cụ 
 - **Tải về toàn bộ dữ liệu** của tài khoản (tệp JSON gồm hồ sơ, bài sáng tác, tiến độ học, lớp học) trong cửa sổ
   Tài khoản của app.
 - **Xoá tài khoản** trong Cài đặt → Tài khoản: xoá tài khoản, phiên, bài, lịch sử, link chia sẻ và tiến độ trên máy
-  chủ. [Dự kiến: 7 ngày chờ có thể huỷ.] Bản sao lưu chứa dữ liệu cũ được xoá theo chu kỳ trong 30 ngày.
+  chủ. Bản sao lưu chứa dữ liệu cũ được xoá theo chu kỳ trong 30 ngày.
 - Sửa tên hiển thị / email trong ứng dụng; yêu cầu khác gửi tới dainndev@gmail.com — chúng tôi trả lời trong thời hạn
-  pháp luật quy định ([72 giờ] với yêu cầu rút đồng ý / xoá theo Nghị định 13 — cần luật sư xác nhận).
+  pháp luật quy định.
 
 ## 6. Bảo mật
 
@@ -73,7 +68,7 @@ dữ liệu cá nhân, chúng tôi thông báo cho cơ quan có thẩm quyền (
 ## 7. Trẻ em
 
 Ứng dụng có bài học cho cả trẻ em. Trẻ em có thể dùng PiEm **không cần tài khoản** (không gửi dữ liệu nào cho chúng
-tôi). Người dưới 16 tuổi chỉ tạo tài khoản khi có sự đồng ý của cha mẹ / người giám hộ. [Cơ chế xác minh — cần luật sư.]
+tôi). Người dưới 16 tuổi chỉ tạo tài khoản khi có sự đồng ý của cha mẹ / người giám hộ.
 
 ## 8. Thay đổi chính sách
 
@@ -81,4 +76,7 @@ Thay đổi quan trọng được báo trong ứng dụng hoặc qua email trư�
 
 ## 9. Liên hệ
 
-dainndev@gmail.com
+Bên kiểm soát và xử lý dữ liệu ("chúng tôi"): Nguyễn Hoàng Anh
+
+- Địa chỉ: 173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh
+- Email: dainndev@gmail.com

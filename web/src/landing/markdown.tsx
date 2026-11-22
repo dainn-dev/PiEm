@@ -17,10 +17,18 @@ function inline(text: string): ReactNode[] {
     else if (tok.startsWith('`')) out.push(<code key={key}>{tok.slice(1, -1)}</code>);
     else if (tok.startsWith('[')) {
       const sep = tok.indexOf('](');
+      const href = tok.slice(sep + 2, -1);
+      // Đường dẫn trong site (/eula…) mở ngay tại chỗ; link ngoài mở tab mới.
       out.push(
-        <a key={key} href={tok.slice(sep + 2, -1)} target="_blank" rel="noreferrer">
-          {tok.slice(1, sep)}
-        </a>,
+        href.startsWith('/') ? (
+          <a key={key} href={href}>
+            {tok.slice(1, sep)}
+          </a>
+        ) : (
+          <a key={key} href={href} target="_blank" rel="noreferrer">
+            {tok.slice(1, sep)}
+          </a>
+        ),
       );
     } else
       out.push(
