@@ -9,9 +9,9 @@ const sync = require('./sync');
 
 /** Quyền: xem (thống kê, người dùng, báo cáo, nhật ký) · cấp / thu Pro · kiểm duyệt (bỏ qua báo cáo, gỡ link). */
 const ACTIONS = [
-  { section: 'plugins', displayName: 'Xem quản trị PiEm', uid: 'read', pluginName: PLUGIN },
-  { section: 'plugins', displayName: 'Cấp / thu hồi Pro', uid: 'grant', pluginName: PLUGIN },
-  { section: 'plugins', displayName: 'Kiểm duyệt link chia sẻ', uid: 'moderate', pluginName: PLUGIN },
+  { section: 'plugins', displayName: 'View PiEm admin', uid: 'read', pluginName: PLUGIN },
+  { section: 'plugins', displayName: 'Grant / revoke Pro', uid: 'grant', pluginName: PLUGIN },
+  { section: 'plugins', displayName: 'Moderate share links', uid: 'moderate', pluginName: PLUGIN },
 ];
 
 const policy = (uid) => ({
@@ -46,7 +46,7 @@ async function forward(ctx, method, path, body) {
   const token = process.env.PIEM_ADMIN_TOKEN;
   if (!token) {
     ctx.status = 503;
-    ctx.body = { error: { status: 503, message: 'CMS chưa đặt PIEM_ADMIN_TOKEN (cùng giá trị với piem-server)' } };
+    ctx.body = { error: { status: 503, message: 'CMS is missing PIEM_ADMIN_TOKEN (must match piem-server)' } };
     return;
   }
   let res;
@@ -63,7 +63,7 @@ async function forward(ctx, method, path, body) {
     });
   } catch (e) {
     ctx.status = 502;
-    ctx.body = { error: { status: 502, message: `Không gọi được máy chủ PiEm (${server()}): ${e.message}` } };
+    ctx.body = { error: { status: 502, message: `Cannot reach the PiEm server (${server()}): ${e.message}` } };
     return;
   }
   const text = await res.text();
@@ -75,9 +75,9 @@ async function forward(ctx, method, path, body) {
   }
   if (!res.ok) {
     const status = res.status === 401 || res.status === 403 ? 502 : res.status;
-    const hint = res.status === 401 || res.status === 403 ? ' — kiểm tra PIEM_ADMIN_TOKEN hai bên khớp nhau' : '';
+    const hint = res.status === 401 || res.status === 403 ? ' — check that PIEM_ADMIN_TOKEN matches on both sides' : '';
     ctx.status = status;
-    ctx.body = { error: { status, message: `${data?.error ?? `Máy chủ PiEm trả ${res.status}`}${hint}` } };
+    ctx.body = { error: { status, message: `${data?.error ?? `PiEm server returned ${res.status}`}${hint}` } };
     return;
   }
   ctx.status = 200;
@@ -95,10 +95,10 @@ const controllers = {
     },
     grant: (ctx) => {
       const { email, plan, days } = ctx.request.body ?? {};
-      if (typeof email !== 'string' || !email.includes('@')) return ctx.badRequest('Email không hợp lệ');
-      if (plan !== 'pro' && plan !== 'free') return ctx.badRequest('Gói phải là pro hoặc free');
+      if (typeof email !== 'string' || !email.includes('@')) return ctx.badRequest('Invalid email');
+      if (plan !== 'pro' && plan !== 'free') return ctx.badRequest('Plan must be pro or free');
       const d = days === null || days === undefined || days === '' ? undefined : Number(days);
-      if (d !== undefined && !(Number.isInteger(d) && d >= 1 && d <= 3650)) return ctx.badRequest('Số ngày phải từ 1 tới 3650 (bỏ trống = không hết hạn)');
+      if (d !== undefined && !(Number.isInteger(d) && d >= 1 && d <= 3650)) return ctx.badRequest('Days must be 1–3650 (empty = no expiry)');
       return forward(ctx, 'POST', '/api/admin/grant', { email: email.trim(), plan, ...(plan === 'pro' && d ? { days: d } : {}) });
     },
     reports: (ctx) => forward(ctx, 'GET', '/api/admin/reports'),

@@ -478,6 +478,8 @@ export interface CheckoutResponse {
   qrCode: string | null;
   amount: number;
   description: string;
+  /** Hạn thanh toán (ms); quá hạn thì máy chủ huỷ đơn (`status: 'cancelled'`). Máy chủ cũ không gửi. */
+  expiresAt?: number;
 }
 
 export interface OrderSummary {

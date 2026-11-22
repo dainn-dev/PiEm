@@ -25,9 +25,9 @@ const BASE = '/piem-admin';
 const perm = (uid) => [{ action: `plugin::piem-admin.${uid}`, subject: null }];
 const PERMS = { grant: perm('grant'), moderate: perm('moderate') };
 
-const fmtDate = (ms) => (ms ? new Date(ms).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—');
-const fmtDay = (ms) => (ms ? new Date(ms).toLocaleDateString('vi-VN') : '—');
-const fmtInt = (n) => Number(n ?? 0).toLocaleString('vi-VN');
+const fmtDate = (ms) => (ms ? new Date(ms).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+const fmtDay = (ms) => (ms ? new Date(ms).toLocaleDateString('en-GB') : '—');
+const fmtInt = (n) => Number(n ?? 0).toLocaleString('en-US');
 const errText = (e) => e?.response?.data?.error?.message ?? e?.message ?? String(e);
 
 /** Gọi API, giữ trạng thái tải / lỗi; `reload()` để tải lại. */
@@ -49,7 +49,7 @@ function useApi(path) {
 }
 
 function Status({ error, loading }) {
-  if (loading) return <Loader small>Đang tải…</Loader>;
+  if (loading) return <Loader small>Loading…</Loader>;
   if (error)
     return (
       <Typography textColor="danger600" tag="p">
@@ -81,11 +81,11 @@ function Overview() {
       <Status error={error} loading={loading} />
       {data && (
         <Flex gap={4} wrap="wrap">
-          <Stat label="Người dùng" value={fmtInt(data.totalUsers)} />
-          <Stat label="Đang dùng Pro / dùng thử" value={fmtInt(data.activeProUsers)} />
-          <Stat label="Bài sáng tác" value={fmtInt(data.totalPieces)} />
-          <Stat label="Đơn hàng đã trả" value={fmtInt(data.totalOrders)} />
-          <Stat label="Doanh thu" value={`${fmtInt(data.totalRevenue)} đ`} />
+          <Stat label="Users" value={fmtInt(data.totalUsers)} />
+          <Stat label="Active Pro / trial" value={fmtInt(data.activeProUsers)} />
+          <Stat label="Compositions" value={fmtInt(data.totalPieces)} />
+          <Stat label="Paid orders" value={fmtInt(data.totalOrders)} />
+          <Stat label="Revenue" value={`${fmtInt(data.totalRevenue)} VND`} />
         </Flex>
       )}
     </Box>
@@ -104,7 +104,7 @@ function GrantForm({ email, setEmail, onDone }) {
     setBusy(true);
     try {
       const r = await post(`${BASE}/grant`, { email, plan, days: days === '' ? undefined : Number(days) });
-      toggleNotification({ type: 'success', message: r.data?.message ?? 'Đã cập nhật gói' });
+      toggleNotification({ type: 'success', message: 'Plan updated' });
       onDone();
     } catch (e) {
       toggleNotification({ type: 'danger', message: errText(e) });
@@ -115,30 +115,30 @@ function GrantForm({ email, setEmail, onDone }) {
   return (
     <Box padding={4} background="neutral0" hasRadius shadow="tableShadow">
       <Typography variant="delta" tag="h3">
-        Cấp / thu hồi gói
+        Grant / revoke plan
       </Typography>
       <Flex gap={3} paddingTop={3} alignItems="flex-end" wrap="wrap">
         <Box style={{ flex: '2 1 240px' }}>
-          <TextInput aria-label="Email" placeholder="email@vi-du.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <TextInput aria-label="Email" placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Box>
         <Box style={{ flex: '1 1 140px' }}>
-          <SingleSelect aria-label="Gói" value={plan} onChange={(v) => setPlan(String(v))}>
+          <SingleSelect aria-label="Plan" value={plan} onChange={(v) => setPlan(String(v))}>
             <SingleSelectOption value="pro">Pro</SingleSelectOption>
-            <SingleSelectOption value="free">Về Free</SingleSelectOption>
+            <SingleSelectOption value="free">Back to Free</SingleSelectOption>
           </SingleSelect>
         </Box>
         {plan === 'pro' && (
           <Box style={{ flex: '1 1 160px' }}>
             <TextInput
-              aria-label="Số ngày"
-              placeholder="Số ngày (trống = mãi mãi)"
+              aria-label="Days"
+              placeholder="Days (empty = no expiry)"
               value={days}
               onChange={(e) => setDays(e.target.value.replace(/[^0-9]/g, ''))}
             />
           </Box>
         )}
         <Button onClick={submit} loading={busy} disabled={!email.includes('@')}>
-          Áp dụng
+          Apply
         </Button>
       </Flex>
     </Box>
@@ -155,15 +155,15 @@ function Users({ canGrant }) {
       <Flex gap={3}>
         <Box style={{ flex: 1 }}>
           <TextInput
-            aria-label="Tìm người dùng"
-            placeholder="Tìm theo email hoặc tên"
+            aria-label="Search users"
+            placeholder="Search by email or name"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && setSearch(q.trim())}
           />
         </Box>
         <Button variant="secondary" onClick={() => setSearch(q.trim())}>
-          Tìm
+          Search
         </Button>
       </Flex>
       {canGrant && <GrantForm email={email} setEmail={setEmail} onDone={reload} />}
@@ -176,16 +176,16 @@ function Users({ canGrant }) {
                 <Typography variant="sigma">Email</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Tên</Typography>
+                <Typography variant="sigma">Name</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Gói</Typography>
+                <Typography variant="sigma">Plan</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Hết hạn</Typography>
+                <Typography variant="sigma">Expires</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Tạo lúc</Typography>
+                <Typography variant="sigma">Created</Typography>
               </Th>
               {canGrant && <Th />}
             </Tr>
@@ -203,7 +203,7 @@ function Users({ canGrant }) {
                   <Badge active={u.plan !== 'free'}>{u.plan}</Badge>
                 </Td>
                 <Td>
-                  <Typography>{u.plan === 'free' ? '—' : u.expires ? fmtDay(u.expires) : 'không hết hạn'}</Typography>
+                  <Typography>{u.plan === 'free' ? '—' : u.expires ? fmtDay(u.expires) : 'never'}</Typography>
                 </Td>
                 <Td>
                   <Typography>{fmtDay(u.created)}</Typography>
@@ -211,7 +211,7 @@ function Users({ canGrant }) {
                 {canGrant && (
                   <Td>
                     <Button variant="tertiary" size="S" onClick={() => setEmail(u.email)}>
-                      Chọn
+                      Select
                     </Button>
                   </Td>
                 )}
@@ -220,14 +220,14 @@ function Users({ canGrant }) {
           </Tbody>
         </Table>
       )}
-      {data && data.length === 0 && <Typography textColor="neutral600">Không có người dùng khớp.</Typography>}
+      {data && data.length === 0 && <Typography textColor="neutral600">No matching users.</Typography>}
     </Flex>
   );
 }
 
 // ----------------------------------------------------------------------------------------------------- Báo cáo
 
-const REASONS = { copyright: 'Bản quyền', spam: 'Spam', inappropriate: 'Không phù hợp', other: 'Khác' };
+const REASONS = { copyright: 'Copyright', spam: 'Spam', inappropriate: 'Inappropriate', other: 'Other' };
 
 function Reports({ canModerate }) {
   const { post, del } = useFetchClient();
@@ -245,25 +245,25 @@ function Reports({ canModerate }) {
   return (
     <Box paddingTop={4}>
       <Status error={error} loading={loading} />
-      {data && data.length === 0 && <Typography textColor="neutral600">Chưa có báo cáo nào.</Typography>}
+      {data && data.length === 0 && <Typography textColor="neutral600">No reports yet.</Typography>}
       {data && data.length > 0 && (
         <Table colCount={canModerate ? 6 : 5} rowCount={data.length + 1}>
           <Thead>
             <Tr>
               <Th>
-                <Typography variant="sigma">Lúc</Typography>
+                <Typography variant="sigma">Time</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Bài / link</Typography>
+                <Typography variant="sigma">Piece / link</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Lý do</Typography>
+                <Typography variant="sigma">Reason</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Chi tiết</Typography>
+                <Typography variant="sigma">Details</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Trạng thái</Typography>
+                <Typography variant="sigma">Status</Typography>
               </Th>
               {canModerate && <Th />}
             </Tr>
@@ -287,24 +287,24 @@ function Reports({ canModerate }) {
                   <Typography>{r.details ?? '—'}</Typography>
                 </Td>
                 <Td>
-                  <Badge active={!r.resolved}>{r.resolved ? 'Đã xử lý' : 'Chờ xử lý'}</Badge>
+                  <Badge active={!r.resolved}>{r.resolved ? 'Resolved' : 'Pending'}</Badge>
                 </Td>
                 {canModerate && (
                   <Td>
                     {!r.resolved && (
                       <Flex gap={2}>
-                        <Button variant="tertiary" size="S" onClick={() => act(() => post(`${BASE}/reports/${encodeURIComponent(r.id)}/dismiss`), 'Đã đánh dấu không vi phạm')}>
-                          Không vi phạm
+                        <Button variant="tertiary" size="S" onClick={() => act(() => post(`${BASE}/reports/${encodeURIComponent(r.id)}/dismiss`), 'Marked as not a violation')}>
+                          Not a violation
                         </Button>
                         <Button
                           variant="danger-light"
                           size="S"
                           onClick={() =>
-                            window.confirm(`Gỡ link /s/${r.shareCode}? Người mở link sẽ thấy "không còn".`) &&
-                            act(() => del(`${BASE}/shares/${encodeURIComponent(r.shareCode)}`), 'Đã gỡ link')
+                            window.confirm(`Remove link /s/${r.shareCode}? People opening it will see "no longer available".`) &&
+                            act(() => del(`${BASE}/shares/${encodeURIComponent(r.shareCode)}`), 'Link removed')
                           }
                         >
-                          Gỡ link
+                          Remove link
                         </Button>
                       </Flex>
                     )}
@@ -322,9 +322,10 @@ function Reports({ canModerate }) {
 // ----------------------------------------------------------------------------------------------------- Nhật ký
 
 const ACTIONS = {
-  grant: 'Cấp / thu gói',
-  remove_share: 'Gỡ link chia sẻ',
-  dismiss_report: 'Báo cáo không vi phạm',
+  grant: 'Grant / revoke plan',
+  remove_share: 'Remove share link',
+  dismiss_report: 'Report dismissed',
+  refund_order: 'Refund order',
 };
 
 function Logs() {
@@ -332,25 +333,25 @@ function Logs() {
   return (
     <Box paddingTop={4}>
       <Status error={error} loading={loading} />
-      {data && data.length === 0 && <Typography textColor="neutral600">Chưa có thao tác nào.</Typography>}
+      {data && data.length === 0 && <Typography textColor="neutral600">No actions yet.</Typography>}
       {data && data.length > 0 && (
         <Table colCount={5} rowCount={data.length + 1}>
           <Thead>
             <Tr>
               <Th>
-                <Typography variant="sigma">Lúc</Typography>
+                <Typography variant="sigma">Time</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Người thao tác</Typography>
+                <Typography variant="sigma">By</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Thao tác</Typography>
+                <Typography variant="sigma">Action</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Đối tượng</Typography>
+                <Typography variant="sigma">Target</Typography>
               </Th>
               <Th>
-                <Typography variant="sigma">Chi tiết</Typography>
+                <Typography variant="sigma">Details</Typography>
               </Th>
             </Tr>
           </Thead>
@@ -389,18 +390,18 @@ const App = () => {
   } = useRBAC(PERMS);
   return (
     <Page.Main>
-      <Page.Title>PiEm · Quản trị</Page.Title>
+      <Page.Title>PiEm Admin</Page.Title>
       <Layouts.Header
-        title="PiEm · Quản trị"
-        subtitle="Người dùng, gói Pro, báo cáo vi phạm và nhật ký của máy chủ PiEm. Chiến dịch và mã khuyến mãi soạn ở Content Manager."
+        title="PiEm Admin"
+        subtitle="Users, Pro plans, abuse reports and the PiEm server audit log. Customers and orders are in Content Manager (synced automatically); campaigns and promo codes are edited there too."
       />
       <Layouts.Content>
         <Tabs.Root defaultValue="overview">
-          <Tabs.List aria-label="Quản trị PiEm">
-            <Tabs.Trigger value="overview">Tổng quan</Tabs.Trigger>
-            <Tabs.Trigger value="users">Người dùng</Tabs.Trigger>
-            <Tabs.Trigger value="reports">Báo cáo vi phạm</Tabs.Trigger>
-            <Tabs.Trigger value="logs">Nhật ký</Tabs.Trigger>
+          <Tabs.List aria-label="PiEm admin">
+            <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+            <Tabs.Trigger value="users">Users</Tabs.Trigger>
+            <Tabs.Trigger value="reports">Abuse reports</Tabs.Trigger>
+            <Tabs.Trigger value="logs">Audit log</Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="overview">
             <Overview />

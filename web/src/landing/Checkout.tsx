@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { encode } from 'uqr';
 import { createCheckout, getOrder, redeemPromo, type CheckoutResponse } from '../account/api';
+import { formatMmSs, useCountdown } from '../license/orderTimer';
 import { t } from '../i18n';
 import { daysLeft, refreshLicense, startTrial, useLicense } from '../license/entitlements';
 import { formatVnd, PLANS, type PlanOption } from '../license/plans';
@@ -38,6 +39,7 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
   const [plan, setPlan] = useState<PlanOption>(initialPlan);
   const [checkout, setCheckout] = useState<CheckoutResponse | null>(null);
   const [paid, setPaid] = useState(false);
+  const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [promo, setPromo] = useState('');
@@ -46,7 +48,7 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
   useEffect(() => setPlan(initialPlan), [initialPlan]);
 
   useEffect(() => {
-    if (!checkout || paid) return;
+    if (!checkout || paid || expired) return;
     const id = window.setInterval(async () => {
       try {
         const order = await getOrder(checkout.orderCode);
@@ -54,19 +56,23 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
           setPaid(true);
           window.clearInterval(id);
           await refreshLicense();
+        } else if (order.status === 'cancelled') {
+          setExpired(true);
+          window.clearInterval(id);
         }
       } catch {
         // lỗi mạng → chờ lượt sau
       }
     }, 2500);
     return () => window.clearInterval(id);
-  }, [checkout, paid]);
+  }, [checkout, paid, expired]);
 
   const buy = async () => {
     setBusy(true);
     setError(null);
     try {
       const res = await createCheckout(plan);
+      setExpired(false);
       setCheckout(res);
       if (res.checkoutUrl && !res.checkoutUrl.includes('mock_checkout')) window.open(res.checkoutUrl, '_blank', 'noopener,noreferrer');
     } catch (e) {
@@ -113,7 +119,20 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
       </div>
     );
 
-  if (checkout) return <PaymentView checkout={checkout} plan={plan} onBack={() => setCheckout(null)} />;
+  if (checkout)
+    return (
+      <PaymentView
+        checkout={checkout}
+        plan={plan}
+        expired={expired}
+        busy={busy}
+        onRenew={() => void buy()}
+        onBack={() => {
+          setCheckout(null);
+          setExpired(false);
+        }}
+      />
+    );
 
   return (
     <div className="lp-checkout-wrap">
@@ -168,8 +187,26 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
 }
 
 /** Màn hình chờ thanh toán: mã QR VietQR, các bước, trạng thái chờ; báo rõ khi máy chủ chưa bật PayOS. */
-export function PaymentView({ checkout, plan, onBack }: { checkout: CheckoutResponse; plan: PlanOption; onBack: () => void }) {
+export function PaymentView({
+  checkout,
+  plan,
+  onBack,
+  expired: expiredProp = false,
+  busy = false,
+  onRenew,
+}: {
+  checkout: CheckoutResponse;
+  plan: PlanOption;
+  onBack: () => void;
+  /** Máy chủ đã huỷ đơn (quá 10 phút chưa thanh toán). */
+  expired?: boolean;
+  busy?: boolean;
+  /** Tạo đơn + mã QR mới cùng gói. */
+  onRenew?: () => void;
+}) {
   const info = PLANS.find((p) => p.id === plan);
+  const left = useCountdown(checkout.expiresAt);
+  const expired = expiredProp || left === 0;
   // Máy chủ chưa cấu hình PayOS → đơn giả (?mock_checkout=…), không thanh toán được ngoài chế độ dev.
   if (checkout.checkoutUrl.includes('mock_checkout'))
     return (
@@ -186,6 +223,25 @@ export function PaymentView({ checkout, plan, onBack }: { checkout: CheckoutResp
       </div>
     );
   const qr = checkout.qrCode && !checkout.qrCode.startsWith('vietqr://mock') ? checkout.qrCode : null;
+  if (expired)
+    return (
+      <div className="lp-card lp-pay">
+        <div className="lp-notice">
+          <h3>{t('Mã thanh toán đã hết hạn')}</h3>
+          <p>{t('Đơn {code} chưa được thanh toán trong 10 phút nên đã bị huỷ. Nếu bạn vừa chuyển khoản, gói Pro vẫn được kích hoạt khi tiền về — không cần trả lại.', { code: checkout.orderCode })}</p>
+        </div>
+        <div className="lp-actions">
+          {onRenew && (
+            <button type="button" className="lp-btn lp-btn-primary" disabled={busy} onClick={onRenew}>
+              {t('Tạo mã mới')}
+            </button>
+          )}
+          <button type="button" className="lp-btn lp-btn-ghost" onClick={() => onBack()}>
+            {t('Chọn gói khác')}
+          </button>
+        </div>
+      </div>
+    );
   return (
     <div className={`lp-card lp-pay${qr ? ' has-qr' : ''}`}>
       {qr && (
@@ -204,6 +260,7 @@ export function PaymentView({ checkout, plan, onBack }: { checkout: CheckoutResp
         <p className="lp-waiting">
           <span className="lp-spinner" aria-hidden /> {t('Đang chờ xác nhận thanh toán…')}
         </p>
+        {left !== null && <p className="lp-muted lp-small">{t('Mã QR hết hạn sau {time}', { time: formatMmSs(left) })}</p>}
         <div className="lp-actions">
           <a className="lp-btn lp-btn-primary" href={checkout.checkoutUrl} target="_blank" rel="noopener noreferrer">
             {t('Mở trang thanh toán PayOS')}

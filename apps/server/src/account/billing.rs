@@ -39,7 +39,12 @@ pub struct CheckoutResponse {
     pub qr_code: Option<String>,
     pub amount: i64,
     pub description: String,
+    /// Hạn thanh toán (ms): quá hạn thì đơn bị huỷ (xem [`ORDER_TTL_MS`]).
+    pub expires_at: i64,
 }
+
+/// Đơn chưa thanh toán sau 10 phút thì bị huỷ (link PayOS cũng hết hạn cùng lúc nhờ `expiredAt`).
+pub const ORDER_TTL_MS: i64 = 10 * 60 * 1000;
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -145,6 +150,8 @@ pub async fn checkout(
             "description": desc,
             "cancelUrl": cancel_url,
             "returnUrl": return_url,
+            // PayOS tự khoá link sau thời điểm này (giây Unix); không nằm trong chữ ký.
+            "expiredAt": (now + ORDER_TTL_MS) / 1000,
             "signature": signature
         });
 
@@ -186,6 +193,7 @@ pub async fn checkout(
                 qr_code,
                 amount,
                 description: desc.to_string(),
+                expires_at: now + ORDER_TTL_MS,
             }));
         } else {
             let err_msg = payos_res["desc"].as_str().unwrap_or("Không tạo được link thanh toán");
@@ -215,6 +223,7 @@ pub async fn checkout(
         qr_code: Some(mock_qr),
         amount,
         description: desc.to_string(),
+        expires_at: now + ORDER_TTL_MS,
     }))
 }
 
@@ -520,5 +529,136 @@ pub async fn admin_refund(
         None => Err(ApiError::new(StatusCode::NOT_FOUND, "Không tìm thấy đơn hàng")),
         Some(false) => Err(ApiError::bad_request("Chỉ hoàn tiền được đơn đã thanh toán")),
         Some(true) => Ok(Json(json!({ "ok": true, "orderCode": order_code, "status": "refunded" }))),
+    }
+}
+
+// ─────────────────────────────── Huỷ đơn quá hạn ───────────────────────────────
+
+/// Đơn `pending` tạo trước `cutoff` (mã đơn, có phải link PayOS thật không).
+pub fn stale_pending_orders(c: &Connection, cutoff: i64) -> rusqlite::Result<Vec<(i64, bool)>> {
+    let mut st = c.prepare(
+        "SELECT order_code, payment_link IS NOT NULL AND payment_link NOT LIKE '%mock_checkout%' FROM orders
+         WHERE status = 'pending' AND created < ?1 ORDER BY created LIMIT 100",
+    )?;
+    st.query_map([cutoff], |r| Ok((r.get(0)?, r.get(1)?)))?.collect()
+}
+
+/// Huỷ một đơn còn `pending` (không đụng đơn đã thanh toán trong lúc đó). Trả true nếu đã huỷ.
+pub fn cancel_order(c: &Connection, order_code: i64, now: i64) -> rusqlite::Result<bool> {
+    Ok(c.execute(
+        "UPDATE orders SET status = 'cancelled', updated = ?1 WHERE order_code = ?2 AND status = 'pending'",
+        params![now, order_code],
+    )? > 0)
+}
+
+/// Hỏi PayOS trạng thái link: `Ok(Some("PAID" | "PENDING" | "CANCELLED" | "EXPIRED" | …))`; `Ok(None)` nếu PayOS không
+/// có đơn này; `Err` nếu lỗi mạng (thử lại lượt sau).
+async fn payos_status(client: &reqwest::Client, cid: &str, key: &str, order_code: i64) -> Result<Option<String>, ()> {
+    let r = client
+        .get(format!("https://api-merchant.payos.vn/v2/payment-requests/{order_code}"))
+        .header("x-client-id", cid)
+        .header("x-api-key", key)
+        .send()
+        .await
+        .map_err(|_| ())?;
+    if r.status().is_server_error() {
+        return Err(());
+    }
+    let v: Value = r.json().await.map_err(|_| ())?;
+    if v["code"].as_str() != Some("00") {
+        return Ok(None);
+    }
+    Ok(v["data"]["status"].as_str().map(|s| s.to_string()))
+}
+
+async fn payos_cancel(client: &reqwest::Client, cid: &str, key: &str, order_code: i64) {
+    let res = client
+        .post(format!("https://api-merchant.payos.vn/v2/payment-requests/{order_code}/cancel"))
+        .header("x-client-id", cid)
+        .header("x-api-key", key)
+        .json(&json!({ "cancellationReason": "Quá 10 phút chưa thanh toán" }))
+        .send()
+        .await;
+    if let Err(e) = res {
+        eprintln!("PayOS: huỷ link đơn {order_code} lỗi: {e}");
+    }
+}
+
+impl AccountState {
+    /// Mỗi phút: đơn chưa thanh toán quá [`ORDER_TTL_MS`] → hỏi PayOS (lỡ webhook mà khách đã trả thì ghi nhận thanh
+    /// toán), còn lại huỷ link PayOS và đặt `cancelled`. Tiền về sau khi đã huỷ vẫn được ghi nhận qua webhook.
+    pub fn spawn_order_expiry(self) {
+        tokio::spawn(async move {
+            let _ = rustls::crypto::ring::default_provider().install_default();
+            let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).build().ok();
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(60));
+            loop {
+                tick.tick().await;
+                let now = self.now();
+                let Ok(stale) = self.db.call(move |c| Ok(stale_pending_orders(c, now - ORDER_TTL_MS)?)).await else {
+                    continue;
+                };
+                let payos = match (&self.cfg.payos_client_id, &self.cfg.payos_api_key, &client) {
+                    (Some(cid), Some(key), Some(cl)) => Some((cid.clone(), key.clone(), cl.clone())),
+                    _ => None,
+                };
+                for (code, real) in stale {
+                    if let (true, Some((cid, key, cl))) = (real, &payos) {
+                        match payos_status(cl, cid, key, code).await.as_ref().map(|s| s.as_deref()) {
+                            Ok(Some("PAID")) => {
+                                let now = self.now();
+                                let _ = self.db.call(move |c| Ok(apply_successful_payment(c, code, None, now)?)).await;
+                                eprintln!("Đơn {code}: PayOS báo đã thanh toán (lỡ webhook) → ghi nhận");
+                                continue;
+                            }
+                            Ok(Some("PENDING")) | Ok(Some("PROCESSING")) => payos_cancel(cl, cid, key, code).await,
+                            Ok(_) => {}
+                            // Không hỏi được PayOS: để lượt sau.
+                            Err(()) => continue,
+                        }
+                    }
+                    let now = self.now();
+                    if let Ok(true) = self.db.call(move |c| Ok(cancel_order(c, code, now)?)).await {
+                        eprintln!("Đơn {code}: quá 10 phút chưa thanh toán → huỷ");
+                    }
+                }
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+mod expiry_tests {
+    use super::*;
+    use crate::account::Db;
+
+    #[test]
+    fn stale_orders_are_cancelled_but_paid_ones_untouched() {
+        let db = Db::open_in_memory().unwrap();
+        db.with_conn(|c| {
+            c.execute("INSERT INTO users (id, email, created) VALUES ('u', 'u@example.com', 0)", []).unwrap();
+            for (code, status, created, link) in [
+                (1, "pending", 0, Some("https://pay.payos.vn/web/x")),
+                (2, "pending", 0, None),
+                (3, "paid", 0, None),
+                (4, "pending", 9 * 60_000, Some("https://piano.example.com/?mock_checkout=4")),
+            ] {
+                c.execute(
+                    "INSERT INTO orders (id, user_id, order_code, plan, amount, status, payment_link, created, updated)
+                     VALUES (?1, 'u', ?2, 'pro_month', 99000, ?3, ?4, ?5, ?5)",
+                    params![format!("o{code}"), code, status, link, created],
+                )
+                .unwrap();
+            }
+            let now = 10 * 60_000 + 1;
+            let stale = stale_pending_orders(c, now - ORDER_TTL_MS).unwrap();
+            assert_eq!(stale, vec![(1, true), (2, false)]);
+            assert!(cancel_order(c, 2, now).unwrap());
+            assert!(!cancel_order(c, 3, now).unwrap(), "đơn đã thanh toán không bị huỷ");
+            // Tiền về sau khi huỷ vẫn được ghi nhận.
+            assert!(apply_successful_payment(c, 2, None, now).unwrap().is_some());
+            let st: String = c.query_row("SELECT status FROM orders WHERE order_code = 2", [], |r| r.get(0)).unwrap();
+            assert_eq!(st, "paid");
+        });
     }
 }

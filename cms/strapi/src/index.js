@@ -17,6 +17,6 @@ module.exports = {
       registrationToken: null,
       roles: role ? [role.id] : [],
     });
-    strapi.log.info(`Đã tạo tài khoản quản trị đầu tiên: ${email}`);
+    strapi.log.info(`Created the first admin account: ${email}`);
   },
 };

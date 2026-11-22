@@ -88,11 +88,11 @@ const controller = ({ strapi }) => ({
   async receive(ctx) {
     if (!tokenOk(ctx.request.header.authorization)) {
       ctx.status = 401;
-      ctx.body = { error: 'sai hoặc thiếu token' };
+      ctx.body = { error: 'missing or invalid token' };
       return;
     }
     const { users = [], orders = [] } = ctx.request.body ?? {};
-    if (!Array.isArray(users) || !Array.isArray(orders)) return ctx.badRequest('users / orders phải là mảng');
+    if (!Array.isArray(users) || !Array.isArray(orders)) return ctx.badRequest('users / orders must be arrays');
     await syncing.run(true, async () => {
       for (const u of users) if (u && typeof u.piemId === 'string') await upsertCustomer(strapi, u);
       for (const o of orders) if (o && o.orderCode !== undefined) await upsertOrder(strapi, o);
@@ -103,7 +103,7 @@ const controller = ({ strapi }) => ({
 
 async function refundOnServer(code, note, actor) {
   const token = process.env.PIEM_ADMIN_TOKEN;
-  if (!token) throw new errors.ApplicationError('CMS chưa đặt PIEM_ADMIN_TOKEN — không hoàn tiền được');
+  if (!token) throw new errors.ApplicationError('CMS is missing PIEM_ADMIN_TOKEN — cannot refund');
   let res;
   try {
     res = await fetch(`${server()}/api/admin/orders/${encodeURIComponent(code)}/refund`, {
@@ -113,11 +113,11 @@ async function refundOnServer(code, note, actor) {
       signal: AbortSignal.timeout(15_000),
     });
   } catch (e) {
-    throw new errors.ApplicationError(`Không gọi được máy chủ PiEm: ${e.message}`);
+    throw new errors.ApplicationError(`Cannot reach the PiEm server: ${e.message}`);
   }
   if (!res.ok) {
     const data = await res.json().catch(() => null);
-    throw new errors.ApplicationError(`Máy chủ PiEm từ chối hoàn tiền: ${data?.error ?? res.status}`);
+    throw new errors.ApplicationError(`The PiEm server rejected the refund (HTTP ${res.status}${data?.error ? `: ${data.error}` : ''})`);
   }
 }
 
@@ -128,7 +128,7 @@ function registerGuard(strapi) {
     if ((uid !== CUSTOMER && uid !== ORDER) || !WRITE_ACTIONS.has(action) || syncing.getStore()) return next();
     if (uid === CUSTOMER || action !== 'update') {
       throw new errors.ApplicationError(
-        'Dữ liệu này đồng bộ tự động từ máy chủ PiEm. Chỉ được đánh dấu hoàn tiền (status = refunded) và ghi chú cho đơn hàng.',
+        'This data is synced automatically from the PiEm server. You can only mark an order as refunded (status = refunded) and edit its refund note.',
       );
     }
     const current = await strapi.documents(ORDER).findOne({ documentId: params.documentId });
@@ -137,10 +137,10 @@ function registerGuard(strapi) {
     const note = typeof data.refund_note === 'string' ? data.refund_note : current.refund_note;
     const wantRefund = data.status === 'refunded' && current.status !== 'refunded';
     if (data.status && data.status !== current.status && !wantRefund) {
-      throw new errors.ApplicationError('Chỉ được đổi trạng thái đơn sang "refunded" (hoàn tiền).');
+      throw new errors.ApplicationError('The only allowed status change is to "refunded".');
     }
     if (wantRefund) {
-      if (current.status !== 'paid') throw new errors.ApplicationError('Chỉ hoàn tiền được đơn đã thanh toán (paid).');
+      if (current.status !== 'paid') throw new errors.ApplicationError('Only paid orders can be refunded.');
       const actor = strapi.requestContext?.get?.()?.state?.user?.email;
       await refundOnServer(current.order_code, note, actor);
     }

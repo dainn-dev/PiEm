@@ -104,6 +104,7 @@ async fn main() {
     });
     accounts.clone().spawn_purge();
     accounts.clone().spawn_cms_sync();
+    accounts.clone().spawn_order_expiry();
 
     // OMR dùng chung tài khoản / DB: đăng nhập + hạn mức trang theo gói (khi `PIEM_CONTENT_OPEN` tắt).
     let state = AppState::new(

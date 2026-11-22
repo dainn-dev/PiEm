@@ -1890,4 +1890,9 @@ export const EN = {
   'Đổi mật khẩu': 'Change password',
   'Mật khẩu hiện tại': 'Current password',
   'Lưu mật khẩu': 'Save password',
+  // ── Landing page web (web/src/landing) ──
+  'Mã QR hết hạn sau {time}': 'QR code expires in {time}',
+  'Mã thanh toán đã hết hạn': 'Payment code expired',
+  'Tạo mã mới': 'Create a new code',
+  'Đơn {code} chưa được thanh toán trong 10 phút nên đã bị huỷ. Nếu bạn vừa chuyển khoản, gói Pro vẫn được kích hoạt khi tiền về — không cần trả lại.': "Order {code} wasn't paid within 10 minutes, so it was cancelled. If you just made the transfer, Pro will still be activated when the money arrives — no need to pay again.",
 } as const satisfies Record<string, string>;

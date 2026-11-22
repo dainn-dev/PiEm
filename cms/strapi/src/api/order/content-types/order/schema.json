@@ -4,8 +4,8 @@
   "info": {
     "singularName": "order",
     "pluralName": "orders",
-    "displayName": "Đơn hàng",
-    "description": "Đơn mua PiEm Pro — đồng bộ tự động từ máy chủ PiEm. Chỉ sửa được: đổi trạng thái đơn đã thanh toán sang \"refunded\" (hoàn tiền, thu lại thời hạn Pro) và ghi chú hoàn tiền."
+    "displayName": "Order",
+    "description": "PiEm Pro orders — synced automatically from the PiEm server. Only editable: set a paid order to \"refunded\" (refunds it and revokes the Pro time) and the refund note."
   },
   "options": {
     "draftAndPublish": false
@@ -19,12 +19,21 @@
     },
     "status": {
       "type": "enumeration",
-      "enum": ["pending", "paid", "cancelled", "refunded"],
+      "enum": [
+        "pending",
+        "paid",
+        "cancelled",
+        "refunded"
+      ],
       "default": "pending"
     },
     "plan": {
       "type": "enumeration",
-      "enum": ["pro_month", "pro_year", "pro_lifetime"]
+      "enum": [
+        "pro_month",
+        "pro_year",
+        "pro_lifetime"
+      ]
     },
     "amount": {
       "type": "integer"

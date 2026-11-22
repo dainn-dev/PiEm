@@ -8,11 +8,11 @@ export default {
     app.addMenuLink({
       to: `plugins/${PLUGIN}`,
       icon: Shield,
-      intlLabel: { id: `${PLUGIN}.plugin.name`, defaultMessage: 'PiEm · Quản trị' },
+      intlLabel: { id: `${PLUGIN}.plugin.name`, defaultMessage: 'PiEm Admin' },
       Component: () => import('./pages/App.jsx'),
       permissions: [{ action: `plugin::${PLUGIN}.read`, subject: null }],
     });
-    app.registerPlugin({ id: PLUGIN, name: 'PiEm · Quản trị' });
+    app.registerPlugin({ id: PLUGIN, name: 'PiEm Admin' });
   },
   bootstrap() {},
 };

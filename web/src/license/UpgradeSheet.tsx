@@ -1,6 +1,7 @@
 // Bảng nâng cấp Pro: bảng so sánh Free / Pro, dùng thử 14 ngày, mua gói (PayOS / VietQR).
 import { useEffect, useState } from 'react';
 import { createCheckout, getOrder, redeemPromo, type CheckoutResponse } from '../account/api';
+import { formatMmSs, useCountdown } from './orderTimer';
 import { t, type MsgKey } from '../i18n';
 import { IconCheck, IconCrown } from '../ui/library/icons';
 import { daysLeft, refreshLicense, startTrial, useLicense } from './entitlements';
@@ -27,6 +28,9 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
   const [selectedPlan, setSelectedPlan] = useState<PlanOption>('pro_year');
   const [checkout, setCheckout] = useState<CheckoutResponse | null>(null);
   const [paidSuccess, setPaidSuccess] = useState(false);
+  const [expired, setExpired] = useState(false);
+  const left = useCountdown(checkout?.expiresAt);
+  const isExpired = expired || left === 0;
   const [promoCode, setPromoCode] = useState(initialPromoCode ?? '');
   const [promoSuccess, setPromoSuccess] = useState<string | null>(null);
   const [promoBusy, setPromoBusy] = useState(false);
@@ -39,7 +43,7 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
 
   // Polling trạng thái đơn hàng khi đang mở màn hình thanh toán
   useEffect(() => {
-    if (!checkout || paidSuccess) return;
+    if (!checkout || paidSuccess || expired) return;
     const interval = window.setInterval(async () => {
       try {
         const order = await getOrder(checkout.orderCode);
@@ -51,6 +55,9 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
             onClose();
             onUnlocked?.();
           }, 2000);
+        } else if (order.status === 'cancelled') {
+          setExpired(true);
+          window.clearInterval(interval);
         }
       } catch {
         // lỗi mạng thì bỏ qua, chờ lượt poll sau
@@ -58,7 +65,7 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
     }, 2500);
 
     return () => window.clearInterval(interval);
-  }, [checkout, paidSuccess, onClose, onUnlocked]);
+  }, [checkout, paidSuccess, expired, onClose, onUnlocked]);
 
   const cell = (v: MsgKey | true) => (v === true ? <IconCheck size={18} /> : t(v));
 
@@ -91,6 +98,7 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
     setError(null);
     try {
       const res = await createCheckout(selectedPlan);
+      setExpired(false);
       setCheckout(res);
       // Tự động mở trang PayOS trên tab mới nếu có checkoutUrl ngoài
       if (res.checkoutUrl && !res.checkoutUrl.includes('mock_checkout')) {
@@ -147,6 +155,21 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                 <h3 style={{ margin: '0 0 8px', fontSize: 18 }}>✓ {t('Thanh toán thành công! Chúc mừng bạn đã nâng cấp PiEm Pro')}</h3>
                 <p style={{ margin: 0, fontSize: 14 }}>{t('Đang mở khoá các tính năng Pro…')}</p>
               </div>
+            ) : isExpired ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: 12, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <h3 style={{ margin: 0, fontSize: 16 }}>{t('Mã thanh toán đã hết hạn')}</h3>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--muted, #94a3b8)' }}>
+                  {t('Đơn {code} chưa được thanh toán trong 10 phút nên đã bị huỷ. Nếu bạn vừa chuyển khoản, gói Pro vẫn được kích hoạt khi tiền về — không cần trả lại.', { code: checkout.orderCode })}
+                </p>
+                <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+                  <button type="button" className="lib-btn primary" disabled={busy} onClick={() => void startCheckout()}>
+                    {t('Tạo mã mới')}
+                  </button>
+                  <button type="button" className="lib-btn" onClick={() => setCheckout(null)}>
+                    {t('Quay lại')}
+                  </button>
+                </div>
+              </div>
             ) : (
               <>
                 <div style={{ padding: '16px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: 12, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
@@ -162,6 +185,7 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, color: 'var(--muted, #94a3b8)' }}>
                   <span style={{ animation: 'spin 1.5s linear infinite', display: 'inline-block' }}>⏳</span>
                   {t('Đang chờ xác nhận thanh toán…')}
+                  {left !== null && <span>· {t('Mã QR hết hạn sau {time}', { time: formatMmSs(left) })}</span>}
                 </div>
 
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>

@@ -4,8 +4,8 @@
   "info": {
     "singularName": "customer",
     "pluralName": "customers",
-    "displayName": "Khách hàng",
-    "description": "Tài khoản PiEm — đồng bộ tự động từ máy chủ PiEm (chỉ đọc). Xoá tài khoản trong app thì mục này bị xoá."
+    "displayName": "Customer",
+    "description": "PiEm accounts — synced automatically from the PiEm server (read-only). Deleted when the user deletes their account."
   },
   "options": {
     "draftAndPublish": false
@@ -21,7 +21,11 @@
     },
     "plan": {
       "type": "enumeration",
-      "enum": ["free", "trial", "pro"],
+      "enum": [
+        "free",
+        "trial",
+        "pro"
+      ],
       "default": "free"
     },
     "pro_expires": {

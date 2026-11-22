@@ -2,10 +2,10 @@
   "name": "piem-admin",
   "version": "0.1.0",
   "private": true,
-  "description": "Trang quản trị PiEm trong Strapi: thống kê, người dùng / cấp Pro, báo cáo vi phạm, nhật ký (gọi API admin của piem-server).",
+  "description": "PiEm admin page in Strapi: stats, users / Pro grants, abuse reports, audit log (calls the piem-server admin API).",
   "strapi": {
     "kind": "plugin",
     "name": "piem-admin",
-    "displayName": "PiEm · Quản trị"
+    "displayName": "PiEm Admin"
   }
 }
