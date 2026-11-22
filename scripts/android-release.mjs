@@ -2,6 +2,9 @@
 //
 //   node scripts/android-release.mjs [--install]      # --install: adb install -r lên thiết bị đang kết nối
 //
+// Trước khi build chạy scripts/licenses.mjs --check (giấy phép không hợp → dừng); sau build chép
+// THIRD_PARTY_NOTICES.txt, LICENSE.txt, EULA.txt vào release/android/ cạnh APK.
+//
 // Cần: ANDROID_HOME (SDK có NDK), JDK (JAVA_HOME — nếu trỏ vào ...\bin sẽ tự bỏ \bin), Windows Developer Mode.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
@@ -38,6 +41,11 @@ const env = {
 };
 const run = (cmd, opts = {}) => spawnSync(cmd, { cwd: ROOT, env, stdio: 'inherit', shell: true, ...opts });
 
+// Kiểm giấy phép phần đóng gói + sinh assets/THIRD_PARTY_NOTICES.txt (nằm trong APK qua web/dist) trước khi build.
+if (spawnSync(process.execPath, [join(ROOT, 'scripts/licenses.mjs'), '--check'], { cwd: ROOT, stdio: 'inherit' }).status !== 0) {
+  die('kiểm giấy phép thất bại (xem danh sách ở trên) — sửa rồi chạy lại');
+}
+
 console.log(`… tauri android build (NDK ${ndk.split(/[\\/]/).at(-1)}, JDK ${java})`);
 if (run('npx tauri android build --apk --target aarch64').status !== 0) die('build Android thất bại');
 
@@ -48,6 +56,15 @@ const outDir = join(ROOT, 'release', 'android');
 mkdirSync(outDir, { recursive: true });
 const out = join(outDir, `PiEm-${version}-arm64.apk`);
 copyFileSync(built, out);
+// Thông báo giấy phép đi kèm APK trong thư mục phát hành.
+for (const [src, name] of [
+  ['assets/THIRD_PARTY_NOTICES.txt', 'THIRD_PARTY_NOTICES.txt'],
+  ['LICENSE', 'LICENSE.txt'],
+  ['legal/EULA.txt', 'EULA.txt'],
+]) {
+  if (!existsSync(join(ROOT, src))) die(`thiếu ${src} (chạy node scripts/licenses.mjs)`);
+  copyFileSync(join(ROOT, src), join(outDir, name));
+}
 
 const buildTools = join(sdk, 'build-tools');
 const apksigner = join(buildTools, readdirSync(buildTools).sort().at(-1), process.platform === 'win32' ? 'apksigner.bat' : 'apksigner');

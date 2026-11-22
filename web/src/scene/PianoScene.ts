@@ -80,6 +80,7 @@ export class PianoScene {
   private focus: [number, number] | null = null;
   private lastTime = performance.now();
   private raf = 0;
+  private paused = false;
   private disposed = false;
   private resizeObserver: ResizeObserver;
 
@@ -275,6 +276,18 @@ export class PianoScene {
     this.camera.position.set(target.x, target.y + Math.sin(el) * dist, target.z + Math.cos(el) * dist);
     this.camera.lookAt(target);
     this.controls.update();
+  }
+
+  /** Dừng / chạy lại vòng render (thư viện che kín màn đàn → không vẽ, đỡ tốn pin). */
+  setPaused(paused: boolean): void {
+    if (paused === this.paused || this.disposed) return;
+    this.paused = paused;
+    if (paused) {
+      cancelAnimationFrame(this.raf);
+    } else {
+      this.lastTime = performance.now();
+      this.raf = requestAnimationFrame(this.tick);
+    }
   }
 
   dispose(): void {

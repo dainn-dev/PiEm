@@ -1,0 +1,23 @@
+{
+  "chords": "C | Dm7/C | G7/B | C | Am/C | D7/C | G/B | Cmaj7/B",
+  "genre": "classical",
+  "id": "prelude-c",
+  "level": "intermediate",
+  "lh": "C4s E4e. rq C4s E4e. rq | C4s D4e. rq C4s D4e. rq | B3s D4e. rq B3s D4e. rq | C4s E4e. rq C4s E4e. rq | C4s E4e. rq C4s E4e. rq | C4s D4e. rq C4s D4e. rq | B3s D4e. rq B3s D4e. rq | B3s C4e. rq B3s C4e. rq",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "J. S. Bach, BWV 846",
+    "vi": "J. S. Bach, BWV 846"
+  },
+  "pro": true,
+  "rh": "re G4s C5s E5s G4s C5s E5s re G4s C5s E5s G4s C5s E5s | re A4s D5s F5s A4s D5s F5s re A4s D5s F5s A4s D5s F5s | re G4s D5s F5s G4s D5s F5s re G4s D5s F5s G4s D5s F5s | re G4s C5s E5s G4s C5s E5s re G4s C5s E5s G4s C5s E5s | re A4s E5s A5s A4s E5s A5s re A4s E5s A5s A4s E5s A5s | re F#4s A4s D5s F#4s A4s D5s re F#4s A4s D5s F#4s A4s D5s | re G4s D5s G5s G4s D5s G5s re G4s D5s G5s G4s D5s G5s | re E4s G4s C5s E4s G4s C5s re E4s G4s C5s E4s G4s C5s",
+  "sort": 210,
+  "tempo": 60,
+  "title": {
+    "en": "Prelude in C major (opening)",
+    "vi": "Prelude Đô trưởng (đoạn đầu)"
+  }
+}

@@ -139,8 +139,8 @@ export function StaffPrompt({ notes = [], clef = 'treble', done = 0, rhythm, mar
     })
       .then((osmd) => {
         if (cancelled || !rhythm) return;
-        // Tiết tấu: khung hẹp (điện thoại xoay ngang) mà OSMD xuống dòng → thu nhỏ tới khi vừa số dòng cho phép.
-        const maxLines = window.matchMedia('(max-width: 640px) and (orientation: portrait)').matches ? 2 : 1;
+        // Tiết tấu: luôn hiển thị 1 dòng ở chế độ ngang.
+        const maxLines = 1;
         for (let z = zoom * 0.85, i = 0; i < 4 && (osmd.GraphicSheet.MusicPages[0]?.MusicSystems.length ?? 1) > maxLines; z *= 0.85, i++) {
           osmd.Zoom = z;
           osmd.render();

@@ -1,0 +1,22 @@
+{
+  "chords": "C | C | C | C | C | C | G | C",
+  "genre": "kids",
+  "id": "row-row",
+  "level": "basic",
+  "lyrics": "Row, row, | row your boat | gent- ly down the | stream. | Mer- ri- ly, mer- ri- ly, | mer- ri- ly, mer- ri- ly, | life is but a | dream.",
+  "meter": [
+    6,
+    8
+  ],
+  "origin": {
+    "en": "American nursery rhyme, 19th century",
+    "vi": "Đồng dao Mỹ, thế kỷ 19"
+  },
+  "rh": "C4q.@1 C4q. | C4q D4e@2 E4q.@3 | E4q D4e E4q F4e@4 | G4h.@5 | C5e C5e C5e G4e G4e G4e | E4e E4e E4e C4e C4e C4e | G4q F4e E4q D4e | C4h.@1",
+  "sort": 100,
+  "tempo": 120,
+  "title": {
+    "en": "Row, Row, Row Your Boat",
+    "vi": "Chèo thuyền (Row, Row, Row Your Boat)"
+  }
+}

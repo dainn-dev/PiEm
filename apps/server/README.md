@@ -1,32 +1,150 @@
-# piem-server — server OMR cho bản web
+# piem-server — server cho bản web
 
-Nhận PDF/ảnh bản nhạc, chạy [Audiveris](https://github.com/Audiveris/audiveris) (crate `omr`), trả MusicXML (`.mxl`).
+- **OMR**: nhận PDF/ảnh bản nhạc, chạy [Audiveris](https://github.com/Audiveris/audiveris) (crate `omr`), trả MusicXML (`.mxl`).
+- **Tài khoản / bài sáng tác / chia sẻ / tiến độ học** (`src/account/`, SQLite qua `rusqlite` bản đóng gói): xem bên dưới.
+  Client TypeScript: `web/src/account/` (`api.ts`, `session.ts`).
 
 ```sh
 npm run server                     # = cargo run -p piem-server --release, nghe 127.0.0.1:8787
 npm run dev                        # Vite proxy /api → 127.0.0.1:8787
 ```
 
-Cần cài Audiveris 5.x (hoặc đặt `AUDIVERIS` trỏ tới file chạy).
+Cần cài Audiveris 5.x (hoặc đặt `AUDIVERIS` trỏ tới file chạy) cho OMR; không có thì phần tài khoản vẫn chạy.
+Thử đăng nhập khi dev: `PIEM_DEV=1 npm run server` (mã đăng nhập in ra log và trả trong `devCode`).
 
 | Biến môi trường | Mặc định | |
 |---|---|---|
-| `PIEM_OMR_ADDR` | `127.0.0.1:8787` | địa chỉ nghe |
+| `PIEM_ADDR` (hoặc `PIEM_OMR_ADDR`) | `127.0.0.1:8787` | địa chỉ nghe |
 | `PIEM_OMR_CACHE` | `<temp>/piem-omr-cache` | cache `.mxl`, khoá sha256(phiên bản Audiveris + nội dung file) |
 | `PIEM_OMR_WORK` | `<temp>/piem-omr-server` | thư mục tạm (xoá sau mỗi job và khi khởi động) |
 | `PIEM_OMR_TTL_MIN` | `15` | job đã xong bị xoá sau N phút |
+| `PIEM_DB` | `piem.db` cạnh file chạy | file SQLite (migration tự chạy khi khởi động) |
+| `PIEM_PUBLIC_URL` | `http://localhost:5173` | gốc trang web: link trong email, link chia sẻ, CORS |
+| `PIEM_ALLOWED_ORIGINS` | | origin khác được gọi API (phẩy ngăn cách); origin của `PIEM_PUBLIC_URL` và app Tauri luôn được phép |
+| `PIEM_SMTP_HOST` / `_PORT` / `_USER` / `_PASS` / `_FROM` | | gửi mã đăng nhập (465 = TLS, khác = STARTTLS; `PIEM_SMTP_TLS=none` chỉ để thử). Không có → in mã ra log |
+| `PIEM_GOOGLE_CLIENT_ID` | | bật đăng nhập Google (kiểm `aud` của ID token) |
+| `PIEM_TRUST_PROXY` | `0` | `1`: lấy IP khách từ `X-Real-IP` (sau nginx) để giới hạn tần suất |
+| `PIEM_DEV` | `0` | `1`: trả `devCode` khi xin mã — **không** dùng khi chạy công khai |
+| `PIEM_CONTENT_OPEN` | `0` | `1`: bản xem trước, mở hết — phát gói nội dung Pro cho mọi người **và tắt mọi giới hạn Free / Pro** (Free được lưu bài, tạo link chia sẻ, mời sửa chung; OMR không cần đăng nhập, không giới hạn trang) |
 
-## API
+## API OMR
 
 | | | |
 |---|---|---|
-| `POST /api/omr` | multipart, trường `file` (PDF/PNG/JPEG/TIFF, ≤ 30 MB) | `202 { jobId }` |
+| `POST /api/omr` | multipart, trường `file` (PDF/PNG/JPEG/TIFF, ≤ 30 MB) | `202 { jobId }` (áp gói: thêm `pages`, `omrPagesUsed`, `omrPagesLimit`) |
 | `GET /api/omr/{id}` | | `{ stage, message, fraction?, elapsed, name, cached?, error? }` |
 | `GET /api/omr/{id}/result` | | byte `.mxl` (`application/vnd.recordare.musicxml`), header `X-Omr-Cached`, `X-Omr-Name`; `409` nếu chưa xong |
 | `DELETE /api/omr/{id}` | huỷ, giết Audiveris nếu đang chạy | `204` |
 | `GET /api/omr/health` | | `{ ok, reason?, engine?, queued, running }` |
 
 Chỉ chạy một Audiveris một lúc (hàng đợi FIFO, tối đa 20 job chờ). Lỗi trả `{ error }` (tiếng Việt).
+
+Hạn mức theo gói (khi `PIEM_CONTENT_OPEN` tắt): `POST /api/omr` cần đăng nhập (Bearer hoặc cookie `piem_session`)
+→ không có / hết phiên: `401 { error, code: "sign_in_required" }`. Mỗi tháng (giờ Việt Nam) Free 3 trang, Pro / dùng
+thử 200 trang; số trang = số trang PDF (duyệt cây trang bằng `lopdf`), TIFF nhiều trang đếm từng trang, PNG / JPEG = 1.
+Vượt → `403 { error, code: "omr_quota", pages, used, limit, remaining, resets }` (kiểm trước cả Audiveris). Trừ lượt
+khi job vào hàng đợi; hoàn khi huỷ lúc còn chờ, khi server không nhận được job (chưa có Audiveris / hàng đợi đầy) hoặc
+khi kết quả lấy từ cache; job đã chạy Audiveris (kể cả lỗi / bị huỷ giữa chừng) vẫn tính. Lượt còn lại: `GET
+/api/license` → `omrPagesUsed`, `omrPagesLimit`, `omrPagesResets` (bảng `omr_usage`, migration 6).
+
+## API tài khoản / bài / chia sẻ
+
+Lỗi luôn là JSON `{ error, … }` (tiếng Việt). Phiên: `Authorization: Bearer <token>` hoặc cookie `piem_session`
+(HttpOnly, Secure, SameSite=Lax, Path=/api). Token 256 bit ngẫu nhiên, DB chỉ lưu SHA-256; phiên trượt 180 ngày.
+429 kèm header `Retry-After` và trường `retryAfter` (giây).
+
+| | | |
+|---|---|---|
+| `GET /api/auth/config` | | `{ googleClientId, emailDelivery: 'smtp'\|'log', dev }` |
+| `POST /api/auth/email` | `{ email }` | gửi mã 6 số + link (15 phút, 5 lần thử) → `{ ok, devCode? }` |
+| `POST /api/auth/email/verify` | `{ email, code }` | `{ token, user, expires }` + cookie; sai mã → 400 `{ error, attemptsLeft }` |
+| `GET /api/auth/email/link?token=` | link trong email | cookie + 303 về `PIEM_PUBLIC_URL/?login=ok` (hỏng: `?login=expired`) |
+| `POST /api/auth/google` | `{ idToken }` | `{ token, user, expires }` + cookie (JWKS Google cache theo `Cache-Control`) |
+| `POST /api/auth/logout` | | 204 |
+| `GET /api/me` · `DELETE /api/me` | | `{ id, email, name?, created }` · 204 (xoá tài khoản + mọi dữ liệu) |
+| `GET /api/pieces?since=` | | `{ pieces: [{ id, title, rev, modified, deleted, owner, role, size }] }` (cả bài được mời sửa) |
+| `GET /api/pieces/{id}` | | `{ id, rev, data, title, modified, deleted, role }` |
+| `PUT /api/pieces/{id}` | `{ baseRev, data }` | 200 `{ rev, modified }` · 409 `{ error, rev, data, deleted }` (bài mới: `baseRev` 0) · người ghi gói Free → 403 `{ error, code: "pro_required" }` |
+| `DELETE /api/pieces/{id}` | | xoá mềm (chỉ chủ bài, thùng rác 30 ngày; PUT lại khôi phục) → 204 |
+| `GET /api/pieces/{id}/history` | | `{ history: [{ rev, modified, size, author }] }` (30 ngày) |
+| `GET /api/pieces/{id}/history/{rev}` | | `{ rev, modified, data }` |
+| `POST /api/pieces/{id}/shares` | `{ mode: 'snapshot'\|'live', allowDownload }` | 201 `{ code, url, mode, allowDownload, created, rev }`; chủ bài gói Free → 403 `{ error, code: "pro_required" }` |
+| `GET /api/pieces/{id}/shares` | | `{ shares: [...] }` |
+| `DELETE /api/shares/{code}` | | 204 |
+| `GET /api/s/{code}` | công khai | `{ title, composer, data, allowDownload, mode, rev }`; link tắt / bài xoá → 404 |
+| `POST /api/pieces/{id}/collaborators` | `{ email }` | 201 `{ email, added }` (quyền sửa); chủ bài gói Free → 403 `{ error, code: "pro_required" }` |
+| `GET /api/pieces/{id}/collaborators` | | `{ owner, collaborators: [{ email, added }] }` |
+| `DELETE /api/pieces/{id}/collaborators/{email}` | | 204 (chủ bài bỏ ai cũng được; người được mời tự rời) |
+| `GET /api/progress` · `PUT /api/progress` | `{ baseRev, data }` (≤ 1 MB) | `{ rev, modified, data }` · 200 `{ rev, modified }` / 409 `{ error, rev, data }` |
+| `GET /api/license` | | `{ plan, expires, trialUsed, enforced, trialDays, features, token, omrPagesUsed, omrPagesLimit, omrPagesResets }` (`omrPagesLimit` null khi không áp gói) |
+
+Giới hạn gói Free / Pro (PLAN.md, Phần 2; chỉ khi `PIEM_CONTENT_OPEN` tắt — `enforced: true` trong `/api/license`):
+**Sáng tác chỉ dành cho Pro / dùng thử** — lưu bài (`PUT /api/pieces/{id}`, xét gói của người ghi: chủ bài hay người
+được mời sửa đều phải Pro), tạo link chia sẻ và mời sửa chung → Free `403 { error, code: "pro_required" }`. Đọc /
+danh sách / lịch sử / xoá bài, `GET /api/me/export`, xem / tắt link, xem / bỏ lời mời và tiến độ học (`/api/progress`)
+vẫn mở cho mọi gói, để người hết Pro vẫn tải về / xoá được dữ liệu; link đã tạo vẫn mở công khai. OMR như mục trên.
+Lỗi gói có thêm `code` máy đọc (`pro_required`, `omr_quota` — 403; `sign_in_required` — 401) để app mở bảng Nâng cấp /
+đăng nhập. `features` của Pro / dùng thử gồm `compose`.
+
+**Chiến dịch & mã khuyến mãi** soạn trong Strapi (loại `campaign`, `promo-code`), tới máy chủ qua bản phát hành
+`PUT /api/content/publish` (khoá `campaigns`, `promoCodes` — xem `src/account/content.rs`); máy chủ không còn API sửa
+hai thứ này. `GET /api/campaigns/active` (popup đang chạy cho người xem), `POST /api/license/redeem` `{ code }` (đổi mã
+lấy Pro, mỗi tài khoản một lần mỗi mã). Danh sách trong bản phát hành là đầy đủ: mục gỡ khỏi Strapi → chiến dịch tắt,
+mã hết hạn ngay (lịch sử đổi mã giữ lại).
+
+**Quản trị** (`src/account/admin.rs`) — giao diện là trang "PiEm · Quản trị" trong Strapi (plugin
+`cms/strapi/src/plugins/piem-admin`). Xác thực: token dịch vụ `PIEM_ADMIN_TOKEN` (≥ 24 ký tự, cùng giá trị ở CMS) qua
+`Authorization: Bearer …` kèm `X-PiEm-Actor: <email người thao tác trong Strapi>` (nhật ký ghi `cms:<email>`), hoặc
+người dùng đăng nhập có email trong `PIEM_ADMIN_EMAILS`. Không phải admin → 403.
+
+| | | |
+|---|---|---|
+| `GET /api/admin/stats` | | `{ totalUsers, totalPieces, totalOrders, totalRevenue, activeProUsers }` |
+| `GET /api/admin/users?query=` | | `[{ id, email, name, created, plan, expires }]` |
+| `POST /api/admin/grant` | `{ email, plan: 'pro'\|'free', days? }` | `{ message }` (bỏ `days` = Pro không hết hạn) |
+| `GET /api/admin/reports` | | `[{ id, shareCode, reason, details, createdAt, resolved, pieceTitle }]` (100 mới nhất) |
+| `POST /api/admin/reports/{id}/dismiss` | | 204 — báo cáo không vi phạm, giữ link |
+| `DELETE /api/admin/shares/{code}` | | 204 — gỡ link vi phạm, các báo cáo của link → đã xử lý |
+| `GET /api/admin/logs` | | `[{ id, adminEmail, action, target, details, createdAt }]` |
+
+Giới hạn: bài ≤ 5 MB (nén gzip trong DB), 500 bài / người, 64 bè, 20 người mời / bài, 50 link / bài; lịch sử giữ 100
+bản mới nhất / bài và ≤ 32 MB / bài (mỗi lần PUT là một bản đầy đủ). Giới hạn tần suất (token bucket trong RAM) theo
+IP cho mọi request, theo tài khoản cho request đã đăng nhập, riêng xin mã email và mời sửa chung thì theo IP, theo
+tài khoản và theo địa chỉ email (hai đường này gửi thư bằng SMTP của người vận hành).
+Test: `cargo test -p piem-server` (DB tạm, chế độ dev, JWKS tự sinh cho Google).
+
+### Lớp học (`src/account/classes.rs`, migration 8)
+
+Giáo viên mở lớp, học trò vào lớp bằng mã 6 ký tự (chữ hoa + số, bỏ `0 O 1 I`; gõ chữ thường / có gạch nối vẫn nhận),
+giáo viên giao bài (`target` = id bài học như `solo.rhythm-quarter` hoặc id bước như `song:twinkle~block`,
+`finger-five-right`; ≤ 120 ký tự `[A-Za-z0-9._:~#-]`) và xem **tóm tắt** tiến độ của học trò — không bao giờ thấy tài
+liệu `/api/progress` gốc, tên học trò = tên hiển thị hoặc phần trước `@` của email.
+
+| | Body | Trả về |
+|---|---|---|
+| `POST /api/classes` | `{ name }` (≤ 80 ký tự) | 201 `ClassInfo`; Free (khi áp gói) → 403 `code: "pro_required"`; đã có 10 lớp đang mở → 409 |
+| `GET /api/classes` | | `{ teaching: ClassInfo[], joined: JoinedClass[] }` (lớp đang mở trước) |
+| `PATCH /api/classes/{id}` | `{ name?, archived? }` | `ClassInfo` (mở lại khi đã có 10 lớp đang mở → 409) |
+| `DELETE /api/classes/{id}` | | 204 (xoá cả học trò, bài giao) |
+| `POST /api/classes/{id}/code` | | `ClassInfo` với mã mới (mã cũ hết dùng được) |
+| `POST /api/classes/join` | `{ code }` | `JoinedClass` (vào lại không sao); mã sai / lớp đã lưu trữ → 404; tự vào lớp mình → 400; đủ 60 học trò → 409 |
+| `DELETE /api/classes/{id}/membership` | | 204 (học trò rời lớp) |
+| `GET /api/classes/{id}/members` | | `{ members: [{ userId, name, joined, lastActive, minutes7d, streak, lessonsDone, assignments: { [assignmentId]: { done, best } } }] }` |
+| `DELETE /api/classes/{id}/members/{userId}` | | 204 |
+| `GET /api/classes/{id}/assignments` | | `{ assignments: Assignment[] }` (mới trước; giáo viên hoặc học trò) |
+| `POST /api/classes/{id}/assignments` | `{ target, title?, note?, due? }` | 201 `Assignment` (≤ 200 bài / lớp → 409) |
+| `DELETE /api/classes/{id}/assignments/{aid}` | | 204 |
+| `GET /api/me/assignments` | | `{ assignments: [Assignment & { classId, className }] }` — các lớp đang mở mình đã vào, mới trước |
+
+`ClassInfo = { id, name, code, created, archived, members }`, `JoinedClass = { id, name, teacher: { name }, joined,
+archived }`, `Assignment = { id, target, title, note, due, created }` (`title` / `note` / `due` có thể null, thời gian là
+ms). Chỉ giáo viên đổi / xoá lớp, đổi mã, mời học trò ra, giao / xoá bài, xem tiến độ (học trò làm → 403); người không ở
+trong lớp → 404. Chỉ **mở lớp** cần Pro / dùng thử; hết Pro lớp cũ vẫn dùng được; vào lớp mở cho mọi gói (thử mã: 20
+lần / 30 giây / tài khoản). Tóm tắt (giờ VN): `lastActive` = ngày gần nhất có tập (`YYYY-MM-DD` hoặc null), `minutes7d`
+= phút tập 7 ngày gần nhất kể cả hôm nay, `streak` = chuỗi ngày ≥ 10 phút hoặc xong buổi tập (tính từ hôm nay, hôm nay
+chưa đạt thì từ hôm qua), `lessonsDone` = số bài học đã xong; bài giao `done` khi `lessons[target]` có hoặc
+`best[target].accuracy ≥ 0.8`, `best` = độ chính xác tốt nhất hoặc null. Xoá tài khoản xoá lớp mình dạy và tư cách
+học trò; `GET /api/me/export` có thêm `classes: { teaching, joined }` (mỗi lớp kèm `assignments`).
 
 ## Giấy phép (AGPL)
 

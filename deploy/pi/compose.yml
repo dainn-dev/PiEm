@@ -3,6 +3,10 @@
 #   compose.yml, nginx.conf   ← script chép từ repo
 #   html/                     ← web/dist
 #   cloudflared.yml, tunnel.json ← tạo một lần khi lập tunnel (không nằm trong repo)
+#   .env                      ← (tuỳ chọn) bật server tài khoản / đồng bộ: chép từ .env.example, đặt COMPOSE_PROFILES=server
+#                                (thêm ,cms để chạy CMS nội dung học Strapi + PostgreSQL)
+# Service `server` (apps/server) chỉ chạy khi bật profile "server" và đã có image piem-server:latest (xem README).
+# Không có server, nginx trả 503 JSON cho /api/* như trước.
 name: piem-web
 
 services:
@@ -27,3 +31,93 @@ services:
       - ./tunnel.json:/etc/cloudflared/tunnel.json:ro
     depends_on:
       - web
+
+  # Tài khoản, bài sáng tác, chia sẻ, tiến độ học (SQLite trong volume piem-data) + API OMR (không kèm Audiveris).
+  server:
+    image: piem-server:latest
+    profiles: ["server"]
+    restart: unless-stopped
+    # Không mở cổng ra máy chủ: nginx gọi http://server:8787 trong mạng nội bộ của compose.
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      PIEM_ADDR: 0.0.0.0:8787
+      PIEM_DB: /data/piem.db
+      PIEM_TRUST_PROXY: "1"
+    volumes:
+      - piem-data:/data
+
+  # PostgreSQL riêng cho CMS. PiEm server vẫn dùng SQLite riêng trong piem-data.
+  cms-db:
+    image: postgres:17-alpine
+    profiles: ["cms"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${CMS_DATABASE_NAME:-piem_cms}
+      POSTGRES_USER: ${CMS_DATABASE_USER:-piem}
+      POSTGRES_PASSWORD: ${CMS_DATABASE_PASSWORD:?đặt CMS_DATABASE_PASSWORD trong .env}
+    volumes:
+      - cms-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${CMS_DATABASE_USER:-piem} -d ${CMS_DATABASE_NAME:-piem_cms}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # CMS nội dung học (Strapi): biên tập viên / giáo viên soạn khoá học, bài học, bài hát. Chỉ chạy khi bật profile
+  # "cms" (COMPOSE_PROFILES=server,cms). Nội dung đã soạn chỉ tới người dùng khi chạy `node scripts/cms.mjs release`
+  # (kiểm tra bằng code của app rồi gửi lên piem-server) — Strapi không phục vụ app trực tiếp.
+  cms:
+    image: piem-cms:latest
+    profiles: ["cms"]
+    restart: unless-stopped
+    # Chỉ mở cho máy chủ; ra Internet (cms.<tên miền>) đi qua tunnel — xem README.
+    ports:
+      - "127.0.0.1:1337:1337"
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+      PORT: 1337
+      PUBLIC_URL: ${CMS_PUBLIC_URL:-http://127.0.0.1:1337}
+      IS_PROXIED: "true"
+      DATABASE_HOST: cms-db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${CMS_DATABASE_NAME:-piem_cms}
+      DATABASE_USERNAME: ${CMS_DATABASE_USER:-piem}
+      DATABASE_PASSWORD: ${CMS_DATABASE_PASSWORD:?đặt CMS_DATABASE_PASSWORD trong .env}
+      DATABASE_SSL: "false"
+      STRAPI_TELEMETRY_DISABLED: "true"
+      # Trang "PiEm · Quản trị" trong Strapi gọi API admin của server (cùng token với service server).
+      PIEM_SERVER: http://server:8787
+      PIEM_ADMIN_TOKEN: ${PIEM_ADMIN_TOKEN:-}
+    volumes:
+      - cms-uploads:/opt/app/public/uploads
+    depends_on:
+      cms-db:
+        condition: service_healthy
+
+  # Nút "Phát hành": Strapi gọi webhook khi Xuất bản / Gỡ xuất bản (cms:setup đăng ký, URL http://cms-release:8790/hook)
+  # → chờ 20 giây gom các lần bấm → `cms.mjs release` (kiểm tra bằng code của app rồi gửi lên server). Lỗi kiểm tra thì
+  # không gửi gì; xem `docker compose logs cms-release`. Chỉ đẩy lên máy chủ — content/ trong repo vẫn cập nhật bằng
+  # `cms:pull` chạy tay. Không mở cổng ra ngoài: chỉ cms gọi được trong mạng compose.
+  cms-release:
+    image: piem-cms-release:latest
+    profiles: ["cms"]
+    restart: unless-stopped
+    environment:
+      CMS_RELEASE_HOOK_SECRET: ${CMS_RELEASE_HOOK_SECRET:?đặt CMS_RELEASE_HOOK_SECRET trong .env}
+      STRAPI_URL: http://cms:1337
+      STRAPI_TOKEN: ${STRAPI_TOKEN:?đặt STRAPI_TOKEN (cms:setup in ra) trong .env}
+      PIEM_SERVER: http://server:8787
+      PIEM_CONTENT_TOKEN: ${PIEM_CONTENT_TOKEN:?đặt PIEM_CONTENT_TOKEN trong .env}
+    depends_on:
+      - cms
+
+volumes:
+  piem-data:
+  cms-postgres:
+  cms-uploads:

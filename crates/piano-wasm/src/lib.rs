@@ -63,6 +63,65 @@ pub fn song_to_musicxml(song: JsValue) -> Result<String, JsError> {
     Ok(piano_core::song_to_musicxml(&song))
 }
 
+// ---------------------------------------------------------------------------------------------
+// Chế độ Sáng tác (xem `piano_core::compose` và web/src/compose/types.ts)
+
+fn composition(value: JsValue) -> Result<piano_core::Composition, JsError> {
+    serde_wasm_bindgen::from_value(value)
+        .map_err(|e| JsError::new(&format!("Bài sáng tác không hợp lệ: {e}")))
+}
+
+/// Kiểm tra object `Composition` đúng hợp đồng; lỗi đầu tiên ném ra `Error` tiếng Việt.
+#[wasm_bindgen]
+pub fn validate_composition(c: JsValue) -> Result<(), JsError> {
+    Ok(piano_core::compose::validate(&composition(c)?)?)
+}
+
+/// MusicXML (score-partwise 4.0, mọi bè, lời, hợp âm, đoạn, cường độ, dấu lặp…) của object
+/// `Composition`.
+/// Không kiểm tra hợp lệ (giá trị lạ được kẹp về miền đúng) để khuông nhạc vẫn vẽ được khi đang
+/// sửa dở; chỉ ném `Error` khi object sai kiểu.
+#[wasm_bindgen]
+pub fn composition_to_musicxml(c: JsValue) -> Result<String, JsError> {
+    Ok(piano_core::composition_to_musicxml(&composition(c)?))
+}
+
+/// Thứ tự phát các ô nhịp của object `Composition` (trải `bars` — dấu lặp, khung volta, D.C. /
+/// D.S. / Coda / Fine — như bản phát MusicXML): `{ order: { measure, startTick, endTick }[],
+/// problems: { message, measure? }[] }`. `measure` = chỉ số ô VIẾT (0-based), tick = tick viết.
+/// Không kiểm tra hợp lệ (dấu lệch vạch nhịp được bám về vạch gần nhất).
+#[wasm_bindgen]
+pub fn composition_play_order(c: JsValue) -> Result<JsValue, JsError> {
+    to_js(&piano_core::compose::play_order(&composition(c)?))
+}
+
+/// File MIDI (SMF type 1, PPQ 480, mỗi bè một track, piano 2 track tay phải / trái) của object
+/// `Composition`, theo thứ tự PHÁT (dấu lặp được trải ra).
+#[wasm_bindgen]
+pub fn composition_to_midi(c: JsValue) -> Result<Vec<u8>, JsError> {
+    Ok(piano_core::composition_to_midi(&composition(c)?))
+}
+
+/// Đọc file MIDI thành object `Composition` (mỗi track / kênh một bè). Lỗi tiếng Việt.
+#[wasm_bindgen]
+pub fn import_midi_composition(bytes: &[u8], name: &str) -> Result<JsValue, JsError> {
+    to_js(&piano_core::import_midi_composition(bytes, name)?)
+}
+
+/// Đọc MusicXML (`.mxl` / `.musicxml` / `.xml`, mọi part, nốt theo thứ tự viết, dấu lặp giữ
+/// trong `bars`) thành object `Composition`. Lỗi tiếng Việt.
+#[wasm_bindgen]
+pub fn import_musicxml_composition(bytes: &[u8], name: &str) -> Result<JsValue, JsError> {
+    to_js(&piano_core::import_musicxml_composition(bytes, name)?)
+}
+
+/// Gộp 3 chiều theo id: trả về `{ merged: Composition, conflict: boolean }`.
+#[wasm_bindgen]
+pub fn merge3(base: JsValue, local: JsValue, remote: JsValue) -> Result<JsValue, JsError> {
+    let (base, local, remote) = (composition(base)?, composition(local)?, composition(remote)?);
+    to_js(&piano_core::merge3(&base, &local, &remote))
+}
+
 fn to_js<T: Serialize>(value: &T) -> Result<JsValue, JsError> {
     // json_compatible: Option::None → null, Vec → mảng, struct → object thường.
     Ok(value.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)

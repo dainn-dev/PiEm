@@ -1,0 +1,12 @@
+{
+  "collectionName": "components_lesson_theory_cards",
+  "info": { "displayName": "Theory card" },
+  "options": {},
+  "attributes": {
+    "title_vi": { "type": "string", "required": true },
+    "title_en": { "type": "string" },
+    "body_vi": { "type": "text", "required": true },
+    "body_en": { "type": "text" },
+    "diagram": { "type": "json" }
+  }
+}

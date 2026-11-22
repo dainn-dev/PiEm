@@ -4,8 +4,9 @@
 //       Một lần: (cần `gh auth login`) tạo repo PUBLIC chỉ chứa bản phát hành (mặc định <tài-khoản>/piem-releases)
 //       nếu chưa có, ghi release.config.json và đặt endpoint updater trong tauri.conf.json.
 //   node scripts/release.mjs --version 0.2.0 --notes "Có gì mới…" [--publish]
-//       Đặt phiên bản → build bộ cài NSIS có ký → release/<version>/ (bộ cài, .sig, latest.json).
-//       --publish: tạo GitHub Release v<version> và tải 3 file lên (latest.json được gắn vào release mới nhất,
+//       Đặt phiên bản → kiểm giấy phép (scripts/licenses.mjs --check, có vấn đề thì dừng) → build bộ cài NSIS có ký
+//       (hiện EULA khi cài) → release/<version>/ (bộ cài, .sig, latest.json, THIRD_PARTY_NOTICES.txt, LICENSE, EULA.txt).
+//       --publish: tạo GitHub Release v<version> và tải các file đó lên (latest.json được gắn vào release mới nhất,
 //       nên endpoint .../releases/latest/download/latest.json luôn trỏ tới bản mới).
 //   node scripts/release.mjs --version 0.2.0 --only-version   # chỉ đặt phiên bản
 //   --skip-build  dùng bộ cài đã build · --base-url <url>  đặt bộ cài ở máy chủ khác thay vì GitHub
@@ -129,6 +130,12 @@ if (!baseUrl) die('chưa cấu hình nơi đặt bản phát hành: chạy `node
 const endpoints = readJson(TAURI_CONF).plugins?.updater?.endpoints ?? [];
 if (endpoints.length === 0) console.warn('⚠ plugins.updater.endpoints đang trống: bản này sẽ không tự tìm được bản cập nhật sau.');
 
+// ── 2a. giấy phép: chặn GPL / AGPL / CC-BY-SA / NC / không rõ trong phần đóng gói, sinh THIRD_PARTY_NOTICES ──
+// (chạy cả khi --skip-build: tệp thông báo vẫn phải kèm bản phát hành)
+if (spawnSync(process.execPath, [join(ROOT, 'scripts/licenses.mjs'), '--check'], { cwd: ROOT, stdio: 'inherit' }).status !== 0) {
+  die('kiểm giấy phép thất bại (xem danh sách ở trên) — sửa rồi chạy lại');
+}
+
 // ── 2. build có ký ──
 if (!flag('skip-build')) {
   const keyPath = process.env.PIEM_SIGNING_KEY ?? SECRETS.updater.key;
@@ -165,14 +172,24 @@ writeJson(join(outDir, 'latest.json'), {
     'windows-x86_64': { signature: readFileSync(sigPath, 'utf8').trim(), url: `${baseUrl}/${encodeURIComponent(installer)}` },
   },
 });
-console.log(`✔ ${join('release', version)}: ${installer}, ${installer}.sig, latest.json`);
+// Thông báo giấy phép đi kèm bản phát hành (repo piem-releases công khai chỉ chứa bản build + các tệp này).
+const LEGAL_FILES = [
+  ['assets/THIRD_PARTY_NOTICES.txt', 'THIRD_PARTY_NOTICES.txt'],
+  ['LICENSE', 'LICENSE.txt'],
+  ['legal/EULA.txt', 'EULA.txt'],
+];
+for (const [src, name] of LEGAL_FILES) {
+  if (!existsSync(join(ROOT, src))) die(`thiếu ${src} (chạy node scripts/licenses.mjs)`);
+  copyFileSync(join(ROOT, src), join(outDir, name));
+}
+console.log(`✔ ${join('release', version)}: ${installer}, ${installer}.sig, latest.json, ${LEGAL_FILES.map(([, n]) => n).join(', ')}`);
 
 // ── 4. GitHub Release ──
 if (flag('publish')) {
   if (!repo) die('chưa cấu hình GitHub: node scripts/release.mjs setup-github');
   const notesFile = join(outDir, 'NOTES.md');
   writeFileSync(notesFile, notes || `PiEm ${version}`);
-  const files = [installer, `${installer}.sig`, 'latest.json'].map((f) => join(outDir, f));
+  const files = [installer, `${installer}.sig`, 'latest.json', ...LEGAL_FILES.map(([, n]) => n)].map((f) => join(outDir, f));
   const apk = join(ROOT, 'release', 'android', `PiEm-${version}-arm64.apk`);
   if (existsSync(apk)) files.push(apk); // kèm APK Android cùng phiên bản nếu đã build
   const tag = `v${version}`;

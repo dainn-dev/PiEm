@@ -3,6 +3,8 @@ name = "omr"
 description = "Gọi Audiveris (CLI) để chuyển PDF bản nhạc thành MusicXML; dùng chung cho desktop và server"
 version.workspace = true
 edition.workspace = true
+publish = false
+license = "LicenseRef-PiEm-Proprietary"
 
 [dependencies]
 quick-xml = "0.38"

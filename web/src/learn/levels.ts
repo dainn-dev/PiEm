@@ -200,6 +200,27 @@ const chordLevel = (id: string, title: MsgKey, hint: MsgKey, qualities: ChordQua
   },
 });
 
+/** Hợp âm theo danh sách cố định (gốc + loại) — các hợp âm của một giọng cho khoá Đệm hát. */
+const chordSetLevel = (id: string, title: MsgKey, hint: MsgKey, set: [number, boolean, ChordQuality['id']][], questions = 12): Level => ({
+  id,
+  category: 'chord',
+  title,
+  hint,
+  range: [48, 72],
+  questions,
+  gen: (ctx, prev) => {
+    for (let tries = 0; ; tries++) {
+      const [rm, flat, q] = pickOf(ctx, set);
+      const quality = CHORDS[q];
+      const root = spell(rm, flat);
+      const notes = chordNotes(root, quality);
+      const answer = notes.map(midiOf);
+      if (tries < 5 && prev?.chord && prev.answer.join() === answer.join()) continue;
+      return { kind: 'chord', match: 'chord', answer, notes, withOctave: false, chord: { root, quality } };
+    }
+  },
+});
+
 // ---------------------------------------------------------------- 4. chuỗi & gam
 
 const seqLevel = (id: string, title: MsgKey, hint: MsgKey, cands: number[], len: number, maxJump: number): Level => ({
@@ -583,6 +604,10 @@ export const LEVELS: Level[] = [
   chordLevel('chord-major-minor', 'Trưởng và thứ', 'Hợp âm trưởng và thứ trên các gốc thường gặp', ['maj', 'min'], ROOTS_ALL),
   chordLevel('chord-triads', 'Thêm giảm và tăng', 'Đủ 4 loại hợp âm ba', ['maj', 'min', 'dim', 'aug'], ROOTS_ALL),
   chordLevel('chord-sevenths', 'Hợp âm bảy', 'Bảy, bảy trưởng, thứ bảy — 4 nốt', ['dom7', 'maj7', 'min7'], ROOTS_ALL),
+  chordSetLevel('acc-primary', 'Ba hợp âm chính giọng Đô', 'Đô – Fa – Sol trưởng (C – F – G): bấm đủ 3 nốt, thế đảo nào cũng được', [[60, false, 'maj'], [65, false, 'maj'], [67, false, 'maj']]),
+  chordSetLevel('acc-primary-g', 'Ba hợp âm chính giọng Sol và Fa', 'G – C – D và F – B♭ – C', [[67, false, 'maj'], [60, false, 'maj'], [62, false, 'maj'], [65, false, 'maj'], [70, true, 'maj']]),
+  chordSetLevel('acc-diatonic', 'Sáu hợp âm của giọng Đô', 'C – Dm – Em – F – G – Am', [[60, false, 'maj'], [62, false, 'min'], [64, false, 'min'], [65, false, 'maj'], [67, false, 'maj'], [69, false, 'min']]),
+  chordSetLevel('acc-dominant', 'Hợp âm bảy át', 'G7, C7, D7, A7, E7 — 4 nốt', [[67, false, 'dom7'], [60, false, 'dom7'], [62, false, 'dom7'], [69, false, 'dom7'], [64, false, 'dom7']], 10),
 
   seqLevel('seq-3', 'Chuỗi 3 nốt', 'Trong thế Đô giữa', whites(60, 67), 3, 2),
   seqLevel('seq-5', 'Chuỗi 5 nốt', 'Trong một quãng tám, có nhảy quãng', whites(60, 72), 5, 4),

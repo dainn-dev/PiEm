@@ -3,6 +3,7 @@ import { loadCore } from '../core';
 import { nativeInfo, platformName, type NativeInfo } from '../platform';
 import type { UpdateKind, UpdateManager, UpdateState } from '../platform/updater';
 import { Toggle } from './MidiPanel';
+import { AUDIVERIS_SOURCE_URL, LegalLinks, ThirdPartyLicenses } from './ThirdPartyLicenses';
 import { t, locale } from '../i18n';
 
 /** Tên + phiên bản engine hiển thị (WebView2 trên desktop Windows, trình duyệt trên web). */
@@ -46,6 +47,7 @@ export function AboutSettings({ updates }: { updates: UpdateManager }) {
   const [native, setNative] = useState<NativeInfo | null>(null);
   const [state, setState] = useState<UpdateState>(updates.state);
   const [auto, setAuto] = useState(updates.autoCheck);
+  const [licensesOpen, setLicensesOpen] = useState(false);
 
   useEffect(() => {
     loadCore()
@@ -122,10 +124,35 @@ export function AboutSettings({ updates }: { updates: UpdateManager }) {
         <summary>{t('Ghi công & giấy phép')}</summary>
         <ul>
           <li>{t('Tiếng đàn: Salamander Grand Piano — Alexander Holm (CC-BY 3.0)')}</li>
+          <li>{t('Tiếng nhạc cụ bè đệm: FluidR3_GM — Frank Wen, bản mp3 MIDI.js Soundfonts của Benjamin Gleitzman (CC-BY 3.0)')}</li>
           <li>{t('Mô hình bàn tay: WebXR Input Profiles generic hand — Amazon (MIT)')}</li>
-          <li>{t('Nhận dạng PDF: Audiveris (AGPL-3.0), chạy như chương trình riêng')}</li>
+          <li>
+            {t('Nhận dạng PDF: Audiveris (AGPL-3.0), chạy như chương trình riêng')} ·{' '}
+            <a href={AUDIVERIS_SOURCE_URL} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>
+              {t('Mã nguồn Audiveris')}
+            </a>
+            <br />
+            {t('Audiveris không nằm trong bộ cài PiEm: bản desktop dùng Audiveris bạn tự cài, bản web gửi tệp tới máy chủ PiEm chạy Audiveris không sửa đổi.')}
+          </li>
           <li>{t('Hiển thị bản nhạc: OpenSheetMusicDisplay (BSD-3-Clause) · 3D: three.js (MIT)')}</li>
         </ul>
+      </details>
+
+      <details className="about-credits" onToggle={(e) => setLicensesOpen(e.currentTarget.open)}>
+        <summary>{t('Giấy phép bên thứ ba')}</summary>
+        {licensesOpen && (
+          <div style={{ marginTop: 8 }}>
+            <ThirdPartyLicenses />
+          </div>
+        )}
+      </details>
+
+      <details className="about-credits">
+        <summary>{t('Điều khoản & quyền riêng tư')}</summary>
+        <div style={{ marginTop: 8 }}>
+          <div style={{ marginBottom: 6 }}>{t('PiEm là phần mềm độc quyền, phát hành kèm Thoả thuận cấp phép người dùng cuối (EULA).')}</div>
+          <LegalLinks />
+        </div>
       </details>
     </div>
   );

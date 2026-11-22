@@ -22,9 +22,17 @@
 // Gõ nhịp "theo bài": tíc ở từng phách (lưới beatGrid từ Song.measures) được lên lịch trong cùng vòng lập lịch,
 // qua cùng các đoạn [from, to) như nốt nhạc → khớp tốc độ / lặp A–B / tua. Đếm vào (play({countIn})): mốc đầu tiên
 // lùi thêm một ô nhịp, các tíc đếm vào kêu trong khoảng chờ đó; `time` đứng yên ở vị trí bắt đầu cho tới khi bài chạy.
+//
+// Bè đệm (chế độ Sáng tác): setAccompaniment(parts, rack) — nốt của các bè (giây, đã đổi từ tick) được lên lịch trong
+// CÙNG vòng lập lịch, cùng các đoạn [from, to) với nốt piano → đúng tốc độ / lặp A–B / tua / tạm dừng. Mỗi bè phát qua
+// một VoiceSink riêng: InstrumentRack.sinkFor() (Web Audio, có âm lượng / pan từng bè), hoặc khi đầu ra là đàn MIDI
+// thì output.forChannel(kênh, program) (kênh + program change riêng). Mỗi tiếng nhớ sink đã phát nó nên nhả đúng chỗ.
+// Thời điểm được quy đổi theo đồng hồ của từng sink (sink.now() − output.now()), phòng khi hai sink khác đồng hồ.
 
-import type { Hand, Song, SongNote } from '../core/song';
-import type { PlaybackEngine, PlayOptions, Voice, VoiceSink } from './types';
+import type { AccompanimentPart } from '../compose/types';
+import type { Hand, Song } from '../core/song';
+import type { InstrumentRack } from './InstrumentRack';
+import type { PartMix, PlaybackEngine, PlayOptions, Voice, VoiceSink } from './types';
 import { beatGrid, beatIndexAt, beatKind, EMPTY_GRID, type BeatGrid, type BeatState, type ClickSink } from './metronome';
 
 export const MIN_RATE = 0.25;
@@ -157,7 +165,11 @@ export interface PreparedNotes {
  * - Cùng cao độ được đánh lại trước đó → nhả ngay lúc đánh lại.
  * - Không vượt quá `duration`.
  */
-export function prepareNotes(notes: readonly SongNote[], pedal: Song['pedal'], duration: number): PreparedNotes {
+export function prepareNotes(
+  notes: readonly { midi: number; start: number; end: number }[],
+  pedal: readonly { time: number; down: boolean }[],
+  duration: number,
+): PreparedNotes {
   const n = notes.length;
   const starts = new Float64Array(n);
   const releaseAt = new Float64Array(n);
@@ -216,7 +228,48 @@ interface ActiveVoice {
   endSong: number;
   /** Vị trí ảo = vị trí thật + offset (theo mốc hiện tại). */
   offset: number;
-  hand: Hand;
+  /** Tay (nốt piano của bài) hoặc null (nốt bè đệm). */
+  hand: Hand | null;
+  /** partId của bè đệm, null = piano của bài. */
+  part: string | null;
+  /** Sink đã phát tiếng này. */
+  sink: VoiceSink;
+}
+
+interface OwnedVoice {
+  voice: Voice;
+  hand: Hand | null;
+  part: string | null;
+  sink: VoiceSink;
+}
+
+/** Một bè đệm đã chuẩn bị để lập lịch. */
+interface AccTrack {
+  part: AccompanimentPart;
+  /** Nốt đã sắp theo start. */
+  notes: AccompanimentPart['notes'];
+  prepared: PreparedNotes;
+  sink: VoiceSink | null;
+  muted: boolean;
+}
+
+/** Sắp nốt bè đệm theo start (rồi midi) — prepareNotes cần mảng tăng dần. Đã sắp thì trả lại chính mảng đó. */
+export function sortAccompanimentNotes(notes: AccompanimentPart['notes']): AccompanimentPart['notes'] {
+  for (let i = 1; i < notes.length; i++) {
+    const a = notes[i - 1];
+    const b = notes[i];
+    if (a.start > b.start || (a.start === b.start && a.midi > b.midi)) {
+      return [...notes].sort((x, y) => x.start - y.start || x.midi - y.midi);
+    }
+  }
+  return notes;
+}
+
+function midiVolume(v: number): number {
+  return Math.round(Math.max(0, Math.min(1, v)) * 127);
+}
+function midiPan(p: number): number {
+  return Math.min(127, Math.round((Math.max(-1, Math.min(1, p || 0)) + 1) * 63.5));
 }
 
 export class Player implements PlaybackEngine {
@@ -238,7 +291,14 @@ export class Player implements PlaybackEngine {
   /** Tiếng của bài chưa lên lịch nhả. */
   private active: ActiveVoice[] = [];
   /** Mọi tiếng của bài còn có thể đang kêu (để seek/pause dừng hết, kể cả tiếng đã lên lịch nhả). */
-  private voices: { voice: Voice; hand: Hand }[] = [];
+  private voices: OwnedVoice[] = [];
+  /** Bè đệm (rỗng = bài thường). */
+  private acc: AccTrack[] = [];
+  private accParts: AccompanimentPart[] | null = null;
+  private rack: InstrumentRack | null = null;
+  private readonly partMix = new Map<string, PartMix>();
+  /** Tắt tiếng piano của bài (solo một bè đệm). Khác setHandMuted: không đụng nút tắt tay của người dùng. */
+  private pianoMuted = false;
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastTickAt = -1;
   private lookahead = LOOKAHEAD;
@@ -329,6 +389,7 @@ export class Player implements PlaybackEngine {
     const pos = this.time;
     this.stopVoices(true);
     this.sampler = sink;
+    this.bindAccSinks();
     if (this._playing) {
       this.position = pos;
       sink.unlock();
@@ -340,11 +401,16 @@ export class Player implements PlaybackEngine {
     this.emit();
   }
 
+  /** Nạp bài. Xoá bè đệm và cờ tắt tiếng piano (bài sáng tác: gọi setAccompaniment / setPianoMuted SAU load). */
   load(song: Song): void {
     this.stopVoices(true);
     this.stopTimer();
     this._playing = false;
     this._song = song;
+    this.acc = [];
+    this.accParts = null;
+    // Cờ này thuộc bài (solo / tắt tiếng bè trong chế độ Sáng tác) — không để sót sang bài sau, nếu không bài mới im.
+    this.pianoMuted = false;
     this.prepared = prepareNotes(song.notes, song.pedal, song.duration);
     this.grid = beatGrid(song.measures, song.duration);
     this._loop = null;
@@ -428,7 +494,7 @@ export class Player implements PlaybackEngine {
       this.muted.add(hand);
       const now = this.sampler.now();
       // Dừng cả tiếng đã lên lịch (kể cả đã lên lịch nhả) của tay này.
-      for (const v of this.voices) if (v.hand === hand) this.sampler.release(v.voice, now, true);
+      for (const v of this.voices) if (v.hand === hand) v.sink.release(v.voice, this.sinkTime(v.sink, now, now), true);
       this.voices = this.voices.filter((v) => v.hand !== hand);
       this.active = this.active.filter((a) => a.hand !== hand);
     } else {
@@ -439,6 +505,74 @@ export class Player implements PlaybackEngine {
 
   isHandMuted(hand: Hand): boolean {
     return this.muted.has(hand);
+  }
+
+  // ───────── bè đệm (chế độ Sáng tác) ─────────
+
+  /** Các bè đệm đang dùng (null = không có). */
+  get accompaniment(): readonly AccompanimentPart[] | null {
+    return this.accParts;
+  }
+
+  /**
+   * Đặt / thay các bè đệm. Gọi lại mỗi khi bài đổi: đang phát thì KHÔNG dừng bài, không cắt tiếng piano; tiếng đệm
+   * đang kêu được nhả nhanh, danh sách mới được lên lịch ngay từ vị trí đang phát. null / [] = bỏ bè đệm.
+   * `rack`: nơi phát Web Audio (null → chỉ phát được khi đầu ra là MIDI). Bắt đầu nạp mẫu cho các nhạc cụ cần.
+   * Gọi sau load(song) (load xoá bè đệm). Thời lượng bài = song.duration: nốt sau đó không phát.
+   */
+  setAccompaniment(parts: AccompanimentPart[] | null, rack: InstrumentRack | null): void {
+    this.releaseAccVoices();
+    this.rack = rack;
+    this.accParts = parts && parts.length ? parts : null;
+    const duration = this._song?.duration ?? Infinity;
+    this.acc = (this.accParts ?? []).map((part) => {
+      const notes = sortAccompanimentNotes(part.notes);
+      const mix = this.partMix.get(part.partId);
+      if (mix) rack?.setPartMix(part.partId, mix);
+      return { part, notes, prepared: prepareNotes(notes, [], duration), sink: null, muted: mix?.muted ?? false };
+    });
+    this.bindAccSinks();
+    for (const t of this.acc) void rack?.ensure(t.part.instrument);
+    // Đang phát: lên lịch bè mới cho phần cửa sổ piano đã lên lịch (now → scheduledUntil).
+    if (this._playing && this._song && this.anchors.length && this.acc.length) {
+      const cur = this.anchors[this.anchors.length - 1];
+      const now = this.sampler.now();
+      const from = cur.ctx > now ? cur.pos : virtualAt(cur, now);
+      if (this.scheduledUntil > from) this.scheduleRange(from, this.scheduledUntil, cur, now, this._song, false);
+    }
+  }
+
+  /**
+   * Trộn âm một bè đệm: âm lượng / pan / tắt tiếng. Web Audio: chuyển cho InstrumentRack; MIDI: gửi CC7 / CC10.
+   * Tắt tiếng thì dừng ngay tiếng đang kêu và không lên lịch bè đó nữa. Solo: UI tự tính
+   * (muted = muted || (có bè solo && !solo)) và dùng setPianoMuted cho piano của bài. Gọi trước hay sau setAccompaniment đều được.
+   */
+  setPartMix(partId: string, mix: Partial<PartMix>): void {
+    const prev = this.partMix.get(partId) ?? { volume: 0.8, pan: 0, muted: false };
+    const next: PartMix = { ...prev, ...mix };
+    this.partMix.set(partId, next);
+    this.rack?.setPartMix(partId, next);
+    for (const t of this.acc) {
+      if (t.part.partId !== partId) continue;
+      t.muted = next.muted;
+      if (t.sink?.control && this.sampler.forChannel) {
+        t.sink.control(7, midiVolume(next.volume));
+        t.sink.control(10, midiPan(next.pan));
+      }
+    }
+    if (next.muted && !prev.muted) this.stopVoicesWhere((v) => v.part === partId);
+  }
+
+  /** Tắt tiếng piano của bài (vd. solo một bè đệm). Nốt vẫn hiển thị. */
+  setPianoMuted(muted: boolean): void {
+    if (muted === this.pianoMuted) return;
+    this.pianoMuted = muted;
+    if (muted) this.stopVoicesWhere((v) => v.part === null);
+    this.emit();
+  }
+
+  get isPianoMuted(): boolean {
+    return this.pianoMuted;
   }
 
   onChange(cb: () => void): () => void {
@@ -526,7 +660,7 @@ export class Player implements PlaybackEngine {
     this.latency = this.measureLatency();
 
     // Mẫu chưa nạp xong / AudioContext chưa chạy: giữ nguyên vị trí, đẩy mốc tới.
-    if (!this.sampler.loaded) {
+    if (!this.sampler.loaded || !this.accLoaded()) {
       const a = this.anchors[this.anchors.length - 1];
       // max: giữ khoảng chờ đếm vào (mốc đang ở tương lai) thay vì kéo về sớm hơn.
       this.anchors = [{ ...a, ctx: Math.max(a.ctx, now + START_DELAY), pos: this.scheduledUntil }];
@@ -545,20 +679,7 @@ export class Player implements PlaybackEngine {
 
     const vTo = virtualAt(cur, now + this.lookahead);
     if (vTo > this.scheduledUntil) {
-      const { starts, skip } = this.prepared;
-      for (const seg of segments(this.scheduledUntil, vTo, cur.loop, song.duration)) {
-        const end = lowerBound(starts, seg.to);
-        for (let i = lowerBound(starts, seg.from); i < end; i++) {
-          const note = song.notes[i];
-          if (skip[i] || this.muted.has(note.hand)) continue;
-          const t = ctxAt(cur, note.start + seg.offset);
-          if (t < now - LATE_DROP) continue;
-          const voice = this.sampler.play(note.midi, note.velocity, Math.max(t, now));
-          if (!voice) continue;
-          this.voices.push({ voice, hand: note.hand });
-          this.active.push({ voice, endSong: this.prepared.releaseAt[i], offset: seg.offset, hand: note.hand });
-        }
-      }
+      this.scheduleRange(this.scheduledUntil, vTo, cur, now, song, true);
       // Gõ nhịp theo bài: tíc ở các phách nằm trong cùng các đoạn vừa lên lịch.
       if (this.metronome && this.click && this.grid.times.length) {
         const { times, kinds } = this.grid;
@@ -578,11 +699,95 @@ export class Player implements PlaybackEngine {
     const keep: ActiveVoice[] = [];
     for (const a of this.active) {
       const vEnd = (cur.loop ? Math.min(a.endSong, cur.loop[1]) : a.endSong) + a.offset;
-      if (vEnd < this.scheduledUntil) this.sampler.release(a.voice, Math.max(ctxAt(cur, vEnd), now));
+      if (vEnd < this.scheduledUntil) a.sink.release(a.voice, this.sinkTime(a.sink, Math.max(ctxAt(cur, vEnd), now), now));
       else keep.push(a);
     }
     this.active = keep;
-    if (this.voices.length > 64) this.voices = this.voices.filter((v) => !v.voice.ended);
+    if (this.voices.length > 64 + 32 * this.acc.length) this.voices = this.voices.filter((v) => !v.voice.ended);
+  }
+
+  /** Lên lịch nốt có vị trí ảo trong [v0, v1) theo mốc `cur`: piano của bài (nếu `piano`) và mọi bè đệm. */
+  private scheduleRange(v0: number, v1: number, cur: Anchor, now: number, song: Song, piano: boolean): void {
+    const segs = segments(v0, v1, cur.loop, song.duration);
+    if (piano && !this.pianoMuted) {
+      const { starts, skip } = this.prepared;
+      const sink = this.sampler;
+      for (const seg of segs) {
+        const end = lowerBound(starts, seg.to);
+        for (let i = lowerBound(starts, seg.from); i < end; i++) {
+          const note = song.notes[i];
+          if (skip[i] || this.muted.has(note.hand)) continue;
+          const t = ctxAt(cur, note.start + seg.offset);
+          if (t < now - LATE_DROP) continue;
+          const voice = sink.play(note.midi, note.velocity, Math.max(t, now));
+          if (!voice) continue;
+          this.voices.push({ voice, hand: note.hand, part: null, sink });
+          this.active.push({ voice, endSong: this.prepared.releaseAt[i], offset: seg.offset, hand: note.hand, part: null, sink });
+        }
+      }
+    }
+    for (const track of this.acc) {
+      const sink = track.sink;
+      if (!sink || track.muted) continue;
+      const { starts, skip, releaseAt } = track.prepared;
+      const part = track.part.partId;
+      const shift = sink === this.sampler ? 0 : sink.now() - now;
+      for (const seg of segs) {
+        const end = lowerBound(starts, seg.to);
+        for (let i = lowerBound(starts, seg.from); i < end; i++) {
+          if (skip[i]) continue;
+          const note = track.notes[i];
+          const t = ctxAt(cur, note.start + seg.offset);
+          if (t < now - LATE_DROP) continue;
+          const voice = sink.play(note.midi, note.velocity, Math.max(t, now) + shift);
+          if (!voice) continue;
+          this.voices.push({ voice, hand: null, part, sink });
+          this.active.push({ voice, endSong: releaseAt[i], offset: seg.offset, hand: null, part, sink });
+        }
+      }
+    }
+  }
+
+  /** Giờ `t` (đồng hồ đầu ra chính) đổi sang đồng hồ của `sink`. */
+  private sinkTime(sink: VoiceSink, t: number, now: number): number {
+    return sink === this.sampler ? t : t + (sink.now() - now);
+  }
+
+  /** Chọn sink cho từng bè đệm theo đầu ra hiện tại (MIDI → kênh riêng; Web Audio → InstrumentRack). */
+  private bindAccSinks(): void {
+    const out = this.sampler;
+    for (const t of this.acc) {
+      const p = t.part;
+      if (out.forChannel) {
+        t.sink = out.forChannel(p.channel, p.program);
+        const mix = this.partMix.get(p.partId);
+        if (mix && t.sink.control) {
+          t.sink.control(7, midiVolume(mix.volume));
+          t.sink.control(10, midiPan(mix.pan));
+        }
+      } else {
+        t.sink = this.rack ? this.rack.sinkFor(p.partId, p.instrument) : null;
+      }
+    }
+  }
+
+  /** Mọi bè đệm (không tắt tiếng) đã sẵn sàng phát. */
+  private accLoaded(): boolean {
+    for (const t of this.acc) if (!t.muted && t.sink && !t.sink.loaded) return false;
+    return true;
+  }
+
+  /** Nhả nhanh mọi tiếng bè đệm (không đụng piano). */
+  private releaseAccVoices(): void {
+    this.stopVoicesWhere((v) => v.part !== null);
+  }
+
+  /** Dừng nhanh (huỷ cả tiếng đã lên lịch) các tiếng thoả `pred`. */
+  private stopVoicesWhere(pred: (v: OwnedVoice) => boolean): void {
+    const now = this.sampler.now();
+    for (const v of this.voices) if (pred(v)) v.sink.release(v.voice, this.sinkTime(v.sink, now, now), true);
+    this.voices = this.voices.filter((v) => !pred(v));
+    this.active = this.active.filter((a) => !pred(a));
   }
 
   private finish(): void {
@@ -590,7 +795,7 @@ export class Player implements PlaybackEngine {
     this.position = this.duration;
     this.stopTimer();
     const now = this.sampler.now();
-    for (const v of this.voices) this.sampler.release(v.voice, now);
+    for (const v of this.voices) v.sink.release(v.voice, this.sinkTime(v.sink, now, now));
     this.voices = [];
     this.active = [];
     this.anchors = [];
@@ -602,7 +807,7 @@ export class Player implements PlaybackEngine {
     this.click?.cancel();
     this.counting = null;
     const now = this.sampler.now();
-    for (const v of this.voices) this.sampler.release(v.voice, now, fast);
+    for (const v of this.voices) v.sink.release(v.voice, this.sinkTime(v.sink, now, now), fast);
     this.voices = [];
     this.active = [];
   }

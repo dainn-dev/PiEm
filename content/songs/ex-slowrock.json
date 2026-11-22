@@ -1,0 +1,23 @@
+{
+  "chords": "C | Am | F | G | C | Am | F G | C",
+  "genre": "exercise",
+  "id": "ex-slowrock",
+  "level": "intermediate",
+  "meter": [
+    12,
+    8
+  ],
+  "origin": {
+    "en": "PiEm",
+    "vi": "PiEm"
+  },
+  "pattern": "slowrock",
+  "pro": true,
+  "rh": "G4q. E4q. G4q. C5q. | A4q. E4q. A4q. C5q. | A4q. F4q. A4q. C5q. | B4q. G4q. D5q. B4q. | G4q. E4q. G4q. C5q. | A4q. E4q. A4q. C5q. | A4q. F4q. B4q. D5q. | C5h. rh.",
+  "sort": 250,
+  "tempo": 96,
+  "title": {
+    "en": "Exercise: slow rock in 12/8",
+    "vi": "Bài tập: điệu Slow rock 12/8"
+  }
+}

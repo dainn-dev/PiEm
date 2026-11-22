@@ -3,6 +3,8 @@ name = "piem-desktop"
 description = "PiEm desktop (Tauri 2)"
 version.workspace = true
 edition.workspace = true
+publish = false
+license = "LicenseRef-PiEm-Proprietary"
 
 [lib]
 name = "piem_desktop_lib"

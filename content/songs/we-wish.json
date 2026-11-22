@@ -1,0 +1,24 @@
+{
+  "chords": "- | G | C | A7 | D | B7 | Em | C D7 | G",
+  "fifths": 1,
+  "genre": "holiday",
+  "id": "we-wish",
+  "level": "elementary",
+  "lyrics": "We | wish you a mer- ry | Christ- mas, we | wish you a mer- ry | Christ- mas, we | wish you a mer- ry | Christ- mas and a | hap- py new | year.",
+  "meter": [
+    3,
+    4
+  ],
+  "origin": {
+    "en": "English folk song",
+    "vi": "Dân ca Anh"
+  },
+  "pattern": "waltz",
+  "rh": "rh D4q | G4q G4e A4e G4e F#4e | E4q E4q E4q | A4q A4e B4e A4e G4e | F#4q D4q D4q | B4q B4e C5e B4e A4e | G4q E4q D4e D4e | E4q A4q F#4q | G4h.",
+  "sort": 170,
+  "tempo": 120,
+  "title": {
+    "en": "We Wish You a Merry Christmas",
+    "vi": "Chúc Giáng sinh an lành (We Wish You a Merry Christmas)"
+  }
+}

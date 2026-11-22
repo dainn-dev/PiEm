@@ -3,6 +3,8 @@ name = "piano-wasm"
 description = "Bindings wasm-bindgen của piano-core cho frontend"
 version.workspace = true
 edition.workspace = true
+publish = false
+license = "LicenseRef-PiEm-Proprietary"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

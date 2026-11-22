@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
-import { passed, PATH_STEPS } from '../learn/path';
+import { passed, pathSteps } from '../learn/path';
 import { dayKey } from '../learn/session';
 import type { Trainer } from '../learn/Trainer';
 
@@ -16,7 +16,7 @@ export function ProgressSettings({ trainer }: { trainer: Trainer }) {
   useEffect(() => trainer.onChange(() => setTick((n) => n + 1)), [trainer]);
 
   const best = (id: string) => trainer.best(id);
-  const done = PATH_STEPS.filter((id) => passed(best, id)).length;
+  const done = pathSteps().filter((id) => passed(best, id)).length;
   const today = trainer.today();
 
   const download = () => {
@@ -71,7 +71,7 @@ export function ProgressSettings({ trainer }: { trainer: Trainer }) {
   return (
     <div className="progress-settings">
       <p className="settings-note">
-        {t('Đã qua {a}/{b} bài · chuỗi {d} ngày · hôm nay {m} phút', { a: done, b: PATH_STEPS.length, d: today.streak, m: Math.floor(today.ms / 60000) })}
+        {t('Đã qua {a}/{b} bài · chuỗi {d} ngày · hôm nay {m} phút', { a: done, b: pathSteps().length, d: today.streak, m: Math.floor(today.ms / 60000) })}
       </p>
       <div className="progress-actions">
         <button type="button" className="btn" onClick={download}>

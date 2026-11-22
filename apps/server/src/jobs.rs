@@ -1,4 +1,13 @@
 //! Hàng đợi job OMR và các handler HTTP.
+//!
+//! Hạn mức theo gói (chỉ khi áp gói, tức `PIEM_CONTENT_OPEN` tắt — xem `account::license::enforced`):
+//! `POST /api/omr` cần đăng nhập (Bearer hoặc cookie `piem_session`, như API tài khoản) → thiếu / hết phiên: 401
+//! `{ error, code: "sign_in_required" }`; mỗi tháng Free 3 trang, Pro / dùng thử 200 trang → vượt: 403
+//! `{ error, code: "omr_quota", pages, used, limit, remaining, resets }`. Thứ tự kiểm khi áp gói: đăng nhập → đọc file
+//! → đếm trang + trừ lượt → Audiveris sẵn sàng / hàng đợi (lỗi ở bước sau thì hoàn lượt). Quy tắc trừ / hoàn lượt:
+//! `account/quota.rs`. Lượt còn lại: `GET /api/license` (`omrPagesUsed`, `omrPagesLimit`, `omrPagesResets`) và trong
+//! phản hồi 202 (`pages`, `omrPagesUsed`, `omrPagesLimit`).
+//! Không áp gói: như trước — không cần đăng nhập, không đếm trang.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -7,7 +16,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use axum::Json;
-use axum::extract::{Multipart, Path, State};
+use axum::extract::{FromRef, Multipart, Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use omr::{Audiveris, Cache, CancelToken, InputKind, OmrError, Progress, RunOptions, Stage};
@@ -16,6 +25,7 @@ use serde_json::json;
 use tokio::sync::Semaphore;
 
 use crate::MAX_FILE_BYTES;
+use crate::account::{AccountState, ApiError, AuthUser, license, quota};
 
 /// Số job tối đa đang chờ (tránh bị dồn hàng vô hạn).
 const MAX_QUEUED: usize = 20;
@@ -37,6 +47,8 @@ struct Job {
     progress: Progress,
     status: Status,
     cancel: CancelToken,
+    /// Đã trừ lượt OMR của tài khoản (bảng `omr_usage`, khoá theo id job) → có thể phải hoàn.
+    billed: bool,
 }
 
 struct Inner {
@@ -48,6 +60,8 @@ struct Inner {
     /// Một Audiveris một lúc; Semaphore của tokio phục vụ theo thứ tự FIFO.
     turn: Semaphore,
     seq: AtomicU64,
+    /// Tài khoản / DB: xác thực người gửi và đếm hạn mức trang.
+    accounts: AccountState,
 }
 
 #[derive(Clone)]
@@ -61,8 +75,15 @@ fn error(status: StatusCode, msg: impl Into<String>) -> Response {
     (status, Json(json!({ "error": msg.into() }))).into_response()
 }
 
+/// Cho extractor [`AuthUser`] chạy trên router OMR.
+impl FromRef<AppState> for AccountState {
+    fn from_ref(s: &AppState) -> Self {
+        s.0.accounts.clone()
+    }
+}
+
 impl AppState {
-    pub fn new(engine: Result<Arc<Audiveris>, String>, cache: Cache, work_root: PathBuf, ttl: Duration) -> Self {
+    pub fn new(engine: Result<Arc<Audiveris>, String>, cache: Cache, work_root: PathBuf, ttl: Duration, accounts: AccountState) -> Self {
         Self(Arc::new(Inner {
             engine,
             cache,
@@ -71,7 +92,16 @@ impl AppState {
             jobs: Mutex::default(),
             turn: Semaphore::new(1),
             seq: AtomicU64::new(0),
+            accounts,
         }))
+    }
+
+    /// Hoàn lượt OMR đã trừ cho job `id` (lỗi DB chỉ ghi log).
+    async fn refund(&self, id: &str) {
+        let job_id = id.to_string();
+        if let Err(e) = self.0.accounts.db.call(move |c| Ok(quota::refund_omr(c, &job_id)?)).await {
+            eprintln!("[{id}] hoàn lượt OMR lỗi: {}", e.message());
+        }
     }
 
     /// Xoá job đã xong quá `ttl` (kết quả nằm trong RAM; file tạm đã xoá ngay khi chạy xong).
@@ -126,6 +156,11 @@ impl AppState {
             Ok(out) => eprintln!("[{id}] xong: {} byte, cached={}, {:.1} s", out.mxl.len(), out.cached, out.elapsed.as_secs_f64()),
             Err(e) => eprintln!("[{id}] lỗi: {e}"),
         }
+        // Kết quả từ cache không tốn Audiveris → hoàn lượt.
+        let billed = lock(&self.0.jobs).get(&id).is_some_and(|j| j.billed);
+        if billed && res.as_ref().is_ok_and(|out| out.cached) {
+            self.refund(&id).await;
+        }
         self.update(&id, |j| {
             j.finished = Some(Instant::now());
             j.status = match res {
@@ -166,10 +201,29 @@ pub async fn health(State(state): State<AppState>) -> Response {
     Json(body).into_response()
 }
 
-pub async fn create(State(state): State<AppState>, mut multipart: Multipart) -> Response {
-    if let Err(e) = &state.0.engine {
-        return error(StatusCode::SERVICE_UNAVAILABLE, format!("Server OMR chưa sẵn sàng: {e}"));
-    }
+fn unavailable(e: &str) -> Response {
+    error(StatusCode::SERVICE_UNAVAILABLE, format!("Server OMR chưa sẵn sàng: {e}"))
+}
+
+pub async fn create(State(state): State<AppState>, user: Result<AuthUser, ApiError>, mut multipart: Multipart) -> Response {
+    let accounts = state.0.accounts.clone();
+    let user = if license::enforced(&accounts) {
+        match user {
+            Ok(u) => Some(u),
+            Err(e) if e.status == StatusCode::UNAUTHORIZED => {
+                return ApiError::new(StatusCode::UNAUTHORIZED, "Hãy đăng nhập để nhận dạng bản nhạc trên máy chủ.")
+                    .coded("sign_in_required")
+                    .into_response();
+            }
+            Err(e) => return e.into_response(), // 429 / 403 (nguồn gửi không được phép)
+        }
+    } else {
+        // Không áp gói: như trước, báo ngay khi chưa có Audiveris (khỏi nhận file).
+        if let Err(e) = &state.0.engine {
+            return unavailable(e);
+        }
+        None
+    };
     let mut file: Option<(String, Vec<u8>)> = None;
     loop {
         match multipart.next_field().await {
@@ -193,32 +247,75 @@ pub async fn create(State(state): State<AppState>, mut multipart: Multipart) -> 
     if bytes.len() > MAX_FILE_BYTES {
         return too_large();
     }
-    if InputKind::sniff(&bytes).is_none() {
+    let Some(kind) = InputKind::sniff(&bytes) else {
         return error(StatusCode::UNSUPPORTED_MEDIA_TYPE, OmrError::UnsupportedInput.to_string());
-    }
+    };
 
     let id = uuid::Uuid::new_v4().simple().to_string();
-    let cancel = CancelToken::new();
-    {
-        let mut jobs = lock(&state.0.jobs);
-        if jobs.values().filter(|j| matches!(j.status, Status::Queued)).count() >= MAX_QUEUED {
-            return error(StatusCode::SERVICE_UNAVAILABLE, "Server OMR đang bận, thử lại sau ít phút");
+    // Áp gói: đếm trang + trừ lượt trước khi kiểm Audiveris, để báo hết lượt rõ ràng (và test được không cần Audiveris).
+    let (bytes, usage) = match &user {
+        None => (bytes, None),
+        Some(user) => {
+            let counted = tokio::task::spawn_blocking(move || {
+                let pages = quota::count_pages(kind, &bytes);
+                (bytes, pages)
+            })
+            .await;
+            let (bytes, pages) = match counted {
+                Ok(v) => v,
+                Err(e) => return ApiError::internal(format!("luồng đếm trang lỗi: {e}")).into_response(),
+            };
+            let (uid, job_id, now) = (user.id.clone(), id.clone(), accounts.now());
+            match accounts.db.call(move |c| quota::reserve_omr(c, &uid, &job_id, pages, now)).await {
+                Ok(q) => {
+                    eprintln!("[{id}] {pages} trang, tài khoản {} đã dùng {}/{}", user.id, q.used, q.limit);
+                    (bytes, Some((pages, q)))
+                }
+                Err(e) => return e.into_response(),
+            }
         }
-        jobs.insert(
-            id.clone(),
-            Job {
-                seq: state.0.seq.fetch_add(1, Ordering::Relaxed),
-                name: omr::mxl_name(&name),
-                created: Instant::now(),
-                finished: None,
-                progress: Progress::new(Stage::Queued, "Đang chờ", None, 0.0),
-                status: Status::Queued,
-                cancel: cancel.clone(),
-            },
-        );
+    };
+    let billed = usage.is_some();
+    if let Err(e) = &state.0.engine {
+        if billed {
+            state.refund(&id).await;
+        }
+        return unavailable(e);
+    }
+
+    let cancel = CancelToken::new();
+    let busy = {
+        let mut jobs = lock(&state.0.jobs);
+        let busy = jobs.values().filter(|j| matches!(j.status, Status::Queued)).count() >= MAX_QUEUED;
+        if !busy {
+            jobs.insert(
+                id.clone(),
+                Job {
+                    seq: state.0.seq.fetch_add(1, Ordering::Relaxed),
+                    name: omr::mxl_name(&name),
+                    created: Instant::now(),
+                    finished: None,
+                    progress: Progress::new(Stage::Queued, "Đang chờ", None, 0.0),
+                    status: Status::Queued,
+                    cancel: cancel.clone(),
+                    billed,
+                },
+            );
+        }
+        busy
+    };
+    if busy {
+        if billed {
+            state.refund(&id).await;
+        }
+        return error(StatusCode::SERVICE_UNAVAILABLE, "Server OMR đang bận, thử lại sau ít phút");
     }
     tokio::spawn(state.clone().run(id.clone(), bytes, name, cancel));
-    (StatusCode::ACCEPTED, Json(json!({ "jobId": id }))).into_response()
+    let body = match usage {
+        Some((pages, q)) => json!({ "jobId": id, "pages": pages, "omrPagesUsed": q.used, "omrPagesLimit": q.limit }),
+        None => json!({ "jobId": id }),
+    };
+    (StatusCode::ACCEPTED, Json(body)).into_response()
 }
 
 fn too_large() -> Response {
@@ -285,13 +382,21 @@ pub async fn result(State(state): State<AppState>, Path(id): Path<String>) -> Re
 }
 
 pub async fn cancel(State(state): State<AppState>, Path(id): Path<String>) -> Response {
-    let mut jobs = lock(&state.0.jobs);
-    let Some(job) = jobs.get_mut(&id) else { return not_found() };
-    job.cancel.cancel();
-    if matches!(job.status, Status::Queued) {
-        // Chưa chạy: đánh dấu luôn (job đang chạy thì luồng chạy tự đánh dấu khi Audiveris đã bị giết).
-        job.status = Status::Cancelled;
-        job.finished = Some(Instant::now());
+    let refund = {
+        let mut jobs = lock(&state.0.jobs);
+        let Some(job) = jobs.get_mut(&id) else { return not_found() };
+        job.cancel.cancel();
+        if matches!(job.status, Status::Queued) {
+            // Chưa chạy: đánh dấu luôn (job đang chạy thì luồng chạy tự đánh dấu khi Audiveris đã bị giết).
+            job.status = Status::Cancelled;
+            job.finished = Some(Instant::now());
+            job.billed // chưa tốn Audiveris → hoàn lượt
+        } else {
+            false
+        }
+    };
+    if refund {
+        state.refund(&id).await;
     }
     StatusCode::NO_CONTENT.into_response()
 }

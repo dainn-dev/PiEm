@@ -1,0 +1,300 @@
+//! SQLite: một kết nối dùng chung (Mutex) chạy trong `spawn_blocking`; migration theo `PRAGMA user_version`.
+//! Nội dung bài / tiến độ lưu dạng JSON nén gzip (cột BLOB).
+
+use std::path::Path;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use rusqlite::Connection;
+
+use super::error::{ApiError, ApiResult};
+
+/// Mỗi phần tử là một bước migration (chỉ thêm vào cuối, không sửa bước đã phát hành).
+const MIGRATIONS: &[&str] = &[
+    // 1: tài khoản, phiên, mã đăng nhập, bài + lịch sử, cộng tác, chia sẻ, tiến độ học.
+    r#"
+    CREATE TABLE users (
+        id          TEXT PRIMARY KEY,
+        email       TEXT NOT NULL UNIQUE,
+        google_sub  TEXT UNIQUE,
+        name        TEXT,
+        created     INTEGER NOT NULL
+    );
+    CREATE TABLE sessions (
+        token_hash  BLOB PRIMARY KEY,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created     INTEGER NOT NULL,
+        last_used   INTEGER NOT NULL,
+        expires     INTEGER NOT NULL
+    );
+    CREATE INDEX sessions_user ON sessions(user_id);
+    CREATE TABLE login_codes (
+        email       TEXT PRIMARY KEY,
+        code_hash   BLOB NOT NULL,
+        link_hash   BLOB NOT NULL UNIQUE,
+        expires     INTEGER NOT NULL,
+        attempts    INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE pieces (
+        id          TEXT PRIMARY KEY,
+        owner       TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title       TEXT NOT NULL,
+        composer    TEXT,
+        rev         INTEGER NOT NULL,
+        modified    INTEGER NOT NULL,
+        deleted     INTEGER NOT NULL DEFAULT 0,
+        deleted_at  INTEGER,
+        size        INTEGER NOT NULL,
+        data        BLOB NOT NULL
+    );
+    CREATE INDEX pieces_owner ON pieces(owner);
+    CREATE TABLE piece_history (
+        piece_id    TEXT NOT NULL REFERENCES pieces(id) ON DELETE CASCADE,
+        rev         INTEGER NOT NULL,
+        modified    INTEGER NOT NULL,
+        author      TEXT,
+        size        INTEGER NOT NULL,
+        data        BLOB NOT NULL,
+        PRIMARY KEY (piece_id, rev)
+    );
+    CREATE TABLE collaborators (
+        piece_id    TEXT NOT NULL REFERENCES pieces(id) ON DELETE CASCADE,
+        email       TEXT NOT NULL,
+        added       INTEGER NOT NULL,
+        PRIMARY KEY (piece_id, email)
+    );
+    CREATE INDEX collaborators_email ON collaborators(email);
+    CREATE TABLE shares (
+        code            TEXT PRIMARY KEY,
+        piece_id        TEXT NOT NULL REFERENCES pieces(id) ON DELETE CASCADE,
+        mode            TEXT NOT NULL,
+        allow_download  INTEGER NOT NULL,
+        title           TEXT,
+        composer        TEXT,
+        snapshot        BLOB,
+        snapshot_rev    INTEGER,
+        created         INTEGER NOT NULL
+    );
+    CREATE INDEX shares_piece ON shares(piece_id);
+    CREATE TABLE progress (
+        user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        rev         INTEGER NOT NULL,
+        modified    INTEGER NOT NULL,
+        data        BLOB NOT NULL
+    );
+    "#,
+    // 2: quyền dùng (gói Free / dùng thử / Pro) theo tài khoản.
+    r#"
+    CREATE TABLE entitlements (
+        user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        plan        TEXT NOT NULL,
+        expires     INTEGER,
+        trial_used  INTEGER NOT NULL DEFAULT 0,
+        source      TEXT,
+        updated     INTEGER NOT NULL
+    );
+    "#,
+    // 3: thiết bị và phiên đăng nhập (L1).
+    r#"
+    ALTER TABLE sessions ADD COLUMN user_agent TEXT;
+    ALTER TABLE sessions ADD COLUMN ip TEXT;
+    ALTER TABLE sessions ADD COLUMN device_id TEXT;
+    "#,
+    // 4: bảng đơn hàng thanh toán (L3).
+    r#"
+    CREATE TABLE orders (
+        id                TEXT PRIMARY KEY,
+        user_id           TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        order_code        INTEGER NOT NULL UNIQUE,
+        plan              TEXT NOT NULL,
+        amount            INTEGER NOT NULL,
+        currency          TEXT NOT NULL DEFAULT 'VND',
+        status            TEXT NOT NULL,
+        provider          TEXT NOT NULL DEFAULT 'payos',
+        provider_order_id TEXT,
+        payment_link      TEXT,
+        qr_code           TEXT,
+        created           INTEGER NOT NULL,
+        paid_at           INTEGER,
+        updated           INTEGER NOT NULL
+    );
+    CREATE INDEX orders_user ON orders(user_id);
+    CREATE INDEX orders_code ON orders(order_code);
+    "#,
+    // 5: quản trị, mã khuyến mãi, báo cáo và nhật ký (L5).
+    r#"
+    CREATE TABLE promo_codes (
+        code        TEXT PRIMARY KEY,
+        plan        TEXT NOT NULL,
+        days        INTEGER,
+        max_uses    INTEGER NOT NULL,
+        used_count  INTEGER NOT NULL DEFAULT 0,
+        expires_at  INTEGER,
+        created_at  INTEGER NOT NULL,
+        created_by  TEXT NOT NULL
+    );
+    CREATE TABLE promo_redemptions (
+        code        TEXT NOT NULL REFERENCES promo_codes(code) ON DELETE CASCADE,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        redeemed_at INTEGER NOT NULL,
+        PRIMARY KEY (code, user_id)
+    );
+    CREATE TABLE reports (
+        id          TEXT PRIMARY KEY,
+        share_code  TEXT NOT NULL REFERENCES shares(code) ON DELETE CASCADE,
+        reason      TEXT NOT NULL,
+        details     TEXT,
+        reporter_ip TEXT,
+        created_at  INTEGER NOT NULL,
+        resolved    INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE admin_logs (
+        id          TEXT PRIMARY KEY,
+        admin_email TEXT NOT NULL,
+        action      TEXT NOT NULL,
+        target      TEXT,
+        details     TEXT,
+        created_at  INTEGER NOT NULL
+    );
+    CREATE INDEX reports_share ON reports(share_code);
+    CREATE INDEX admin_logs_time ON admin_logs(created_at);
+    "#,
+    // 6: lượt nhận dạng bản nhạc (OMR) trên máy chủ — hạn mức trang theo tháng (xem `quota.rs`).
+    r#"
+    CREATE TABLE omr_usage (
+        job_id      TEXT PRIMARY KEY,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        pages       INTEGER NOT NULL,
+        created     INTEGER NOT NULL
+    );
+    CREATE INDEX omr_usage_user_time ON omr_usage(user_id, created);
+    "#,
+    // 7: chiến dịch khuyến mãi & thông báo popup (Campaigns).
+    r#"
+    CREATE TABLE campaigns (
+        id           TEXT PRIMARY KEY,
+        title        TEXT NOT NULL,
+        badge        TEXT,
+        content      TEXT NOT NULL,
+        image_url    TEXT,
+        action_type  TEXT NOT NULL,
+        action_label TEXT NOT NULL,
+        action_url   TEXT,
+        promo_code   TEXT,
+        target_plan  TEXT NOT NULL DEFAULT 'all',
+        priority     INTEGER NOT NULL DEFAULT 0,
+        start_at     INTEGER NOT NULL,
+        end_at       INTEGER NOT NULL,
+        active       INTEGER NOT NULL DEFAULT 1,
+        created_at   INTEGER NOT NULL,
+        created_by   TEXT NOT NULL
+    );
+    CREATE INDEX idx_campaigns_active ON campaigns(active, start_at, end_at, priority DESC);
+    "#,
+    // 8: lớp học — giáo viên, học trò, bài giao (xem `classes.rs`).
+    r#"
+    CREATE TABLE classes (
+        id          TEXT PRIMARY KEY,
+        owner_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name        TEXT NOT NULL,
+        join_code   TEXT NOT NULL UNIQUE,
+        created     INTEGER NOT NULL,
+        archived    INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX classes_owner ON classes(owner_id);
+    CREATE TABLE class_members (
+        class_id    TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        joined      INTEGER NOT NULL,
+        PRIMARY KEY (class_id, user_id)
+    );
+    CREATE INDEX class_members_user ON class_members(user_id);
+    CREATE TABLE class_assignments (
+        id          TEXT PRIMARY KEY,
+        class_id    TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+        target      TEXT NOT NULL,
+        title       TEXT,
+        note        TEXT,
+        due         INTEGER,
+        created     INTEGER NOT NULL
+    );
+    CREATE INDEX class_assignments_class ON class_assignments(class_id, created);
+    "#,
+];
+
+#[derive(Clone)]
+pub struct Db(Arc<Mutex<Connection>>);
+
+impl Db {
+    pub fn open(path: &Path) -> rusqlite::Result<Self> {
+        if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let conn = Connection::open(path)?;
+        conn.pragma_update(None, "journal_mode", "WAL")?;
+        Self::init(conn)
+    }
+
+    /// DB trong RAM (test đơn vị).
+    pub fn open_in_memory() -> rusqlite::Result<Self> {
+        Self::init(Connection::open_in_memory()?)
+    }
+
+    fn init(mut conn: Connection) -> rusqlite::Result<Self> {
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
+        conn.pragma_update(None, "foreign_keys", "ON")?;
+        conn.pragma_update(None, "synchronous", "NORMAL")?;
+        migrate(&mut conn)?;
+        Ok(Self(Arc::new(Mutex::new(conn))))
+    }
+
+    /// Chạy `f` với kết nối trong luồng blocking.
+    pub async fn call<T, F>(&self, f: F) -> ApiResult<T>
+    where
+        T: Send + 'static,
+        F: FnOnce(&mut Connection) -> ApiResult<T> + Send + 'static,
+    {
+        let db = self.0.clone();
+        tokio::task::spawn_blocking(move || {
+            let mut conn = db.lock().unwrap_or_else(PoisonError::into_inner);
+            f(&mut conn)
+        })
+        .await
+        .map_err(|e| ApiError::internal(format!("luồng DB lỗi: {e}")))?
+    }
+}
+
+fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
+    let current: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    for (i, sql) in MIGRATIONS.iter().enumerate().skip(current.max(0) as usize) {
+        let tx = conn.transaction()?;
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", (i + 1) as i64)?;
+        tx.commit()?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn migrations_apply_once() {
+        let db = Db::open_in_memory().unwrap();
+        let conn = db.0.lock().unwrap();
+        let v: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
+        assert_eq!(v, MIGRATIONS.len() as i64);
+    }
+
+    #[test]
+    fn reopen_file_keeps_version() {
+        let dir = std::env::temp_dir().join(format!("piem-db-test-{}", uuid::Uuid::new_v4().simple()));
+        let path = dir.join("t.db");
+        drop(Db::open(&path).unwrap());
+        let db = Db::open(&path).unwrap();
+        let v: i64 = db.0.lock().unwrap().pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
+        assert_eq!(v, MIGRATIONS.len() as i64);
+        drop(db);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

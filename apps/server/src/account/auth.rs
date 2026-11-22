@@ -1,0 +1,535 @@
+//! Đăng nhập (mã 6 số / link qua email, Google), phiên, `/api/me`, xoá tài khoản.
+
+use axum::Json;
+use axum::extract::{FromRef, FromRequestParts, Query, State};
+use axum::http::request::Parts;
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
+use axum::response::{IntoResponse, Redirect, Response};
+use axum::Extension;
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+use super::AccountState;
+use super::error::{ApiError, ApiResult};
+use super::limit::ClientIp;
+use super::util::{normalize_email, percent_encode, random_code, random_token, sha256};
+
+pub const COOKIE: &str = "piem_session";
+const CODE_TTL_MS: i64 = 15 * 60 * 1000;
+const MAX_ATTEMPTS: i64 = 5;
+/// Gia hạn phiên trượt tối đa mỗi giờ một lần (đỡ ghi DB mỗi request).
+const TOUCH_EVERY_MS: i64 = 3600 * 1000;
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct User {
+    pub id: String,
+    pub email: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub created: i64,
+}
+
+/// Người dùng đã đăng nhập (extractor). Thiếu / sai phiên → 401. Đã áp giới hạn tần suất theo tài khoản.
+/// Dùng được với mọi state lấy ra được [`AccountState`] (`FromRef`), vd router OMR.
+#[derive(Clone, Debug)]
+pub struct AuthUser {
+    pub id: String,
+    pub email: String,
+    token_hash: Vec<u8>,
+}
+
+impl AuthUser {
+    pub fn token_hash(&self) -> &[u8] {
+        &self.token_hash
+    }
+}
+
+fn bearer(headers: &HeaderMap) -> Option<String> {
+    let v = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let (scheme, token) = v.split_once(' ')?;
+    scheme.eq_ignore_ascii_case("bearer").then(|| token.trim().to_string()).filter(|t| !t.is_empty())
+}
+
+fn cookie(headers: &HeaderMap, name: &str) -> Option<String> {
+    headers.get_all(header::COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).find_map(|kv| {
+        let (k, v) = kv.trim().split_once('=')?;
+        (k == name && !v.is_empty()).then(|| v.to_string())
+    })
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for AuthUser
+where
+    AccountState: FromRef<S>,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, ApiError> {
+        let state = &AccountState::from_ref(state);
+        let (token, via_cookie) = match bearer(&parts.headers) {
+            Some(t) => (t, false),
+            None => (cookie(&parts.headers, COOKIE).ok_or_else(ApiError::unauthorized)?, true),
+        };
+        // Phiên qua cookie + request thay đổi dữ liệu: Origin (nếu có) phải là origin của app (chống CSRF,
+        // bổ sung cho SameSite=Lax).
+        if via_cookie
+            && !matches!(parts.method, Method::GET | Method::HEAD)
+            && let Some(origin) = parts.headers.get(header::ORIGIN).and_then(|v| v.to_str().ok())
+            && !state.cfg.allowed_origins.iter().any(|o| o == origin)
+        {
+            return Err(ApiError::forbidden("Nguồn gửi yêu cầu không được phép"));
+        }
+        let hash = sha256(token.as_bytes());
+        let now = state.now();
+        let ttl = state.cfg.session_days * 86_400_000;
+        let h = hash.clone();
+        let found = state
+            .db
+            .call(move |c| {
+                let row = c
+                    .query_row(
+                        "SELECT u.id, u.email, s.last_used FROM sessions s JOIN users u ON u.id = s.user_id
+                         WHERE s.token_hash = ?1 AND s.expires > ?2",
+                        params![h, now],
+                        |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)),
+                    )
+                    .optional()?;
+                if let Some((_, _, last_used)) = &row
+                    && now - last_used > TOUCH_EVERY_MS
+                {
+                    c.execute("UPDATE sessions SET last_used = ?1, expires = ?2 WHERE token_hash = ?3", params![now, now + ttl, h])?;
+                }
+                Ok(row)
+            })
+            .await?;
+        let (id, email, _) = found.ok_or_else(ApiError::unauthorized)?;
+        state.limiter.check_api(&format!("user:{id}"), state.cfg.limits.user)?;
+        Ok(AuthUser { id, email, token_hash: hash })
+    }
+}
+
+fn session_cookie(state: &AccountState, token: &str) -> HeaderValue {
+    let max_age = state.cfg.session_days * 86_400;
+    HeaderValue::from_str(&format!("{COOKIE}={token}; Path=/api; Max-Age={max_age}; HttpOnly; Secure; SameSite=Lax"))
+        .expect("token base64url là ASCII hợp lệ")
+}
+
+fn clear_cookie() -> HeaderValue {
+    HeaderValue::from_static("piem_session=; Path=/api; Max-Age=0; HttpOnly; Secure; SameSite=Lax")
+}
+
+fn user_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<User> {
+    Ok(User { id: r.get(0)?, email: r.get(1)?, name: r.get(2)?, created: r.get(3)? })
+}
+
+pub(crate) fn load_user(c: &Connection, id: &str) -> rusqlite::Result<User> {
+    c.query_row("SELECT id, email, name, created FROM users WHERE id = ?1", [id], user_from_row)
+}
+
+/// Tìm theo email, chưa có thì tạo.
+fn upsert_user_by_email(c: &Connection, email: &str, now: i64) -> rusqlite::Result<User> {
+    let id: Option<String> = c.query_row("SELECT id FROM users WHERE email = ?1", [email], |r| r.get(0)).optional()?;
+    let id = match id {
+        Some(id) => id,
+        None => {
+            let id = uuid::Uuid::new_v4().simple().to_string();
+            c.execute("INSERT INTO users (id, email, created) VALUES (?1, ?2, ?3)", params![id, email, now])?;
+            id
+        }
+    };
+    load_user(c, &id)
+}
+
+/// Giới hạn số thiết bị đăng nhập đồng thời tối đa cho một tài khoản.
+pub const MAX_ACTIVE_DEVICES: usize = 3;
+
+pub(crate) fn create_session(
+    c: &Connection,
+    user_id: &str,
+    now: i64,
+    ttl_ms: i64,
+    user_agent: Option<&str>,
+    ip: Option<&str>,
+    device_id: Option<&str>,
+    force: bool,
+) -> rusqlite::Result<Result<String, usize>> {
+    // 1. Dọn dẹp phiên đã hết hạn
+    c.execute(
+        "DELETE FROM sessions WHERE user_id = ?1 AND expires <= ?2",
+        params![user_id, now],
+    )?;
+
+    // 2. Nếu cùng device_id đã có phiên trên thiết bị này, xoá phiên cũ để thay phiên mới
+    if let Some(did) = device_id.filter(|s| !s.is_empty()) {
+        c.execute(
+            "DELETE FROM sessions WHERE user_id = ?1 AND device_id = ?2",
+            params![user_id, did],
+        )?;
+    }
+
+    // 3. Đếm số phiên hoạt động hiện tại (sắp xếp theo last_used ASC: cũ nhất trước)
+    let mut stmt = c.prepare(
+        "SELECT token_hash FROM sessions WHERE user_id = ?1 AND expires > ?2 ORDER BY last_used ASC",
+    )?;
+    let active_hashes: Vec<Vec<u8>> = stmt
+        .query_map(params![user_id, now], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+
+    if active_hashes.len() >= MAX_ACTIVE_DEVICES {
+        if !force {
+            return Ok(Err(active_hashes.len()));
+        }
+        // Khi force = true: thu hồi phiên cũ nhất để chừa chỗ cho phiên mới
+        let to_remove = active_hashes.len() + 1 - MAX_ACTIVE_DEVICES;
+        for h in active_hashes.iter().take(to_remove) {
+            c.execute("DELETE FROM sessions WHERE token_hash = ?1", [h])?;
+        }
+    }
+
+    let token = random_token();
+    c.execute(
+        "INSERT INTO sessions (token_hash, user_id, created, last_used, expires, user_agent, ip, device_id)
+         VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?6, ?7)",
+        params![sha256(token.as_bytes()), user_id, now, now + ttl_ms, user_agent, ip, device_id],
+    )?;
+    Ok(Ok(token))
+}
+
+/// Phản hồi đăng nhập thành công: `{ token, user, expires }` + cookie phiên.
+fn login_response(state: &AccountState, token: String, user: User) -> Response {
+    let expires = state.now() + state.cfg.session_days * 86_400_000;
+    let mut res = Json(json!({ "token": token, "user": user, "expires": expires })).into_response();
+    res.headers_mut().insert(header::SET_COOKIE, session_cookie(state, &token));
+    res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    res
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+pub async fn config(State(state): State<AccountState>) -> Response {
+    Json(json!({
+        "googleClientId": state.google.client_id(),
+        "emailDelivery": if state.mailer.is_smtp() { "smtp" } else { "log" },
+        "dev": state.cfg.dev,
+    }))
+    .into_response()
+}
+
+#[derive(Deserialize)]
+pub struct EmailBody {
+    email: String,
+}
+
+fn code_hash(email: &str, code: &str) -> Vec<u8> {
+    sha256(format!("code:{email}:{code}").as_bytes())
+}
+
+pub async fn request_email_code(
+    State(state): State<AccountState>,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
+    body: axum::body::Bytes,
+) -> ApiResult<Response> {
+    let body: EmailBody = parse_json(&body)?;
+    let email = normalize_email(&body.email).ok_or_else(|| ApiError::bad_request("Địa chỉ email không hợp lệ"))?;
+    state.limiter.check_api(&format!("esend-ip:{ip}"), state.cfg.limits.email_send_ip)?;
+    state.limiter.check_api(&format!("esend-addr:{email}"), state.cfg.limits.email_send_addr)?;
+
+    let code = random_code();
+    let link_token = random_token();
+    let now = state.now();
+    {
+        let (email, ch, lh) = (email.clone(), code_hash(&email, &code), sha256(link_token.as_bytes()));
+        state
+            .db
+            .call(move |c| {
+                c.execute(
+                    "INSERT INTO login_codes (email, code_hash, link_hash, expires, attempts) VALUES (?1, ?2, ?3, ?4, 0)
+                     ON CONFLICT(email) DO UPDATE SET code_hash = ?2, link_hash = ?3, expires = ?4, attempts = 0",
+                    params![email, ch, lh, now + CODE_TTL_MS],
+                )?;
+                Ok(())
+            })
+            .await?;
+    }
+    let link = format!("{}/api/auth/email/link?token={}", state.cfg.public_url, percent_encode(&link_token));
+    let subject = format!("Mã đăng nhập PiEm: {code}");
+    let text = format!(
+        "Mã đăng nhập PiEm của bạn: {code}\n\n\
+         Hoặc bấm vào link sau để đăng nhập trên trình duyệt này:\n{link}\n\n\
+         Mã và link hết hạn sau 15 phút. Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua thư này.\n\n\
+         ---\n\
+         Your PiEm sign-in code: {code}\n\
+         Or open the link above. The code and link expire in 15 minutes. If you didn't ask to sign in, ignore this email.\n"
+    );
+    if state.mailer.is_smtp() {
+        if let Err(e) = state.mailer.send(&email, &subject, text).await {
+            eprintln!("gửi mã đăng nhập lỗi: {e}");
+            let em = email.clone();
+            let _ = state.db.call(move |c| Ok(c.execute("DELETE FROM login_codes WHERE email = ?1", [em])?)).await;
+            return Err(ApiError::new(StatusCode::BAD_GATEWAY, "Không gửi được email, hãy thử lại sau"));
+        }
+        if state.cfg.dev {
+            eprintln!("[dev] mã đăng nhập {email}: {code} — {link}");
+        }
+    } else {
+        // Chưa có SMTP: in ra log để quản trị / người phát triển đăng nhập được.
+        eprintln!("[không có SMTP] mã đăng nhập {email}: {code} — {link}");
+    }
+    let mut out = json!({ "ok": true });
+    if state.cfg.dev {
+        out["devCode"] = json!(code);
+    }
+    Ok(Json(out).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct VerifyBody {
+    email: String,
+    code: String,
+    #[serde(default)]
+    force: bool,
+}
+
+enum VerifyOutcome {
+    Ok(String, User),
+    Wrong(i64),
+    Expired,
+    TooMany,
+    DeviceLimit(usize),
+}
+
+pub async fn verify_email_code(
+    State(state): State<AccountState>,
+    headers: HeaderMap,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
+    body: axum::body::Bytes,
+) -> ApiResult<Response> {
+    let body: VerifyBody = parse_json(&body)?;
+    let force = body.force;
+    state.limiter.check_api(&format!("everify-ip:{ip}"), state.cfg.limits.email_verify_ip)?;
+    let email = normalize_email(&body.email).ok_or_else(|| ApiError::bad_request("Địa chỉ email không hợp lệ"))?;
+    let code: String = body.code.chars().filter(|c| !c.is_whitespace()).collect();
+    let now = state.now();
+    let ttl = state.cfg.session_days * 86_400_000;
+    let ua = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).map(|s| s.to_string());
+    let dev_id = headers.get("x-device-id").and_then(|v| v.to_str().ok()).map(|s| s.to_string());
+    let ip_str = ip.to_string();
+    let outcome = state
+        .db
+        .call(move |c| {
+            let tx = c.transaction()?;
+            let row = tx
+                .query_row(
+                    "SELECT code_hash, expires, attempts FROM login_codes WHERE email = ?1",
+                    [&email],
+                    |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)),
+                )
+                .optional()?;
+            let out = match row {
+                None => VerifyOutcome::Expired,
+                Some((_, expires, _)) if expires <= now => {
+                    tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
+                    VerifyOutcome::Expired
+                }
+                Some((_, _, attempts)) if attempts >= MAX_ATTEMPTS => {
+                    tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
+                    VerifyOutcome::TooMany
+                }
+                Some((hash, _, attempts)) => {
+                    if hash == code_hash(&email, &code) {
+                        let user = upsert_user_by_email(&tx, &email, now)?;
+                        match create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), force)? {
+                            Ok(token) => {
+                                tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
+                                VerifyOutcome::Ok(token, user)
+                            }
+                            Err(count) => VerifyOutcome::DeviceLimit(count),
+                        }
+                    } else if attempts + 1 >= MAX_ATTEMPTS {
+                        tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
+                        VerifyOutcome::TooMany
+                    } else {
+                        tx.execute("UPDATE login_codes SET attempts = attempts + 1 WHERE email = ?1", [&email])?;
+                        VerifyOutcome::Wrong(MAX_ATTEMPTS - attempts - 1)
+                    }
+                }
+            };
+            tx.commit()?;
+            Ok(out)
+        })
+        .await?;
+    match outcome {
+        VerifyOutcome::Ok(token, user) => {
+            eprintln!("đăng nhập bằng mã email: user {}", user.id);
+            Ok(login_response(&state, token, user))
+        }
+        VerifyOutcome::Wrong(left) => {
+            Err(ApiError::bad_request(format!("Mã không đúng (còn {left} lần thử)")).with("attemptsLeft", json!(left)))
+        }
+        VerifyOutcome::Expired => Err(ApiError::bad_request("Mã đã hết hạn hoặc chưa được gửi, hãy xin mã mới")),
+        VerifyOutcome::TooMany => Err(ApiError::bad_request("Nhập sai quá nhiều lần, hãy xin mã mới")),
+        VerifyOutcome::DeviceLimit(count) => Err(ApiError::bad_request(
+            "Tài khoản đã đăng nhập trên tối đa 3 thiết bị. Vui lòng đăng xuất ở thiết bị khác trước khi đăng nhập mới.",
+        )
+        .with("devicesLimitReached", json!(true))
+        .with("maxDevices", json!(MAX_ACTIVE_DEVICES))
+        .with("activeDevices", json!(count))),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct LinkQuery {
+    token: Option<String>,
+}
+
+/// Link trong email: đổi lấy phiên (cookie) rồi chuyển về trang web.
+pub async fn email_link(
+    State(state): State<AccountState>,
+    headers: HeaderMap,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
+    Query(q): Query<LinkQuery>,
+) -> Response {
+    let base = state.cfg.public_url.clone();
+    let fail = || Redirect::to(&format!("{base}/?login=expired")).into_response();
+    if state.limiter.check(&format!("everify-ip:{ip}"), state.cfg.limits.email_verify_ip).is_err() {
+        return fail();
+    }
+    let Some(token) = q.token.filter(|t| !t.is_empty() && t.len() < 200) else { return fail() };
+    let hash = sha256(token.as_bytes());
+    let now = state.now();
+    let ttl = state.cfg.session_days * 86_400_000;
+    let ua = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).map(|s| s.to_string());
+    let dev_id = headers.get("x-device-id").and_then(|v| v.to_str().ok()).map(|s| s.to_string());
+    let ip_str = ip.to_string();
+    let res = state
+        .db
+        .call(move |c| {
+            let tx = c.transaction()?;
+            let email: Option<String> = tx
+                .query_row("SELECT email FROM login_codes WHERE link_hash = ?1 AND expires > ?2", params![hash, now], |r| r.get(0))
+                .optional()?;
+            let Some(email) = email else { return Ok(None) };
+            tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
+            let user = upsert_user_by_email(&tx, &email, now)?;
+            let session_res = create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), true)?;
+            let token = session_res.expect("force=true always succeeds");
+            tx.commit()?;
+            Ok(Some((token, user)))
+        })
+        .await;
+    match res {
+        Ok(Some((token, user))) => {
+            eprintln!("đăng nhập bằng link email: user {}", user.id);
+            let mut r = Redirect::to(&format!("{}/?login=ok", state.cfg.public_url)).into_response();
+            r.headers_mut().insert(header::SET_COOKIE, session_cookie(&state, &token));
+            r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+            r
+        }
+        _ => fail(),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GoogleBody {
+    id_token: String,
+    #[serde(default)]
+    force: bool,
+}
+
+pub async fn google(
+    State(state): State<AccountState>,
+    headers: HeaderMap,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
+    body: axum::body::Bytes,
+) -> ApiResult<Response> {
+    let body: GoogleBody = parse_json(&body)?;
+    let force = body.force;
+    state.limiter.check_api(&format!("google-ip:{ip}"), state.cfg.limits.google_ip)?;
+    let id = state.google.verify(&body.id_token).await?;
+    let now = state.now();
+    let ttl = state.cfg.session_days * 86_400_000;
+    let ua = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).map(|s| s.to_string());
+    let dev_id = headers.get("x-device-id").and_then(|v| v.to_str().ok()).map(|s| s.to_string());
+    let ip_str = ip.to_string();
+    let res = state
+        .db
+        .call(move |c| {
+            let tx = c.transaction()?;
+            let by_sub: Option<String> =
+                tx.query_row("SELECT id FROM users WHERE google_sub = ?1", [&id.sub], |r| r.get(0)).optional()?;
+            let user_id = match by_sub {
+                Some(uid) => uid,
+                None => {
+                    let user = upsert_user_by_email(&tx, &id.email, now)?;
+                    tx.execute("UPDATE users SET google_sub = ?1 WHERE id = ?2", params![id.sub, user.id])?;
+                    user.id
+                }
+            };
+            if let Some(name) = &id.name {
+                tx.execute("UPDATE users SET name = ?1 WHERE id = ?2 AND name IS NULL", params![name, user_id])?;
+            }
+            let user = load_user(&tx, &user_id)?;
+            let session_res = create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), force)?;
+            match session_res {
+                Ok(token) => {
+                    tx.commit()?;
+                    Ok(Ok((token, user)))
+                }
+                Err(count) => Ok(Err(count)),
+            }
+        })
+        .await?;
+
+    match res {
+        Ok((token, user)) => {
+            eprintln!("đăng nhập Google: user {}", user.id);
+            Ok(login_response(&state, token, user))
+        }
+        Err(count) => Err(ApiError::bad_request(
+            "Tài khoản đã đăng nhập trên tối đa 3 thiết bị. Vui lòng đăng xuất ở thiết bị khác trước khi đăng nhập mới.",
+        )
+        .with("devicesLimitReached", json!(true))
+        .with("maxDevices", json!(MAX_ACTIVE_DEVICES))
+        .with("activeDevices", json!(count))),
+    }
+}
+
+pub async fn me(State(state): State<AccountState>, user: AuthUser) -> ApiResult<Json<User>> {
+    let id = user.id.clone();
+    Ok(Json(state.db.call(move |c| Ok(load_user(c, &id)?)).await?))
+}
+
+pub async fn logout(State(state): State<AccountState>, user: AuthUser) -> ApiResult<Response> {
+    let h = user.token_hash.clone();
+    state.db.call(move |c| Ok(c.execute("DELETE FROM sessions WHERE token_hash = ?1", [h])?)).await?;
+    Ok(([(header::SET_COOKIE, clear_cookie())], StatusCode::NO_CONTENT).into_response())
+}
+
+/// Xoá tài khoản + mọi dữ liệu: phiên, bài (kèm lịch sử, link chia sẻ, lời mời), tiến độ, lời mời mình nhận,
+/// tên mình trong lịch sử bài của người khác.
+pub async fn delete_me(State(state): State<AccountState>, user: AuthUser) -> ApiResult<Response> {
+    let (id, email) = (user.id.clone(), user.email.clone());
+    state
+        .db
+        .call(move |c| {
+            let tx = c.transaction()?;
+            tx.execute("DELETE FROM collaborators WHERE email = ?1", [&email])?;
+            tx.execute("UPDATE piece_history SET author = NULL WHERE author = ?1", [&id])?;
+            tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
+            // ON DELETE CASCADE: sessions, pieces → (piece_history, shares, collaborators), progress,
+            // classes → (class_members, class_assignments), class_members của mình ở lớp người khác.
+            tx.execute("DELETE FROM users WHERE id = ?1", [&id])?;
+            tx.commit()?;
+            Ok(())
+        })
+        .await?;
+    eprintln!("đã xoá tài khoản {}", user.id);
+    Ok(([(header::SET_COOKIE, clear_cookie())], StatusCode::NO_CONTENT).into_response())
+}
+
+/// Đọc JSON từ body, lỗi → 400 `{ error }` (thay vì lỗi văn bản thuần của extractor `Json`).
+pub fn parse_json<T: serde::de::DeserializeOwned>(body: &[u8]) -> ApiResult<T> {
+    serde_json::from_slice(body).map_err(|e| ApiError::bad_request(format!("Dữ liệu gửi lên không hợp lệ: {e}")))
+}

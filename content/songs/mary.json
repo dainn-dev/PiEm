@@ -1,0 +1,22 @@
+{
+  "chords": "C | C | G | C | C | C | G | C",
+  "genre": "kids",
+  "id": "mary",
+  "level": "basic",
+  "lyrics": "Ma- ry had a | lit- tle lamb, | lit- tle lamb, | lit- tle lamb, | Ma- ry had a | lit- tle lamb, its | fleece was white as | snow.",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "American folk song",
+    "vi": "Dân ca Mỹ"
+  },
+  "rh": "E4q@3 D4q@2 C4q@1 D4q@2 | E4q@3 E4q E4h | D4q@2 D4q D4h | E4q@3 G4q@5 G4h | E4q@3 D4q@2 C4q@1 D4q@2 | E4q@3 E4q E4q E4q | D4q@2 D4q E4q@3 D4q@2 | C4w@1",
+  "sort": 20,
+  "tempo": 96,
+  "title": {
+    "en": "Mary Had a Little Lamb",
+    "vi": "Chú cừu của Mary"
+  }
+}

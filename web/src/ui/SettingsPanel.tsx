@@ -14,9 +14,11 @@ import { NoteNameControls } from './NoteFinderPanel';
 import type { NoteNameSettings } from '../learn/notes';
 import type { Trainer } from '../learn/Trainer';
 import { ProgressSettings } from './ProgressSettings';
+import { ContentSettings } from './ContentSettings';
+import { AccountPanel } from './AccountPanel';
 import { t, setLang, useLang, type Lang } from '../i18n';
 
-export type SettingsSection = 'lang' | 'view' | 'names' | 'progress' | 'sheet' | 'midi' | 'mic' | 'audio' | 'keys' | 'about';
+export type SettingsSection = 'lang' | 'account' | 'view' | 'names' | 'progress' | 'content' | 'sheet' | 'midi' | 'mic' | 'audio' | 'keys' | 'about';
 
 const LATENCY_KEY = 'piem.latencyMs';
 const LATENCY_MIN = -100;
@@ -69,6 +71,8 @@ interface SettingsPanelProps {
   noteNames: NoteNameSettings;
   onNoteNames: (patch: Partial<NoteNameSettings>) => void;
   trainer: Trainer;
+  /** drawer = bảng trượt từ phải (màn đàn); page = một trang trong thư viện (mục Cài đặt của thanh bên). */
+  variant?: 'drawer' | 'page';
 }
 
 /**
@@ -76,7 +80,9 @@ interface SettingsPanelProps {
  * Luôn gắn trong DOM (để trượt vào/ra mượt); khi đóng thì `inert` — không nhận focus, không nhận chuột.
  */
 export function SettingsPanel(props: SettingsPanelProps) {
-  const { open, section, onClose, rig, player, hands, sheet, midi, onError, octave, updates, mic, noteNames, onNoteNames, trainer } = props;
+  const { section, onClose, rig, player, hands, sheet, midi, onError, octave, updates, mic, noteNames, onNoteNames, trainer } = props;
+  const page = props.variant === 'page';
+  const open = page || props.open;
   const lang = useLang();
   const bodyRef = useRef<HTMLDivElement>(null);
   const [latency, setLatency] = useState(() => Math.round(player.latencyOffset * 1000));
@@ -90,7 +96,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
   // Esc đóng.
   useEffect(() => {
-    if (!open) return;
+    if (!open || page) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -99,7 +105,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, page, onClose]);
 
   const changeLatency = (ms: number) => {
     setLatency(ms);
@@ -111,9 +117,9 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
   return (
     <>
-      <div className={`settings-backdrop${open ? ' open' : ''}`} onPointerDown={onClose} aria-hidden="true" />
-      <aside className={`settings${open ? ' open' : ''}`} aria-label={t('Cài đặt')} aria-hidden={!open} inert={!open}>
-        <header className="settings-head">
+      {!page && <div className={`settings-backdrop${open ? ' open' : ''}`} onPointerDown={onClose} aria-hidden="true" />}
+      <aside className={page ? 'settings settings-page' : `settings${open ? ' open' : ''}`} aria-label={t('Cài đặt')} aria-hidden={!open} inert={!open}>
+        {!page && <header className="settings-head">
           <span className="settings-title">{t('Cài đặt')}</span>
           <button
             type="button"
@@ -123,7 +129,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
           >
             ✕
           </button>
-        </header>
+        </header>}
         <div className="settings-body" ref={bodyRef}>
           <Section id="lang" title={t('Ngôn ngữ · Language')}>
             <Segmented
@@ -137,6 +143,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
             />
           </Section>
 
+          <Section id="account" title={t('Tài khoản & đồng bộ')}>
+            <AccountPanel trainer={trainer} />
+          </Section>
+
           <Section id="view" title={t('Camera & bàn tay')}>
             <CameraControls rig={rig} hands={hands} />
           </Section>
@@ -147,6 +157,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
           <Section id="progress" title={t('Tiến độ học')}>
             <ProgressSettings trainer={trainer} />
+          </Section>
+
+          <Section id="content" title={t('Nội dung bài học')}>
+            <ContentSettings />
           </Section>
 
           <Section id="sheet" title={t('Bản nhạc')}>

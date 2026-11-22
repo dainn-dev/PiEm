@@ -1,0 +1,10 @@
+# Ngữ cảnh build của server.Dockerfile (gốc repo): chỉ cần manifest workspace + mã Rust.
+*
+!Cargo.toml
+!Cargo.lock
+!crates/
+!apps/
+**/target
+**/node_modules
+apps/desktop/src-tauri/gen
+apps/desktop/src-tauri/icons

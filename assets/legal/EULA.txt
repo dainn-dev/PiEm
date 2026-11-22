@@ -1,0 +1,131 @@
+THOẢ THUẬN CẤP PHÉP NGƯỜI DÙNG CUỐI — PIEM
+END USER LICENSE AGREEMENT — PIEM
+(English version below / Bản tiếng Anh ở phía dưới)
+
+[BẢN NHÁP — CHƯA CÓ HIỆU LỰC PHÁP LÝ. Cần luật sư xem lại trước khi phát hành hoặc bán. Các chỗ trong ngoặc vuông
+cần điền.]
+[DRAFT — NOT LEGALLY REVIEWED. Must be reviewed by a lawyer before release or sale. Fill in the bracketed parts.]
+
+Phiên bản: 0.1 (bản nháp) · Cập nhật: 22/11/2026
+
+============================================================================================================
+TIẾNG VIỆT
+============================================================================================================
+
+Thoả thuận này ("EULA") là thoả thuận giữa bạn và Nguyễn Hoàng Anh, địa chỉ 173/20 Bình Lợi Trung, Bình Thạnh, TP. Hồ Chí Minh, email
+dainndev@gmail.com ("chúng tôi") về ứng dụng PiEm (bản desktop, Android, bản web và các bản cập nhật — gọi chung là
+"Phần mềm"). Bằng việc cài đặt, sao chép hoặc sử dụng Phần mềm, bạn đồng ý với EULA này. Nếu không đồng ý, đừng cài
+đặt hay sử dụng Phần mềm.
+
+1. CẤP PHÉP
+   Chúng tôi cấp cho bạn quyền sử dụng không độc quyền, không chuyển nhượng, có thể thu hồi theo Điều 8, để cài đặt
+   và dùng Phần mềm trên các thiết bị bạn sở hữu hoặc kiểm soát, cho mục đích cá nhân, học tập hoặc giảng dạy.
+   Các tính năng trả phí (gói Pro) được cấp theo gói bạn đã mua và Điều khoản sử dụng.
+
+2. HẠN CHẾ
+   Trừ khi pháp luật áp dụng cho phép rõ ràng, bạn không được: (a) bán, cho thuê, cấp phép lại hay phân phối Phần mềm
+   cho người khác như một sản phẩm riêng; (b) dịch ngược, tháo rời hoặc giải mã Phần mềm; (c) gỡ bỏ hay vượt qua cơ
+   chế cấp quyền / kích hoạt tính năng trả phí; (d) gỡ bỏ thông báo bản quyền, nhãn hiệu hoặc thông báo giấy phép.
+
+3. QUYỀN SỞ HỮU
+   Phần mềm được cấp phép, không phải bán. Chúng tôi (và bên cấp phép của chúng tôi) giữ mọi quyền sở hữu trí tuệ đối
+   với Phần mềm. EULA này không chuyển giao bất kỳ quyền sở hữu nào cho bạn.
+
+4. THÀNH PHẦN BÊN THỨ BA
+   Phần mềm có chứa thành phần và tài nguyên của bên thứ ba (thư viện mã nguồn mở, âm mẫu, mô hình 3D), mỗi thành
+   phần theo giấy phép riêng của nó; danh sách và văn bản giấy phép nằm trong tệp THIRD_PARTY_NOTICES.txt đi kèm và ở
+   Cài đặt → Thông tin → Giấy phép bên thứ ba. Với các thành phần đó, giấy phép riêng của chúng được ưu tiên áp dụng
+   so với EULA này.
+   Tính năng nhận dạng bản nhạc từ PDF / ảnh dùng Audiveris — một chương trình riêng theo giấy phép GNU AGPL-3.0,
+   KHÔNG nằm trong bộ cài PiEm. Bản desktop gọi Audiveris do bạn tự cài; bản web gửi tệp tới máy chủ của chúng tôi
+   chạy Audiveris không sửa đổi. Mã nguồn Audiveris: https://github.com/Audiveris/audiveris
+
+5. NỘI DUNG CỦA BẠN
+   Bài sáng tác, bản nhạc và tệp bạn tạo hoặc mở bằng Phần mềm thuộc về bạn (hoặc chủ sở hữu bản quyền của chúng).
+   Phần mềm dùng được không cần tài khoản; khi bạn dùng tài khoản và dịch vụ máy chủ, việc xử lý dữ liệu tuân theo
+   Chính sách quyền riêng tư.
+
+6. CẬP NHẬT
+   Phần mềm có thể kiểm tra và đề nghị cài bản cập nhật; bản desktop chỉ tải và cài khi bạn đồng ý (có thể tắt tự
+   kiểm tra trong Cài đặt). Bản cập nhật cũng thuộc phạm vi EULA này, trừ khi kèm thoả thuận khác.
+
+7. KHÔNG BẢO ĐẢM — GIỚI HẠN TRÁCH NHIỆM
+   Trong phạm vi tối đa pháp luật cho phép, Phần mềm được cung cấp "nguyên trạng", không kèm bảo đảm nào, rõ ràng hay
+   ngụ ý, kể cả bảo đảm về khả năng thương mại, sự phù hợp cho mục đích cụ thể và không vi phạm. Kết quả nhận dạng bản
+   nhạc, chấm điểm và nhận âm qua micro có thể sai. Chúng tôi không chịu trách nhiệm về thiệt hại gián tiếp, ngẫu nhiên
+   hoặc mất dữ liệu phát sinh từ việc dùng Phần mềm; tổng trách nhiệm (nếu có) không vượt quá số tiền bạn đã trả cho
+   Phần mềm trong 12 tháng trước sự việc. Điều này không loại trừ quyền của người tiêu dùng mà pháp luật Việt Nam (Luật
+   Bảo vệ quyền lợi người tiêu dùng) không cho phép loại trừ.
+
+8. CHẤM DỨT
+   EULA chấm dứt tự động nếu bạn vi phạm nó. Khi chấm dứt, bạn phải ngừng dùng và gỡ Phần mềm. Điều 3, 4, 7, 9 vẫn
+   còn hiệu lực sau khi chấm dứt.
+
+9. LUẬT ÁP DỤNG
+   EULA này được điều chỉnh bởi pháp luật Việt Nam. Tranh chấp được ưu tiên giải quyết bằng thương lượng; nếu không
+   thành, do toà án có thẩm quyền tại TP. Hồ Chí Minh giải quyết. [Cần luật sư xem điều khoản cho người dùng ở nước
+   ngoài.]
+
+10. LIÊN HỆ
+   dainndev@gmail.com · https://piano.dainn.online
+
+============================================================================================================
+ENGLISH
+============================================================================================================
+
+This End User License Agreement ("EULA") is an agreement between you and Nguyen Hoang Anh, 173/20 Binh Loi Trung, Binh Thanh, Ho Chi Minh City, Vietnam,
+dainndev@gmail.com ("we", "us") for the PiEm application (desktop, Android and web versions and their updates — the
+"Software"). By installing, copying or using the Software you agree to this EULA. If you do not agree, do not install
+or use the Software.
+
+1. LICENSE GRANT
+   We grant you a non-exclusive, non-transferable license, revocable under Section 8, to install and use the Software
+   on devices you own or control for personal, study or teaching purposes. Paid features (Pro) are licensed according
+   to the plan you purchased and the Terms of Use.
+
+2. RESTRICTIONS
+   Except as expressly permitted by applicable law, you may not: (a) sell, rent, sublicense or distribute the Software
+   to others as a separate product; (b) reverse engineer, decompile or disassemble the Software; (c) remove or
+   circumvent the licensing / activation of paid features; (d) remove copyright, trademark or license notices.
+
+3. OWNERSHIP
+   The Software is licensed, not sold. We (and our licensors) retain all intellectual property rights in the Software.
+   This EULA does not transfer any ownership to you.
+
+4. THIRD-PARTY COMPONENTS
+   The Software contains third-party components and assets (open-source libraries, audio samples, 3D models), each
+   under its own license; the list and license texts are in the accompanying THIRD_PARTY_NOTICES.txt and under
+   Settings → About → Third-party licenses. For those components, their own licenses prevail over this EULA.
+   Sheet-music recognition from PDF / images uses Audiveris — a separate program licensed under the GNU AGPL-3.0 that
+   is NOT included in the PiEm installer. The desktop version runs an Audiveris installation you install yourself; the
+   web version sends files to our server, which runs unmodified Audiveris. Audiveris source code:
+   https://github.com/Audiveris/audiveris
+
+5. YOUR CONTENT
+   Compositions, scores and files you create or open with the Software belong to you (or to their copyright owners).
+   The Software works without an account; when you use an account and server features, data is processed according
+   to the Privacy Policy.
+
+6. UPDATES
+   The Software may check for and offer updates; the desktop version downloads and installs them only with your
+   consent (automatic checks can be turned off in Settings). Updates are covered by this EULA unless they come with a
+   different agreement.
+
+7. NO WARRANTY — LIMITATION OF LIABILITY
+   To the maximum extent permitted by law, the Software is provided "as is", without warranty of any kind, express or
+   implied, including merchantability, fitness for a particular purpose and non-infringement. Sheet-music recognition,
+   scoring and microphone pitch detection may be inaccurate. We are not liable for indirect, incidental or
+   consequential damages or loss of data arising from use of the Software; our total liability (if any) does not
+   exceed the amount you paid for the Software in the 12 months before the claim. Nothing in this EULA limits consumer
+   rights that cannot be excluded under applicable law.
+
+8. TERMINATION
+   This EULA terminates automatically if you breach it. On termination you must stop using and uninstall the Software.
+   Sections 3, 4, 7 and 9 survive termination.
+
+9. GOVERNING LAW
+   This EULA is governed by the laws of Vietnam. Disputes shall first be settled by negotiation, failing which by the
+   competent court in Ho Chi Minh City. [Lawyer to review terms for users outside Vietnam.]
+
+10. CONTACT
+   dainndev@gmail.com · https://piano.dainn.online

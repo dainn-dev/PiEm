@@ -17,13 +17,23 @@ import { Toast, type ToastMessage } from './ui/Toast';
 import { FileDrop } from './ui/FileDrop';
 import { isTypingTarget } from './ui/format';
 import { PracticeBar, PracticeModeSwitch } from './ui/PracticeBar';
-import { NARROW_PORTRAIT, useMediaQuery } from './ui/useMediaQuery';
+import { useMediaQuery } from './ui/useMediaQuery';
+import { RotatePrompt } from './ui/RotatePrompt';
 import { MidiStatusButton, loadPlayThrough } from './ui/MidiPanel';
 import { MicStatusButton } from './ui/MicPanel';
-import { LearnButton, TrainerCard, type BeginLesson } from './ui/NoteFinderPanel';
+import { TrainerCard, type BeginLesson } from './ui/NoteFinderPanel';
+import { Library, loadRoute, saveRoute, type LibraryActions, type PlayContext, type Route } from './ui/library/Library';
+import { PlayRibbon } from './ui/library/PlayRibbon';
+import { FallingNotes } from './ui/FallingNotes';
+import { courses } from './learn/courses';
+import { say } from './learn/text';
+import { contentStore, ContentError } from './content/store';
+import { syncLessonCompletion } from './learn/progress';
+import { devLicense, has as hasEntitlement, onLicenseChange } from './license/entitlements';
+import { isProStep } from './license/content';
 import { Trainer, type SessionRun } from './learn/Trainer';
 import { SongLesson } from './learn/SongLesson';
-import { isSongStep, songById, songXml } from './learn/songs';
+import { isSongStep, songById, songMeta, songXml } from './learn/songs';
 import { SongLessonBar } from './ui/SongLessonBar';
 import { midiOf } from './learn/theory';
 import { labelVisible, loadNoteNameSettings, noteParts, saveNoteNameSettings, type NamingStyle, type NoteNameSettings } from './learn/notes';
@@ -55,7 +65,21 @@ function loadHandsPref(): boolean {
 }
 import type { Song } from './core/song';
 import { PracticeController } from './practice/PracticeController';
-import { InputRouter } from './practice/InputRouter';
+import { InstrumentRack } from './audio/InstrumentRack';
+import { ComposeController, TappedInputRouter } from './compose/ComposeController';
+import * as composeCommands from './compose/commands';
+import { buildExport, type ExportKind } from './compose/export';
+import { normalizeComposition } from './compose/model';
+import type { Composition } from './compose/types';
+import { compositionToMusicXml } from './core/compose';
+import { ComposeScreen } from './ui/compose/ComposeScreen';
+import { ComposeSheet } from './ui/compose/ComposeSheet';
+import { SyncActions } from './ui/compose/SyncActions';
+import { ShareDialog } from './ui/compose/ShareDialog';
+import { SharedView, clearShareLocation, getShareCodeFromLocation } from './ui/compose/SharedView';
+import { getSession, initSession, onSessionChange, requestCode, signInWithCode, signOut, type SessionState } from './account/session';
+import { startComposeSync } from './compose/sync';
+import { startProgressSync } from './learn/progressSync';
 import { autoConnect, createMidiService } from './input/midi';
 import type { MidiInputEvent, MidiService } from './input/types';
 import { MidiOutSink } from './audio/MidiOutSink';
@@ -66,9 +90,37 @@ import { OmrDialog } from './score/OmrDialog';
 import { useOmr } from './score/useOmr';
 import type { ScoreFollower } from './score/osmd';
 import { t, useLang } from './i18n';
+import { UpgradeHost } from './license/UpgradeHost';
+import { gate } from './license/upgrade';
 
 const DEMO_URL = '/songs/demo.mid';
 const SHEET_KEY = 'piem.sheet.open';
+/** Kiểu xem "nốt rơi" thay cho bảng bản nhạc. */
+const FALLING_KEY = 'piem.falling';
+/** Chế độ Sáng tác: bảng bản nhạc (N) và ẩn đàn 3D — nhớ riêng với chế độ thường. */
+const COMPOSE_SHEET_KEY = 'piem.compose.sheet';
+const COMPOSE_PIANO_KEY = 'piem.compose.pianoHidden';
+const PHONE_LANDSCAPE = '(max-height: 600px) and (orientation: landscape)';
+
+function loadFlag(key: string, fallback: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v === '1';
+  } catch {
+    return fallback;
+  }
+}
+
+function saveFlag(key: string, on: boolean): void {
+  try {
+    localStorage.setItem(key, on ? '1' : '0');
+  } catch {
+    // bỏ qua
+  }
+}
+
+/** off = chế độ thường · on = màn hình Sáng tác · practice = "Luyện bài này" (chế độ thường + nút quay lại). */
+type ComposeView = 'off' | 'on' | 'practice';
 
 /** Bài đang nạp: MusicXML (để vẽ bản nhạc) và kết quả OMR (để mở lại màn hình kiểm tra), nếu có. */
 interface LoadedScore {
@@ -112,8 +164,12 @@ interface Engine {
   /** Bàn tay ảo bấm theo bài (ngón từ bản nhạc hoặc thuật toán gán ngón). */
   hands: HandsController;
   practice: PracticeController;
-  /** Gom phím người chơi (chuột, bàn phím, đàn MIDI) → tiếng, chấm điểm, màu phím. */
-  router: InputRouter;
+  /** Gom phím người chơi (chuột, bàn phím, đàn MIDI) → tiếng, chấm điểm, màu phím; có vòi nghe cho chế độ Sáng tác. */
+  router: TappedInputRouter;
+  /** Nhạc cụ của các bè đệm (cùng AudioContext / đồng hồ với PianoSampler). */
+  rack: InstrumentRack;
+  /** Chế độ Sáng tác: bài đang sửa, hoàn tác, tự lưu, thu / nhập từng bước. */
+  compose: ComposeController;
   midi: MidiService;
   /** Gõ nhịp (theo bài / tự do) và đếm vào. */
   metronome: MetronomeController;
@@ -170,6 +226,13 @@ export function App() {
   const [busyText, setBusyText] = useState<string | undefined>(undefined);
   const [score, setScore] = useState<LoadedScore>({ xml: null, omr: null });
   const [sheetPref, setSheetPref] = useState(loadSheetPref);
+  const [fallingPref, setFallingPref] = useState(() => loadFlag(FALLING_KEY, false));
+  const toggleFalling = useCallback(() => {
+    setFallingPref((v) => {
+      saveFlag(FALLING_KEY, !v);
+      return !v;
+    });
+  }, []);
   const [review, setReview] = useState<ReviewData | null>(null);
   const followerRef = useRef<ScoreFollower | null>(null);
   const [error, setError] = useState<ToastMessage | null>(null);
@@ -184,10 +247,36 @@ export function App() {
     setSheetLayout(layout);
     saveLayout(layout);
   }, []);
-  // Điện thoại dọc: góc trên quá hẹp → thanh luyện tập + nút đàn MIDI ở dock; nơi khác chúng lên hàng trên cùng.
-  const narrowPortrait = useMediaQuery(NARROW_PORTRAIT);
   const songRef = useRef<Song | null>(null);
   const midiSinkRef = useRef<MidiOutSink | null>(null);
+  // Chế độ Sáng tác: điện thoại luôn ở chế độ landscape.
+  const [composeView, setComposeView] = useState<ComposeView>('off');
+  const composeViewRef = useRef<ComposeView>('off');
+  composeViewRef.current = composeView;
+  const [composeSheet, setComposeSheet] = useState(() => loadFlag(COMPOSE_SHEET_KEY, false));
+  const [composePianoHidden, setComposePianoHidden] = useState(() => loadFlag(COMPOSE_PIANO_KEY, false));
+  const phoneLandscape = useMediaQuery(PHONE_LANDSCAPE);
+  const composeLayout = phoneLandscape ? 'landscape' : 'desktop';
+  /** Bài thường đang mở lúc vào Sáng tác — trả lại khi rời chế độ. */
+  const composePrev = useRef<{ song: Song; score: LoadedScore } | null>(null);
+  // Chia sẻ: link /s/<mã> lúc mở trang (bản web) → bài chỉ-xem trong chế độ Sáng tác; hộp thoại Chia sẻ của bài đang sửa.
+  const [shareCode, setShareCode] = useState<string | null>(() => getShareCodeFromLocation());
+  const sharedOpened = useRef(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  // Thư viện (Khoá học · Bài hát · Tutor · Cài đặt) là màn hình chính; mở link chia sẻ thì vào thẳng màn đàn.
+  const [libraryOpen, setLibraryOpen] = useState(() => !getShareCodeFromLocation());
+  const [route, setRouteState] = useState<Route>(loadRoute);
+  const setRoute = useCallback((r: Route) => {
+    setRouteState(r);
+    saveRoute(r);
+  }, []);
+  /** Đang học gì từ thư viện (bài học, các tầng Tutor, một bài hát) — thanh ngữ cảnh ở màn đàn. */
+  const [playCtx, setPlayCtx] = useState<PlayContext | null>(null);
+  /** Điều khiển thư viện cho hook dev (__piem.library), gán sau khi dựng các hành động. */
+  const libraryDevRef = useRef<unknown>(null);
+  const [composeInfo, setComposeInfo] = useState<{ id: string | null; title: string; readOnly: boolean }>({ id: null, title: '', readOnly: false });
+  /** Tệp của bài thường đang mở (MIDI / MusicXML / kết quả OMR) — cho "Sửa bài đang mở". */
+  const lastFileRef = useRef<{ bytes: Uint8Array; name: string; song: Song } | null>(null);
 
   const showError = useCallback((text: string) => setError({ id: Date.now(), text }), []);
   const dismissError = useCallback(() => setError(null), []);
@@ -240,6 +329,11 @@ export function App() {
     hands.ready.catch((err) => showError(t('Không tải được mô hình bàn tay: {e}', { e: err instanceof Error ? err.message : String(err) })));
     const practice = new PracticeController({ player, piano, visualizer });
     const trainer = new Trainer();
+    trainer.allowStep = (id) => !isProStep(id) || hasEntitlement('learn.pro');
+    void contentStore.init();
+    const offLicense = onLicenseChange(() => trainer.refreshPlan());
+    // Bài học đã đạt từ trước (bản cũ, buổi tập, tab Tự chọn) → ghi nhận lặng lẽ; màn chúc mừng chỉ cho lần xong mới.
+    for (const id of syncLessonCompletion(trainer, courses())) trainer.markLesson(id);
     // Câu luyện tai phát bằng cùng sampler piano. Trả về khoảng thời gian phải chặn micro/chấm phím.
     trainer.player = ({ ref, midis, together, step }) => {
       sampler.unlock();
@@ -283,7 +377,7 @@ export function App() {
     };
     const labels = new KeyLabels(piano);
     const songLesson = new SongLesson({ player, practice, trainer });
-    const router = new InputRouter({
+    const router = new TappedInputRouter({
       sampler,
       visualizer,
       controller: practice,
@@ -349,7 +443,24 @@ export function App() {
       .catch(() => setStatus(t('Không tải được âm thanh')));
 
     const unbind = bindComputerKeyboard(noteOn, noteOff, (base) => setOctave(base / 12 - 1));
+    // Bè đệm của bài sáng tác: chạy trên AudioContext của Tone (cùng đồng hồ với sampler), dùng lại mẫu Salamander.
+    const rack = InstrumentRack.forTone({ piano: sampler });
+    const compose = new ComposeController({
+      player,
+      sampler,
+      rack,
+      router,
+      hands,
+      rig,
+      practice,
+      metronome,
+      visualizer,
+      piano,
+      onError: (msg) => showError(msg),
+    });
     setEngine({
+      rack,
+      compose,
       piano,
       sampler,
       player,
@@ -371,6 +482,8 @@ export function App() {
     });
 
     return () => {
+      compose.dispose();
+      rack.dispose();
       unbind();
       stopAuto();
       offMic();
@@ -378,6 +491,7 @@ export function App() {
       mic.dispose();
       router.releaseSource('mic');
       songLesson.dispose();
+      offLicense();
       trainer.dispose();
       labels.dispose();
       offMidi();
@@ -399,6 +513,11 @@ export function App() {
     (parsed: Song, loaded: LoadedScore) => {
       if (!engine) return;
       if (parsed.notes.length === 0) throw new Error(t('bài không có note nào'));
+      // Đang "Luyện bài này" mà mở bài khác → rời hẳn bài sáng tác (bài đã tự lưu).
+      if (composeViewRef.current === 'practice') {
+        composePrev.current = null;
+        setComposeView('off');
+      }
       engine.player.load(parsed);
       songRef.current = parsed;
       setSong(parsed);
@@ -442,6 +561,7 @@ export function App() {
         } else {
           applySong(parsed, { xml, omr: null });
         }
+        lastFileRef.current = { bytes, name, song: parsed };
       } catch (err) {
         showError(t('Không mở được bài: {e}', { e: err instanceof Error ? err.message : String(err) }));
       } finally {
@@ -459,6 +579,15 @@ export function App() {
   const openFile = useCallback(
     async (file: File) => {
       const kind = scoreFileKind(file.name);
+      // Chế độ Sáng tác: thả / mở tệp .piem, MIDI, MusicXML → nhập thành bài sáng tác mới.
+      if (engine && composeViewRef.current === 'on' && (/\.piem$/i.test(file.name) || kind === 'midi' || kind === 'musicxml')) {
+        try {
+          await engine.compose.importBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+        } catch (err) {
+          showError(t('Không mở được bài: {e}', { e: err instanceof Error ? err.message : String(err) }));
+        }
+        return;
+      }
       if (!kind) {
         showError(t('"{name}" không phải file bản nhạc hỗ trợ ({formats})', { name: file.name, formats: scoreFormatsText() }));
         return;
@@ -470,7 +599,7 @@ export function App() {
       }
       await loadSong(async () => ({ bytes: new Uint8Array(await file.arrayBuffer()), name: file.name }));
     },
-    [loadSong, startOmr, showError],
+    [engine, loadSong, startOmr, showError],
   );
 
   const loadDemo = useCallback(
@@ -488,6 +617,7 @@ export function App() {
     if (!review) return;
     try {
       applySong(review.song, { xml: review.xml, omr: review });
+      lastFileRef.current = { bytes: review.mxl, name: review.mxlName, song: review.song };
       setReview(null);
     } catch (err) {
       showError(t('Không dùng được bài: {e}', { e: err instanceof Error ? err.message : String(err) }));
@@ -503,8 +633,24 @@ export function App() {
     if (score.omr) setReview(score.omr);
   }, [score.omr]);
 
-  const hasSheet = !!song && !!score.xml && (song.source === 'musicxml' || !!score.generated);
-  const sheetOpen = hasSheet && sheetPref;
+  const composing = composeView === 'on';
+  const hasSheet = !composing && !!song && !!score.xml && (song.source === 'musicxml' || !!score.generated);
+  // Nốt rơi thay chỗ bảng bản nhạc (cần bài đang mở, không trong Sáng tác).
+  const fallingOpen = !composing && !!song && fallingPref;
+  const sheetOpen = hasSheet && sheetPref && !fallingOpen;
+  const composeSheetOpen = composing && composeSheet;
+  const toggleComposeSheet = useCallback(() => {
+    setComposeSheet((v) => {
+      saveFlag(COMPOSE_SHEET_KEY, !v);
+      return !v;
+    });
+  }, []);
+  const toggleComposePiano = useCallback(() => {
+    setComposePianoHidden((v) => {
+      saveFlag(COMPOSE_PIANO_KEY, !v);
+      return !v;
+    });
+  }, []);
   const toggleSheet = useCallback(() => {
     setSheetPref((v) => {
       try {
@@ -524,19 +670,175 @@ export function App() {
 
   // Phím tắt N: hiện/ẩn bản nhạc (không trùng phím đàn A W S E D F T G Y H U J K O L P ; Z X,
   // phím điều khiển phát, C/V của camera, M của chế độ luyện).
+  // Chế độ Sáng tác: N bật / tắt bảng bản nhạc của bài sáng tác.
   useEffect(() => {
-    if (!hasSheet) return;
+    if (!hasSheet && !composing) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTypingTarget(e.target)) return;
       if (e.code !== 'KeyN') return;
+      if (composing && document.querySelector('[data-compose-dialog]')) return;
       e.preventDefault();
-      toggleSheet();
+      if (composing) toggleComposeSheet();
+      else toggleSheet();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [hasSheet, toggleSheet]);
+  }, [hasSheet, composing, toggleSheet, toggleComposeSheet]);
+
+  /** Vào chế độ Sáng tác: nhớ bài thường đang mở để trả lại khi rời. */
+  const enterCompose = useCallback((): void => {
+    if (!engine) return;
+    if (!gate('compose', t('Sáng tác thuộc gói Pro: soạn nhiều bè, lời, xuất WAV / PDF, chia sẻ và đồng bộ bài. Dùng thử miễn phí hoặc nâng cấp để mở.'), () => enterCompose())) return;
+    engine.sampler.unlock();
+    if (engine.trainer.active) engine.trainer.stop();
+    if (engine.songLesson.active) engine.songLesson.stop();
+    if (composeViewRef.current === 'off') composePrev.current = songRef.current ? { song: songRef.current, score } : null;
+    setComposeView('on');
+    void engine.compose.enter().catch((err) => showError(t('Không mở được chế độ Sáng tác: {e}', { e: err instanceof Error ? err.message : String(err) })));
+  }, [engine, score, showError]);
+
+  /** Rời chế độ Sáng tác (bài đã tự lưu): trả lại bài thường trước đó, không có thì giữ bài sáng tác để phát / luyện. */
+  const exitCompose = useCallback(() => {
+    if (!engine) return;
+    const wasShared = engine.compose.readOnly;
+    engine.compose.exit();
+    setComposeView('off');
+    if (wasShared) {
+      // Rời bài chỉ-xem: bỏ link chia sẻ, trình soạn mở lại bài đang sửa trước đó.
+      sharedOpened.current = false;
+      clearShareLocation();
+      setShareCode(null);
+      void engine.compose.closeShared();
+    }
+    const prev = composePrev.current;
+    composePrev.current = null;
+    if (prev) {
+      try {
+        applySong(prev.song, prev.score);
+        return;
+      } catch {
+        // bài cũ không nạp lại được → giữ bài sáng tác
+      }
+    }
+    const s = engine.player.song;
+    songRef.current = s;
+    setSong(s);
+    setScore({ xml: null, omr: null });
+  }, [engine, applySong]);
+
+  /** "Luyện bài này": chế độ thường với cùng Song + bè đệm (đã nạp sẵn trong Player), chế độ Luyện tập. */
+  const practiceComposition = useCallback(() => {
+    if (!engine) return;
+    const comp = engine.compose.composition;
+    const s = engine.player.song;
+    if (!comp || !s?.notes.length) return;
+    engine.compose.exit({ keepMode: true });
+    setComposeView('practice');
+    songRef.current = s;
+    setSong(s);
+    setScore({ xml: null, omr: null });
+    engine.rig.setSong(s);
+    if (engine.player.playing) engine.player.pause();
+    if (engine.practice.mode === 'listen') engine.practice.setMode('practice');
+    compositionToMusicXml(comp)
+      .then((xml) => {
+        if (songRef.current === s) setScore({ xml, omr: null });
+      })
+      .catch((err) => console.warn('Không dựng được bản nhạc của bài sáng tác', err));
+  }, [engine]);
+
+  /** Quay lại Sáng tác từ "Luyện bài này": về đúng bè / vị trí đang sửa. */
+  const backToCompose = useCallback(() => {
+    if (!engine) return;
+    if (engine.player.playing) engine.player.pause();
+    setComposeView('on');
+    void engine.compose.enter();
+  }, [engine]);
+
+  /** Link chia sẻ tải xong → mở bài chỉ-xem trong chế độ Sáng tác (xem / nghe / luyện, không sửa). */
+  const openSharedPiece = useCallback(
+    (c: Composition) => {
+      if (!engine) return;
+      if (engine.trainer.active) engine.trainer.stop();
+      if (engine.songLesson.active) engine.songLesson.stop();
+      if (composeViewRef.current === 'off') composePrev.current = songRef.current ? { song: songRef.current, score } : null;
+      setComposeView('on');
+      void (async () => {
+        await engine.compose.enter();
+        await engine.compose.openShared(c);
+        sharedOpened.current = true;
+      })().catch((err) => showError(t('Không mở được bài được chia sẻ: {e}', { e: err instanceof Error ? err.message : String(err) })));
+    },
+    [engine, score, showError],
+  );
+
+  /** "Lưu bản sao để sửa" xong → mở bản sao (bài thường của người dùng) để sửa. */
+  const openSharedCopy = useCallback(
+    (copy: Composition): void => {
+      if (!engine) return;
+      if (!gate('compose', t('Sửa bản sao cần gói Pro (chế độ Sáng tác). Bản sao đã lưu trên máy — mở lại được khi có Pro.'), () => openSharedCopy(copy))) return;
+      engine.compose.load(copy, { saved: true });
+      if (composeViewRef.current !== 'on') {
+        setComposeView('on');
+        void engine.compose.enter();
+      }
+    },
+    [engine],
+  );
+
+  /** Đóng thanh bài chia sẻ: trình soạn mở lại bài đang sửa trước đó. */
+  const closeShared = useCallback(() => {
+    sharedOpened.current = false;
+    setShareCode(null);
+    if (engine?.compose.readOnly) void engine.compose.closeShared();
+  }, [engine]);
+
+  // Bài đang mở trong trình soạn (id / tên / chỉ-xem) cho nút Chia sẻ + trạng thái đồng bộ.
+  useEffect(() => {
+    if (!engine) return;
+    const ctl = engine.compose;
+    const update = () => {
+      const c = ctl.composition;
+      const id = c?.id ?? null;
+      const title = c?.title ?? '';
+      const readOnly = ctl.readOnly;
+      setComposeInfo((prev) => (prev.id === id && prev.title === title && prev.readOnly === readOnly ? prev : { id, title, readOnly }));
+    };
+    update();
+    return ctl.subscribe(update);
+  }, [engine]);
+
+  // Đang xem bài chia sẻ mà trình soạn mở bài khác (Bài của tôi, bản sao…) → bỏ thanh bài chia sẻ.
+  useEffect(() => {
+    if (shareCode && sharedOpened.current && !composeInfo.readOnly) {
+      sharedOpened.current = false;
+      clearShareLocation();
+      setShareCode(null);
+    }
+  }, [shareCode, composeInfo.readOnly]);
+
+  // Tài khoản: đọc phiên lúc mở app; đã đăng nhập thì bật đồng bộ bài sáng tác (nối với trình soạn) + tiến độ học.
+  useEffect(() => {
+    if (!engine) return;
+    let offSync: (() => void) | null = null;
+    const apply = (s: SessionState) => {
+      if (s.status !== 'signedIn' || offSync) return;
+      offSync = engine.compose.attachSync(startComposeSync());
+      startProgressSync(engine.trainer);
+    };
+    const off = onSessionChange(apply);
+    apply(getSession());
+    initSession()
+      .then(apply)
+      .catch((err) => console.warn('Không đọc được phiên đăng nhập', err));
+    return () => {
+      off();
+      offSync?.();
+    };
+  }, [engine]);
 
   const unlockAudio = useCallback(() => engine?.sampler.unlock(), [engine]);
+  const practiceHandsOf = useCallback(() => (engine?.practice.active ? engine.practice.hands : null), [engine]);
 
   const changePlayThrough = useCallback(
     (on: boolean) => {
@@ -603,6 +905,9 @@ export function App() {
         app.style.setProperty('--sheet-top', `${Math.round(topBottom + gap)}px`);
         app.style.setProperty('--sheet-right', `${Math.round(Math.max(6, s.right - tr.right))}px`);
       }
+      // Sáng tác + ẩn đàn 3D: màn hình Sáng tác kéo lên tới ngay dưới hàng trên cùng / bảng bản nhạc.
+      const sheetBottom = sheet ? sheet.getBoundingClientRect().bottom - s.top : 0;
+      app.style.setProperty('--cmp-top', `${Math.round(Math.max(topBottom, sheetBottom) + 6)}px`);
       let top = topBottom;
       let bottom = s.bottom - dock.getBoundingClientRect().top;
       // Thẻ Tìm phím che phần trên: đặt phím xuống dưới thẻ.
@@ -633,7 +938,7 @@ export function App() {
       ro.disconnect();
       sheet?.removeEventListener('sheetgeometry', update);
     };
-  }, [engine, sheetOpen, trainerActive]);
+  }, [engine, sheetOpen, fallingOpen, trainerActive, composeView, composeSheetOpen, composePianoHidden, composeLayout]);
 
   // Dev hook cho test tự động (Playwright) và gỡ lỗi trong console.
   useEffect(() => {
@@ -670,6 +975,44 @@ export function App() {
       const time = engine.player.time;
       return { time, expected: f.locate(time), cursorMeasure: f.cursorMeasure, steps: f.stepCount };
     };
+    // compose: điều khiển chế độ Sáng tác cho E2E (get/set bài, chạy lệnh commands.ts, phát, thu, xuất).
+    const ctl = engine.compose;
+    const commandFns = composeCommands as unknown as Record<string, (...args: unknown[]) => unknown>;
+    const compose = {
+      ctl,
+      enter: enterCompose,
+      exit: exitCompose,
+      practice: practiceComposition,
+      back: backToCompose,
+      view: composeView,
+      get: () => ctl.composition,
+      set: (c: unknown) => ctl.load(normalizeComposition(c), { saved: false }),
+      snapshot: () => ctl.getSnapshot(),
+      /** cmd('addNotes', partId, notes) → chạy hàm dựng lệnh với bài hiện tại rồi áp; trả id các phần tử mới. */
+      cmd: (name: string, ...args: unknown[]) => {
+        const fn = commandFns[name];
+        const c = ctl.composition;
+        if (typeof fn !== 'function' || !c) throw new Error(`Không có lệnh ${name}`);
+        const r = fn(c, ...args) as composeCommands.Command | null;
+        if (r && typeof r === 'object' && 'apply' in r) ctl.push(r);
+        return r?.created ? [...r.created] : null;
+      },
+      undo: () => ctl.undo(),
+      redo: () => ctl.redo(),
+      play: () => ctl.play(),
+      pause: () => ctl.pause(),
+      seek: (tick: number) => ctl.seekTick(tick),
+      record: { start: () => ctl.startRecording(), stop: () => ctl.stopRecording() },
+      flush: () => ctl.flush(),
+      /** export(kind) → { fileName, size, type, pages?, text? (MusicXML), head? (16 byte đầu) } — không tải về, PDF không mở hộp in. */
+      export: async (kind: ExportKind) => {
+        const c = ctl.composition as Composition;
+        const r = await buildExport(c, kind, { piano: engine.sampler, rack: engine.rack, noPrint: true });
+        const text = r.blob && kind === 'musicxml' ? await r.blob.text() : undefined;
+        const head = r.blob ? Array.from(new Uint8Array(await r.blob.slice(0, 16).arrayBuffer())) : undefined;
+        return { fileName: r.fileName, size: r.size, type: r.blob?.type ?? null, pages: r.pages, text, head };
+      },
+    };
     Object.assign(window, {
       __piem: {
         ...engine,
@@ -688,9 +1031,16 @@ export function App() {
         song,
         midiInject,
         setMidiOut: changeMidiOut,
+        compose,
+        license: devLicense,
+        content: contentStore,
+        account: { requestCode, signInWithCode, signOut },
+        get library() {
+          return libraryDevRef.current;
+        },
       },
     });
-  }, [engine, loadDemo, openFile, song, score, review, acceptReview, toggleSheet, changeMidiOut, updates]);
+  }, [engine, loadDemo, openFile, song, score, review, acceptReview, toggleSheet, changeMidiOut, updates, enterCompose, exitCompose, practiceComposition, backToCompose, composeView]);
 
   // Bài học: gác bài nhạc, chuyển sang Nghe, đặt camera vào dải bài; thoát thì trả trạng thái cũ.
   const trainerRestore = useRef<{ mode: PracticeMode; cam: CameraMode } | null>(null);
@@ -711,14 +1061,24 @@ export function App() {
   /** Học bài hát (thư viện / lộ trình / khối của buổi tập): rời bài tập đang chạy, nạp bài, đứng ở bước Nghe. */
   const startSong = useCallback(
     (id: string, run: SessionRun | null = null) => {
+      if (!engine) return;
       const def = songById(id);
-      if (!engine || !def) return;
+      if (!def) {
+        // Chưa có gói nốt nhạc của bài (bài Pro / bài mới phát hành) → tải rồi mở; không được thì báo.
+        const meta = songMeta(id);
+        if (!meta) return;
+        contentStore
+          .ensure([meta.pack])
+          .then(() => songById(id) && startSongRef.current(id, run))
+          .catch((err: unknown) => showError(err instanceof ContentError ? err.message : t('Không tải được bài hát: {e}', { e: String(err) })));
+        return;
+      }
       engine.sampler.unlock();
       if (engine.trainer.active) engine.trainer.stop();
       restoreScene();
       void engine.songLesson.start(def, run);
     },
-    [engine, restoreScene],
+    [engine, restoreScene, showError],
   );
   const startSongRef = useRef(startSong);
   startSongRef.current = startSong;
@@ -761,7 +1121,7 @@ export function App() {
     const { songLesson, trainer, player } = engine;
     songLesson.loader = async (def) => {
       const before = player.song;
-      await loadSong(async () => ({ bytes: new TextEncoder().encode(songXml(def, t(def.title))), name: `${def.id}.musicxml` }));
+      await loadSong(async () => ({ bytes: new TextEncoder().encode(songXml(def, say(def.title))), name: `${def.id}.musicxml` }));
       return !!player.song && player.song !== before;
     };
     trainer.songRunner = (id, run) => startSongRef.current(id, run);
@@ -787,6 +1147,113 @@ export function App() {
       onNextBlock={() => beginLesson((tr) => tr.nextBlock())}
     />
   );
+
+  // ---------------------------------------------------------------- thư viện ↔ màn đàn
+
+  /** Chạy hoạt động đang chọn của ngữ cảnh học (bài hát → SongLesson, còn lại → một lượt Trainer). */
+  const runPlayStep = useCallback(
+    (ctx: PlayContext) => {
+      const s = ctx.steps[ctx.index];
+      if (!s) return;
+      if (isSongStep(s.step)) startSong(s.step);
+      else beginLesson((tr) => tr.start(s.step, s.mode ?? 'practice'));
+    },
+    [startSong, beginLesson],
+  );
+
+  const playStepAt = useCallback(
+    (index: number) => {
+      if (!playCtx || !engine) return;
+      const next = { ...playCtx, index };
+      engine.sampler.unlock();
+      setPlayCtx(next);
+      runPlayStep(next);
+    },
+    [playCtx, engine, runPlayStep],
+  );
+
+  /** Dừng mọi thứ đang chạy ở màn đàn (bài tập, bài hát, phát nhạc, Sáng tác). */
+  const leavePlayer = useCallback(() => {
+    if (!engine) return;
+    if (composeViewRef.current === 'on') exitCompose();
+    if (engine.trainer.active) stopTrainer();
+    if (engine.songLesson.active) engine.songLesson.stop();
+    if (engine.player.playing) engine.player.pause();
+  }, [engine, exitCompose, stopTrainer]);
+
+  const backToLibrary = useCallback(() => {
+    leavePlayer();
+    if (playCtx) setRoute(playCtx.back);
+    setPlayCtx(null);
+    closeSettings();
+    setLibraryOpen(true);
+  }, [leavePlayer, playCtx, setRoute, closeSettings]);
+
+  const libraryActions = useMemo<LibraryActions>(
+    () => ({
+      play: (ctx) => {
+        if (!engine) return;
+        engine.sampler.unlock();
+        if (composeViewRef.current === 'on') exitCompose();
+        setPlayCtx(ctx);
+        setLibraryOpen(false);
+        runPlayStep(ctx);
+      },
+      session: () => {
+        engine?.sampler.unlock();
+        if (composeViewRef.current === 'on') exitCompose();
+        setPlayCtx(null);
+        setLibraryOpen(false);
+        beginLesson((tr) => tr.startSession());
+      },
+      openFile: (file) => {
+        leavePlayer();
+        setPlayCtx(null);
+        setLibraryOpen(false);
+        void openFile(file);
+      },
+      freePlay: () => {
+        leavePlayer();
+        setPlayCtx(null);
+        setLibraryOpen(false);
+      },
+      compose: () => {
+        if (engine?.trainer.active) stopTrainer();
+        setPlayCtx(null);
+        setLibraryOpen(false);
+        enterCompose();
+      },
+    }),
+    [engine, exitCompose, runPlayStep, beginLesson, leavePlayer, openFile, stopTrainer, enterCompose],
+  );
+
+  libraryDevRef.current = { open: () => setLibraryOpen(true), close: () => setLibraryOpen(false), route: setRoute, actions: libraryActions, ctx: playCtx };
+
+  // Thư viện che kín màn đàn → dừng vẽ 3D và dừng phát.
+  useEffect(() => {
+    if (!engine) return;
+    engine.piano.setPaused(libraryOpen);
+    if (libraryOpen && engine.player.playing) engine.player.pause();
+  }, [engine, libraryOpen]);
+
+  // Thoát bài bằng nút ✕ của thẻ (không qua thanh ngữ cảnh) → bỏ ngữ cảnh khi không còn gì chạy.
+  useEffect(() => {
+    if (!engine || !playCtx) return;
+    let timer = 0;
+    const check = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!engine.trainer.active && !engine.songLesson.active) setPlayCtx(null);
+      }, 0);
+    };
+    const offA = engine.trainer.onChange(check);
+    const offB = engine.songLesson.onChange(check);
+    return () => {
+      window.clearTimeout(timer);
+      offA();
+      offB();
+    };
+  }, [engine, playCtx]);
 
   useEffect(() => {
     if (!engine) return;
@@ -873,6 +1340,14 @@ export function App() {
     };
   }, [engine, noteNames, lang]);
 
+  // "Sửa bài đang mở": bài thường (MIDI / MusicXML / OMR) đang mở lúc vào Sáng tác → nhập thành bài sáng tác.
+  const editCurrent = useMemo(() => {
+    const prev = composePrev.current;
+    const file = lastFileRef.current;
+    if (!engine || !prev || !file || file.song !== prev.song) return null;
+    return { name: prev.song.name, run: async () => void (await engine.compose.importBytes(file.bytes, file.name)) };
+  }, [engine, composeView]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const midiButton = engine && (
     <MidiStatusButton
       service={engine.midi}
@@ -883,12 +1358,23 @@ export function App() {
   );
 
   return (
-    <div ref={appRef} className={`app${sheetOpen && !trainerActive ? ' sheet-open' : ''}${trainerActive ? ' finding' : ''}`}>
+    <div
+      ref={appRef}
+      className={`app${(sheetOpen || fallingOpen) && !trainerActive ? ' sheet-open' : ''}${trainerActive ? ' finding' : ''}${composing ? ' composing' : ''}${composeSheetOpen ? ' sheet-open' : ''}`}
+    >
       <div ref={hostRef} className="stage" />
       <header ref={hudRef} className="hud">
-        <div className="brand">
-          PiEm
-        </div>
+        <button
+          type="button"
+          className="btn hud-library"
+          title={t('Thư viện: khoá học, bài hát, Tutor')}
+          onClick={(e) => (e.currentTarget.blur(), backToLibrary())}
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          {t('Thư viện')}
+        </button>
         <div className="readout">
           <span className="label">{t('Phím')}</span>
           <span className="note">{(trainerActive && engine && !engine.trainer.showLabels ? null : hoverNote) ?? lastNote ?? '—'}</span>
@@ -915,10 +1401,10 @@ export function App() {
             <IconGear />
             {hasUpdate && <span className="settings-dot" aria-label={t('Có bản cập nhật')} />}
           </button>
-          {engine && <PracticeModeSwitch controller={engine.practice} />}
-          {engine && !narrowPortrait && midiButton}
-          {engine && !narrowPortrait && <MicStatusButton mic={engine.mic} onOpen={() => openSettings('mic')} />}
-          {engine && !narrowPortrait && <PracticeBar controller={engine.practice} hasSong={!!song} />}
+          {engine && !composing && <PracticeModeSwitch controller={engine.practice} />}
+          {engine && midiButton}
+          {engine && <MicStatusButton mic={engine.mic} onOpen={() => openSettings('mic')} />}
+          {engine && !composing && <PracticeBar controller={engine.practice} hasSong={!!song} />}
         </div>
         {hasUpdate && !settings.open && (
           <button
@@ -933,6 +1419,12 @@ export function App() {
           </button>
         )}
       </div>
+      {engine && composeSheetOpen && (
+        <ComposeSheet ctl={engine.compose} onClose={toggleComposeSheet} panelRef={sheetRef} />
+      )}
+      {engine && fallingOpen && !trainerActive && (
+        <FallingNotes player={engine.player} userKeys={engine.userKeys} practiceHands={practiceHandsOf} onClose={toggleFalling} panelRef={sheetRef} />
+      )}
       {engine && song && sheetOpen && score.xml && !trainerActive && (
         <SheetView
           panelRef={sheetRef}
@@ -950,17 +1442,49 @@ export function App() {
       {engine && <JudgmentFeed controller={engine.practice} />}
       {engine && !songActive && <ResultsCard controller={engine.practice} onReplay={replay} />}
       {engine && <TrainerCard trainer={engine.trainer} names={noteNames} onBegin={beginLesson} onSong={startSong} onExit={stopTrainer} />}
-      {engine && (
+      {engine && composing && (
         <div ref={dockRef} className="dock">
           <Toast message={error} onDismiss={dismissError} />
+          <ComposeScreen
+            ctl={engine.compose}
+            metronome={engine.metronome}
+            layout={composeLayout}
+            pianoHidden={composePianoHidden}
+            onTogglePiano={toggleComposePiano}
+            sheetOpen={composeSheetOpen}
+            onToggleSheet={toggleComposeSheet}
+            onPractice={practiceComposition}
+            onExit={exitCompose}
+            onError={showError}
+            editCurrent={editCurrent}
+            onShare={() => setShareOpen(true)}
+            extraActions={
+              <SyncActions
+                pieceId={composeInfo.id}
+                readOnly={composeInfo.readOnly}
+                compact={composeLayout !== 'desktop'}
+                onShare={() => setShareOpen(true)}
+              />
+            }
+          />
+        </div>
+      )}
+      {engine && !composing && (
+        <div ref={dockRef} className="dock">
+          <Toast message={error} onDismiss={dismissError} />
+          {composeView === 'practice' && (
+            <div className="cmp-back-bar">
+              <span className="cmp-back-text">{t('Đang luyện bài sáng tác "{t}"', { t: engine.compose.composition?.title ?? '' })}</span>
+              <button type="button" className="btn primary" onClick={(e) => (e.currentTarget.blur(), backToCompose())}>
+                {t('Quay lại Sáng tác')}
+              </button>
+            </div>
+          )}
+          {playCtx && (
+            <PlayRibbon ctx={playCtx} trainer={engine.trainer} songLesson={engine.songLesson} onBack={backToLibrary} onStep={playStepAt} />
+          )}
           {songBar}
           <Minimap player={engine.player} rig={engine.rig} userKeys={engine.userKeys} />
-          {narrowPortrait && (
-            <PracticeBar controller={engine.practice} hasSong={!!song}>
-              {midiButton}
-              <MicStatusButton mic={engine.mic} onOpen={() => openSettings('mic')} />
-            </PracticeBar>
-          )}
           <Transport
             player={engine.player}
             song={song}
@@ -971,10 +1495,47 @@ export function App() {
             sheet={hasSheet ? { open: sheetOpen, onToggle: toggleSheet } : null}
             onReview={score.omr ? reopenReview : null}
             metronome={engine.metronome}
-            learn={<LearnButton trainer={engine.trainer} names={noteNames} onNames={setNoteNames} onBegin={beginLesson} onSong={startSong} />}
+            learn={
+              <>
+                <FallingButton on={fallingOpen} disabled={!song} onClick={toggleFalling} />
+                <ComposeButton onClick={enterCompose} />
+              </>
+            }
           />
         </div>
       )}
+      {engine && libraryOpen && (
+        <Library
+          route={route}
+          onRoute={setRoute}
+          trainer={engine.trainer}
+          names={noteNames}
+          actions={libraryActions}
+          hasUpdate={hasUpdate}
+          resume={song || composeView !== 'off' ? { label: song?.name ?? '', run: () => setLibraryOpen(false) } : null}
+          settings={
+            <SettingsPanel
+              variant="page"
+              open
+              section={null}
+              onClose={closeSettings}
+              rig={engine.rig}
+              player={engine.player}
+              hands={handsControl}
+              sheet={{ available: hasSheet, open: sheetOpen, onToggle: toggleSheet, layout: sheetLayout, onLayout: changeSheetLayout }}
+              midi={{ service: engine.midi, playThrough, onPlayThrough: changePlayThrough, midiOut, onMidiOut: changeMidiOut }}
+              mic={engine.mic}
+              noteNames={noteNames}
+              onNoteNames={setNoteNames}
+              trainer={engine.trainer}
+              onError={showError}
+              octave={octave}
+              updates={updates}
+            />
+          }
+        />
+      )}
+      <UpgradeHost />
       {engine && (
         <SettingsPanel
           open={settings.open}
@@ -1006,6 +1567,12 @@ export function App() {
           updates={updates}
         />
       )}
+      {engine && shareOpen && composeInfo.id && !composeInfo.readOnly && (
+        <ShareDialog composition={{ id: composeInfo.id, title: composeInfo.title }} onClose={() => setShareOpen(false)} />
+      )}
+      {engine && shareCode && (
+        <SharedView code={shareCode} onOpen={(c) => openSharedPiece(c)} onCopySaved={openSharedCopy} onClose={closeShared} />
+      )}
       <FileDrop onFile={(f) => void openFile(f)} />
       {omr.state && <OmrDialog state={omr.state} onCancel={omr.cancel} />}
       {review && (
@@ -1017,7 +1584,55 @@ export function App() {
           onEdit={editReviewed}
         />
       )}
+      <RotatePrompt />
     </div>
+  );
+}
+
+/** Nút "Nốt rơi": thay bảng bản nhạc bằng nốt rơi xuống dải phím. */
+function FallingButton({ on, disabled, onClick }: { on: boolean; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`btn${on ? ' active' : ''}`}
+      disabled={disabled}
+      aria-pressed={on}
+      title={t('Nốt rơi: nốt sắp tới rơi xuống phím, thay cho bản nhạc')}
+      onClick={(e) => {
+        e.currentTarget.blur();
+        onClick();
+      }}
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+        <rect x="5" y="3" width="3" height="7" rx="1" />
+        <rect x="11" y="6" width="3" height="9" rx="1" />
+        <rect x="17" y="2" width="3" height="5" rx="1" />
+        <path d="M3 19h18" />
+      </svg>
+      {t('Nốt rơi')}
+    </button>
+  );
+}
+
+/** Nút "Sáng tác" (cạnh Mở bài / Học): vào chế độ viết nhạc. */
+function ComposeButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="btn compose-btn"
+      title={t('Sáng tác: viết nhạc bằng piano roll, thu từ đàn, nhiều bè, lời, xuất MIDI / MusicXML / PDF')}
+      onClick={(e) => {
+        e.currentTarget.blur();
+        onClick();
+      }}
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M9 18V6l10-2v12" />
+        <circle cx="6.5" cy="18" r="2.5" />
+        <circle cx="16.5" cy="16" r="2.5" />
+      </svg>
+      {t('Sáng tác')}
+    </button>
   );
 }
 

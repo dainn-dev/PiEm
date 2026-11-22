@@ -1,0 +1,112 @@
+{
+  "kind": "collectionType",
+  "collectionName": "songs",
+  "info": {
+    "singularName": "song",
+    "pluralName": "songs",
+    "displayName": "Song"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "slug": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "regex": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "sort": {
+      "type": "integer",
+      "default": 10
+    },
+    "review": {
+      "type": "enumeration",
+      "enum": [
+        "nhap",
+        "cho_duyet"
+      ],
+      "default": "nhap",
+      "required": true
+    },
+    "title_vi": {
+      "type": "string",
+      "required": true
+    },
+    "title_en": {
+      "type": "string"
+    },
+    "origin_vi": {
+      "type": "text",
+      "required": true
+    },
+    "origin_en": {
+      "type": "text"
+    },
+    "genre": {
+      "type": "enumeration",
+      "enum": [
+        "kids",
+        "folk",
+        "classical",
+        "holiday",
+        "exercise"
+      ],
+      "default": "kids",
+      "required": true
+    },
+    "level": {
+      "type": "enumeration",
+      "enum": [
+        "basic",
+        "elementary",
+        "intermediate"
+      ],
+      "default": "basic",
+      "required": true
+    },
+    "tempo": {
+      "type": "integer",
+      "min": 30,
+      "max": 240,
+      "default": 96
+    },
+    "meter_beats": {
+      "type": "integer",
+      "min": 1,
+      "max": 12,
+      "default": 4
+    },
+    "meter_unit": {
+      "type": "integer",
+      "default": 4
+    },
+    "fifths": {
+      "type": "integer",
+      "min": -7,
+      "max": 7,
+      "default": 0
+    },
+    "rh": {
+      "type": "text",
+      "required": true
+    },
+    "lh": {
+      "type": "text"
+    },
+    "chords": {
+      "type": "text"
+    },
+    "lyrics": {
+      "type": "text"
+    },
+    "pattern": {
+      "type": "string"
+    },
+    "pro": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

@@ -6,6 +6,7 @@ import type { OmrService } from '../platform/omrTypes';
 import type { OmrUiState } from './OmrDialog';
 import type { ReviewData } from './ReviewScreen';
 import { t } from '../i18n';
+import { upgradeFromError } from '../license/upgrade';
 
 const adviceDesktop = () => [
   t('Cài Audiveris 5.x (github.com/Audiveris/audiveris/releases), rồi mở lại PiEm.'),
@@ -88,6 +89,8 @@ export function useOmr({
       } catch (err) {
         if (isAbort(err) || ctrl.signal.aborted) return;
         setState(null);
+        // Chưa đăng nhập / hết trang OMR tháng này → hộp đăng nhập / bảng nâng cấp (kèm thông báo lỗi như thường).
+        upgradeFromError(err);
         onError(t('Nhận dạng "{name}" thất bại: {e}', { name: fileName, e: messageOf(err) }));
       } finally {
         if (abortRef.current === ctrl) abortRef.current = null;

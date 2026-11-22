@@ -1,0 +1,22 @@
+{
+  "chords": "C | C | C G | G C",
+  "genre": "kids",
+  "id": "hot-cross-buns",
+  "level": "basic",
+  "lyrics": "Hot cross buns! | Hot cross buns! | One a pen- ny, two a pen- ny, | Hot cross buns!",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "English nursery rhyme",
+    "vi": "Đồng dao Anh"
+  },
+  "rh": "E4q@3 D4q@2 C4h@1 | E4q@3 D4q@2 C4h@1 | C4e@1 C4e C4e C4e D4e@2 D4e D4e D4e | E4q@3 D4q@2 C4h@1",
+  "sort": 10,
+  "tempo": 92,
+  "title": {
+    "en": "Hot Cross Buns",
+    "vi": "Bánh nóng (Hot Cross Buns)"
+  }
+}

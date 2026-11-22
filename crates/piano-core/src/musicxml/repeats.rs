@@ -82,6 +82,32 @@ fn blocks(marks: &[Marks]) -> Vec<Block> {
     out
 }
 
+/// Các khung volta (ô đầu, ô cuối) — cùng cách xác định ô cuối khung như khi mở dấu lặp (dùng
+/// khi ghi `<ending type="stop">`).
+pub(crate) fn volta_spans(marks: &[Marks]) -> Vec<(usize, usize)> {
+    blocks(marks).iter().map(|b| (b.start, b.end)).collect()
+}
+
+/// Số lượt thực của từng dấu lặp đóng (`times` không ghi thì suy ra như [`expand`]: số khung
+/// lớn nhất của nhóm khung chứa ô, tối thiểu 2). `None` ở ô không có dấu lặp đóng.
+pub(crate) fn backward_times(marks: &[Marks]) -> Vec<Option<u32>> {
+    let blocks = blocks(marks);
+    marks
+        .iter()
+        .enumerate()
+        .map(|(i, m)| {
+            m.backward.map(|t| {
+                t.unwrap_or_else(|| {
+                    blocks
+                        .iter()
+                        .find(|b| b.start <= i && i <= b.end)
+                        .map_or(2, |b| b.group_max.max(2))
+                })
+            })
+        })
+        .collect()
+}
+
 /// Kết quả mở dấu lặp.
 pub(crate) struct Expansion {
     /// Chỉ số ô nhịp (trong bản nhạc) theo thứ tự phát.

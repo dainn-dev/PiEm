@@ -1,0 +1,23 @@
+{
+  "chords": "G | C G | G D | G | G | C G | G D | G",
+  "fifths": 1,
+  "genre": "kids",
+  "id": "old-macdonald",
+  "level": "basic",
+  "lyrics": "Old Mac- Don- ald | had a farm, | E- I- E- I- | O. And | on that farm he | had a cow, | E- I- E- I- | O.",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "American folk song",
+    "vi": "Dân ca Mỹ"
+  },
+  "rh": "G4q G4q G4q D4q | E4q E4q D4h | B4q B4q A4q A4q | G4h. D4q | G4q G4q G4q D4q | E4q E4q D4h | B4q B4q A4q A4q | G4w",
+  "sort": 70,
+  "tempo": 104,
+  "title": {
+    "en": "Old MacDonald Had a Farm",
+    "vi": "Trang trại của ông MacDonald"
+  }
+}

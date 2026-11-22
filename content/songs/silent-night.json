@@ -1,0 +1,22 @@
+{
+  "chords": "C | C | C | C | G7 | G7 | C | C | F | F | C | C | F | F | C | C | G7 | G7 | C | C | C | G7 | C",
+  "genre": "holiday",
+  "id": "silent-night",
+  "level": "elementary",
+  "meter": [
+    3,
+    4
+  ],
+  "origin": {
+    "en": "Franz Xaver Gruber, 1818",
+    "vi": "Franz Xaver Gruber, 1818"
+  },
+  "pattern": "waltz",
+  "rh": "G4q. A4e G4q | E4h. | G4q. A4e G4q | E4h. | D5h D5q | B4h. | C5h C5q | G4h. | A4h A4q | C5q. B4e A4q | G4q. A4e G4q | E4h. | A4h A4q | C5q. B4e A4q | G4q. A4e G4q | E4h. | D5h D5q | F5q. D5e B4q | C5h. | E5h. | C5q G4q E4q | G4q. F4e D4q | C4h.",
+  "sort": 160,
+  "tempo": 84,
+  "title": {
+    "en": "Silent Night",
+    "vi": "Đêm thánh vô cùng"
+  }
+}

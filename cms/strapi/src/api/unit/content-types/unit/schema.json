@@ -1,0 +1,62 @@
+{
+  "kind": "collectionType",
+  "collectionName": "units",
+  "info": {
+    "singularName": "unit",
+    "pluralName": "units",
+    "displayName": "Unit"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "slug": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "regex": "^[a-z0-9][a-z0-9.-]*$"
+    },
+    "course": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::course.course",
+      "inversedBy": "units"
+    },
+    "sort": {
+      "type": "integer",
+      "default": 10
+    },
+    "title_vi": {
+      "type": "string",
+      "required": true
+    },
+    "title_en": {
+      "type": "string"
+    },
+    "goal_vi": {
+      "type": "text",
+      "required": true
+    },
+    "goal_en": {
+      "type": "text"
+    },
+    "outcome_vi": {
+      "type": "text",
+      "required": true
+    },
+    "outcome_en": {
+      "type": "text"
+    },
+    "pro": {
+      "type": "boolean",
+      "default": false
+    },
+    "lessons": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::lesson.lesson",
+      "mappedBy": "unit"
+    }
+  }
+}

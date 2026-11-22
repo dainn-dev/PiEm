@@ -1,0 +1,3122 @@
+{
+  "description": {
+    "en": "The main path: reading, rhythm, hands together, scales and chords, ending with classical pieces. Each lesson takes 5–15 minutes with short theory, scored exercises and songs.",
+    "vi": "Lộ trình chính: đọc nốt, nhịp, hai tay, gam và hợp âm, kết thúc bằng tác phẩm cổ điển. Mỗi bài 5–15 phút, có lý thuyết ngắn, bài tập chấm điểm và bài hát."
+  },
+  "id": "solo",
+  "sequential": true,
+  "tagline": {
+    "en": "From your first key to Für Elise",
+    "vi": "Từ phím đầu tiên tới Für Elise"
+  },
+  "title": {
+    "en": "Solo",
+    "vi": "Solo"
+  },
+  "units": [
+    {
+      "goal": {
+        "en": "Find middle C and learn finger numbers 1–5 on both hands",
+        "vi": "Tìm Đô giữa, biết số ngón 1–5 của hai tay"
+      },
+      "id": "keyboard",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "note": {
+                "en": "Use the two black keys to find C, then count up.",
+                "vi": "Nhìn nhóm 2 phím đen để tìm Đô, rồi đếm lên."
+              },
+              "step": "c-position"
+            }
+          ],
+          "id": "solo.keys",
+          "minutes": 5,
+          "objectives": [
+            {
+              "en": "Recognise the groups of 2 and 3 black keys",
+              "vi": "Nhận ra nhóm 2 phím đen và nhóm 3 phím đen"
+            },
+            {
+              "en": "Find every C and middle C (C4)",
+              "vi": "Tìm mọi phím Đô và phím Đô giữa (C4)"
+            },
+            {
+              "en": "Name the five white keys C → G",
+              "vi": "Gọi tên 5 phím trắng Đô → Sol"
+            }
+          ],
+          "skill": {
+            "en": "Find middle C and the five keys C → G",
+            "vi": "Tìm được Đô giữa và 5 phím Đô → Sol"
+          },
+          "summary": {
+            "en": "Spot the groups of 2 and 3 black keys and find every C.",
+            "vi": "Nhận ra nhóm 2 và 3 phím đen, tìm mọi phím Đô."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Black keys come in groups of two and three, repeating across all 88 keys. Don’t count white keys — find the black-key group first.",
+                "vi": "Phím đen xếp thành nhóm 2 phím và 3 phím, lặp lại suốt 88 phím. Đừng đếm phím trắng — hãy tìm nhóm phím đen trước."
+              },
+              "diagram": {
+                "from": 48,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "midi": 49,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 51,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 54,
+                    "tone": "warn"
+                  },
+                  {
+                    "midi": 56,
+                    "tone": "warn"
+                  },
+                  {
+                    "midi": 58,
+                    "tone": "warn"
+                  }
+                ],
+                "to": 71
+              },
+              "title": {
+                "en": "Black keys are your map",
+                "vi": "Phím đen là bản đồ"
+              }
+            },
+            {
+              "body": {
+                "en": "Every C sits just left of a group of two black keys. The C nearest the middle of the piano is middle C — C4 — the landmark for everything you’ll learn.",
+                "vi": "Mọi phím Đô (C) đều nằm ngay bên trái nhóm 2 phím đen. Phím Đô gần giữa đàn nhất là Đô giữa — C4 — mốc của cả bài học."
+              },
+              "diagram": {
+                "from": 48,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "midi": 48,
+                    "name": true,
+                    "tone": "muted"
+                  },
+                  {
+                    "label": "C4",
+                    "midi": 60,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 72,
+                    "name": true,
+                    "tone": "muted"
+                  }
+                ],
+                "to": 72
+              },
+              "title": {
+                "en": "C sits left of the two black keys",
+                "vi": "Đô nằm bên trái nhóm 2 phím đen"
+              }
+            },
+            {
+              "body": {
+                "en": "Going up from middle C: C – D – E – F – G. This is “C position” — home for your first songs.",
+                "vi": "Từ Đô giữa đi lên: Đô – Rê – Mi – Fa – Sol (C D E F G). Đây là \"thế Đô\" — vùng bạn sẽ chơi trong nhiều bài đầu."
+              },
+              "diagram": {
+                "from": 55,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "midi": 60,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 62,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 64,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 65,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 67,
+                    "name": true,
+                    "tone": "accent"
+                  }
+                ],
+                "to": 72
+              },
+              "title": {
+                "en": "Your first five notes",
+                "vi": "Năm nốt đầu tiên"
+              }
+            }
+          ],
+          "tip": {
+            "en": "Turn on key labels in Settings → Note names if you need them, then switch them off as you get confident.",
+            "vi": "Bật nhãn tên nốt trong Cài đặt → Tên nốt nếu cần, rồi tắt dần khi đã quen."
+          },
+          "title": {
+            "en": "The keyboard and middle C",
+            "vi": "Bàn phím và Đô giữa"
+          }
+        },
+        {
+          "activities": [
+            {
+              "note": {
+                "en": "The virtual hand on the 3D piano plays the pattern first — watch, then copy.",
+                "vi": "Bàn tay ảo trên đàn 3D bấm mẫu trước — xem rồi làm theo."
+              },
+              "step": "finger-five-right"
+            }
+          ],
+          "id": "solo.fingers",
+          "minutes": 6,
+          "objectives": [
+            {
+              "en": "Know finger numbers 1–5 on both hands",
+              "vi": "Gọi đúng số ngón 1–5 của cả hai tay"
+            },
+            {
+              "en": "Keep a naturally curved hand with the wrist level with the keys",
+              "vi": "Giữ bàn tay cong tự nhiên, cổ tay ngang phím"
+            },
+            {
+              "en": "Play the 1-2-3-4-5 pattern with the right hand without looking",
+              "vi": "Chơi mẫu 1-2-3-4-5 tay phải không nhìn tay"
+            }
+          ],
+          "skill": {
+            "en": "Play five right-hand fingers with correct fingering",
+            "vi": "Chơi 5 ngón tay phải đúng số ngón"
+          },
+          "summary": {
+            "en": "Thumb is 1, pinky is 5 — play five fingers of the right hand in C position.",
+            "vi": "Ngón cái là 1, ngón út là 5 — chơi 5 ngón tay phải trong thế Đô."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Both hands are numbered the same way: thumb = 1, index = 2, middle = 3, ring = 4, pinky = 5. Sheet music prints these numbers above notes.",
+                "vi": "Hai tay đánh số giống nhau: ngón cái = 1, trỏ = 2, giữa = 3, áp út = 4, út = 5. Bản nhạc ghi số này trên nốt để chỉ ngón."
+              },
+              "diagram": {
+                "from": 58,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "1",
+                    "midi": 60,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 62,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 64,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "4",
+                    "midi": 65,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "5",
+                    "midi": 67,
+                    "tone": "right"
+                  }
+                ],
+                "to": 69
+              },
+              "title": {
+                "en": "Finger numbers",
+                "vi": "Số ngón"
+              }
+            },
+            {
+              "body": {
+                "en": "Sit at the front half of the bench facing middle C, elbows level with the keys. Curve your hand as if holding an orange; play with fingertips, the thumb on its outer edge.",
+                "vi": "Ngồi giữa ghế, đối diện Đô giữa, khuỷu tay ngang mặt phím. Bàn tay khum như đang cầm quả cam; bấm bằng đầu ngón, ngón cái chạm cạnh ngoài."
+              },
+              "title": {
+                "en": "Posture",
+                "vi": "Tư thế"
+              }
+            }
+          ],
+          "tip": {
+            "en": "Slow and even beats fast. Lift each finger as the next one goes down.",
+            "vi": "Chậm mà đều quan trọng hơn nhanh. Mỗi ngón nhấc lên khi ngón sau bấm xuống."
+          },
+          "title": {
+            "en": "Finger numbers and posture",
+            "vi": "Số ngón tay và tư thế"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "octave"
+            }
+          ],
+          "id": "solo.octave",
+          "minutes": 5,
+          "objectives": [
+            {
+              "en": "Name all 7 white keys from C to B",
+              "vi": "Gọi tên đủ 7 phím trắng từ Đô tới Si"
+            },
+            {
+              "en": "Understand the octave: two keys with the same name, 8 white keys apart",
+              "vi": "Hiểu quãng tám: hai phím cùng tên, cách nhau 8 phím trắng"
+            }
+          ],
+          "skill": {
+            "en": "Name every white key in an octave",
+            "vi": "Gọi tên mọi phím trắng trong một quãng tám"
+          },
+          "summary": {
+            "en": "C D E F G A B — then it repeats.",
+            "vi": "Đô Rê Mi Fa Sol La Si — rồi lặp lại."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "White keys use only seven names: C D E F G A B. After B comes the next C — one octave higher.",
+                "vi": "Phím trắng chỉ có 7 tên: Đô Rê Mi Fa Sol La Si (C D E F G A B). Sau Si là Đô kế tiếp — cao hơn một quãng tám."
+              },
+              "diagram": {
+                "from": 60,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "midi": 60,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 62,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 64,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 65,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 67,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 69,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 71,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 72,
+                    "name": true,
+                    "tone": "accent"
+                  }
+                ],
+                "to": 72
+              },
+              "title": {
+                "en": "Seven names repeat",
+                "vi": "Bảy tên lặp lại"
+              }
+            },
+            {
+              "body": {
+                "en": "F sits just left of the group of three black keys — your second landmark after C.",
+                "vi": "Fa (F) nằm ngay bên trái nhóm 3 phím đen — mốc thứ hai sau Đô."
+              },
+              "diagram": {
+                "from": 60,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "midi": 65,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 66,
+                    "tone": "warn"
+                  },
+                  {
+                    "midi": 68,
+                    "tone": "warn"
+                  },
+                  {
+                    "midi": 70,
+                    "tone": "warn"
+                  }
+                ],
+                "to": 72
+              },
+              "title": {
+                "en": "The F landmark",
+                "vi": "Mốc Fa"
+              }
+            }
+          ],
+          "title": {
+            "en": "Seven names, one octave",
+            "vi": "Bảy tên nốt, một quãng tám"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "finger-five-left"
+            }
+          ],
+          "id": "solo.left",
+          "minutes": 6,
+          "objectives": [
+            {
+              "en": "Place the left hand in low C position (C3–G3)",
+              "vi": "Đặt tay trái vào thế Đô dưới (C3–G3)"
+            },
+            {
+              "en": "Play left-hand five-finger patterns — the numbering runs the other way",
+              "vi": "Chơi mẫu 5 ngón tay trái — chiều ngón ngược tay phải"
+            }
+          ],
+          "skill": {
+            "en": "Play five left-hand fingers in C position",
+            "vi": "Chơi 5 ngón tay trái trong thế Đô"
+          },
+          "summary": {
+            "en": "Left-hand finger 5 on C3, finger 1 on G3.",
+            "vi": "Ngón 5 tay trái ở Đô3, ngón 1 ở Sol3."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The left hand sits an octave below the right. Pinky (5) on C3, thumb (1) on G3 — going up, the finger numbers count down.",
+                "vi": "Tay trái đặt một quãng tám dưới tay phải. Ngón út (5) ở Đô3, ngón cái (1) ở Sol3 — đi lên phím thì số ngón giảm dần."
+              },
+              "diagram": {
+                "from": 46,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "5",
+                    "midi": 48,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "4",
+                    "midi": 50,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 52,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 53,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "1",
+                    "midi": 55,
+                    "tone": "left"
+                  }
+                ],
+                "to": 57
+              },
+              "title": {
+                "en": "Hands are mirror images",
+                "vi": "Hai tay đối xứng"
+              }
+            }
+          ],
+          "tip": {
+            "en": "The left hand is usually weaker — it’s fine to play it a little slower.",
+            "vi": "Tay trái thường yếu hơn — chơi chậm hơn tay phải một chút cũng được."
+          },
+          "title": {
+            "en": "Left hand in position",
+            "vi": "Tay trái vào thế"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Sit correctly, place both hands in C position and name every white key around middle C.",
+        "vi": "Ngồi đúng tư thế, đặt hai tay vào thế Đô và gọi tên mọi phím trắng quanh Đô giữa."
+      },
+      "title": {
+        "en": "Meet the keyboard",
+        "vi": "Làm quen bàn phím"
+      }
+    },
+    {
+      "goal": {
+        "en": "Five notes C → G: read them, play runs, keep a beat, hear them",
+        "vi": "Năm nốt Đô → Sol: đọc trên khuông, chơi chuỗi, giữ nhịp, nghe ra"
+      },
+      "id": "c-position",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "read-treble-c"
+            }
+          ],
+          "id": "solo.staff",
+          "minutes": 6,
+          "objectives": [
+            {
+              "en": "Know the 5-line staff and the treble clef",
+              "vi": "Biết khuông 5 dòng và khoá Sol"
+            },
+            {
+              "en": "Read middle C on its ledger line",
+              "vi": "Đọc Đô giữa trên dòng kẻ phụ"
+            },
+            {
+              "en": "Read C → G: steps go line → space → line",
+              "vi": "Đọc Đô → Sol: đi bậc là dòng → khe → dòng"
+            }
+          ],
+          "skill": {
+            "en": "Read the five C-position notes in treble clef",
+            "vi": "Đọc 5 nốt thế Đô trên khoá Sol"
+          },
+          "summary": {
+            "en": "The staff, the treble clef and middle C on a ledger line.",
+            "vi": "Khuông nhạc, khoá Sol và Đô giữa trên dòng kẻ phụ."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The staff has five lines, counted from the bottom. The treble clef curls around line 2 — a note on line 2 is G4. Higher on the staff means further right on the keys.",
+                "vi": "Khuông có 5 dòng kẻ, đếm từ dưới lên. Khoá Sol quấn quanh dòng 2 — nốt trên dòng 2 là Sol4. Càng lên cao trên khuông, phím càng về bên phải."
+              },
+              "diagram": {
+                "clef": "treble",
+                "kind": "staff",
+                "notes": [
+                  67
+                ]
+              },
+              "title": {
+                "en": "Staff and treble clef",
+                "vi": "Khuông và khoá Sol"
+              }
+            },
+            {
+              "body": {
+                "en": "Middle C sits on a short ledger line below the staff. Each step up alternates line and space: C (ledger), D (below), E (line 1), F (space 1), G (line 2).",
+                "vi": "Đô giữa nằm trên một dòng kẻ phụ ngắn dưới khuông. Mỗi bậc đi lên xen kẽ dòng – khe: Đô (dòng phụ), Rê (khe dưới), Mi (dòng 1), Fa (khe 1), Sol (dòng 2)."
+              },
+              "diagram": {
+                "clef": "treble",
+                "kind": "staff",
+                "notes": [
+                  60,
+                  62,
+                  64,
+                  65,
+                  67
+                ]
+              },
+              "title": {
+                "en": "Middle C and steps",
+                "vi": "Đô giữa và đi bậc"
+              }
+            }
+          ],
+          "title": {
+            "en": "First notes on the staff",
+            "vi": "Nốt đầu tiên trên khuông"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "seq-3"
+            },
+            {
+              "note": {
+                "en": "The tempo rises — reach 80 % evenness to pass.",
+                "vi": "Tốc độ tăng dần — đạt độ đều 80 % là qua."
+              },
+              "step": "finger-even-five"
+            }
+          ],
+          "id": "solo.sequence",
+          "minutes": 8,
+          "objectives": [
+            {
+              "en": "Remember and play back a 3-note sequence",
+              "vi": "Nhớ và chơi lại chuỗi 3 nốt"
+            },
+            {
+              "en": "Keep each note on one click at 60 BPM and up",
+              "vi": "Giữ mỗi nốt đúng một tiếng tíc ở 60 BPM trở lên"
+            }
+          ],
+          "skill": {
+            "en": "Play note runs evenly with a click",
+            "vi": "Chơi chuỗi nốt đều theo tiếng tíc"
+          },
+          "summary": {
+            "en": "Remember note sequences and play evenly with a click.",
+            "vi": "Nhớ chuỗi nốt và chơi đều theo tiếng tíc."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Music holds together because the beat is steady, like a heartbeat. The app counts in four clicks, then checks whether each note is early or late.",
+                "vi": "Nhạc giữ được là nhờ phách đều như nhịp tim. App gõ 4 tiếng đếm vào rồi chấm xem mỗi nốt của bạn sớm hay muộn so với tiếng tíc."
+              },
+              "diagram": {
+                "accents": [
+                  0
+                ],
+                "beats": [
+                  "1",
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "kind": "count"
+              },
+              "title": {
+                "en": "A steady beat",
+                "vi": "Phách đều"
+              }
+            }
+          ],
+          "tip": {
+            "en": "Counting out loud “1 – 2 – 3 – 4” makes a huge difference.",
+            "vi": "Đếm thành tiếng \"1 – 2 – 3 – 4\" giúp tay giữ nhịp tốt hơn hẳn."
+          },
+          "title": {
+            "en": "Play in a row, evenly",
+            "vi": "Chơi liền và đều tay"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "ear-c-position"
+            }
+          ],
+          "id": "solo.ear",
+          "minutes": 5,
+          "objectives": [
+            {
+              "en": "Recognise C → G by ear against a reference C",
+              "vi": "Nhận ra Đô → Sol bằng tai so với nốt Đô mốc"
+            }
+          ],
+          "skill": {
+            "en": "Hear the five C-position notes",
+            "vi": "Nghe ra 5 nốt thế Đô"
+          },
+          "summary": {
+            "en": "Hear C, then find the second note by ear.",
+            "vi": "Nghe Đô rồi đoán nốt thứ hai bằng tai."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The app plays C (blue key) and then another note. Hum “C – D – E…” upward until it matches what you heard.",
+                "vi": "App phát Đô (phím xanh) rồi một nốt khác. Hát nhẩm \"Đô – Rê – Mi…\" đi lên cho tới khi khớp với nốt vừa nghe."
+              },
+              "title": {
+                "en": "Ears need practice too",
+                "vi": "Tai cũng cần luyện"
+              }
+            }
+          ],
+          "title": {
+            "en": "Hear the notes",
+            "vi": "Nghe ra nốt"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:hot-cross-buns"
+            },
+            {
+              "step": "song:mary"
+            }
+          ],
+          "id": "solo.first-songs",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Play a whole song at full tempo",
+              "vi": "Chơi trọn một bài hát ở đúng tốc độ"
+            },
+            {
+              "en": "Work through the 4 steps: Listen → Wait → Slow 60 % → Full tempo",
+              "vi": "Đi qua 4 bước: Nghe → Chờ phím → Chậm 60 % → Đúng tốc độ"
+            }
+          ],
+          "skill": {
+            "en": "Play two complete songs with the right hand",
+            "vi": "Chơi trọn hai bài hát bằng tay phải"
+          },
+          "summary": {
+            "en": "Three notes, E – D – C, become two complete songs.",
+            "vi": "Ba nốt Mi – Rê – Đô thành hai bài hát hoàn chỉnh."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Listen first to learn the tune. Wait mode: the app pauses until you press the right key — no rush. Then play at 60 % in time, and finally at full tempo. 80 % on the last step passes the song.",
+                "vi": "Nghe mẫu trước để thuộc giai điệu. Chờ phím: app dừng chờ bạn bấm đúng — không vội. Rồi chơi chậm 60 % theo nhịp, cuối cùng đúng tốc độ. Đạt 80 % ở bước cuối là qua bài."
+              },
+              "title": {
+                "en": "How to learn a song",
+                "vi": "Cách học một bài hát"
+              }
+            },
+            {
+              "body": {
+                "en": "“Hot Cross Buns” uses only fingers 3 – 2 – 1. “Mary” adds finger 5 on G.",
+                "vi": "\"Bánh nóng\" chỉ dùng ngón 3 – 2 – 1. \"Chú cừu\" thêm ngón 5 ở Sol."
+              },
+              "diagram": {
+                "from": 58,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "1",
+                    "midi": 60,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 62,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 64,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "5",
+                    "midi": 67,
+                    "tone": "right"
+                  }
+                ],
+                "to": 69
+              },
+              "title": {
+                "en": "Three notes: E – D – C",
+                "vi": "Ba nốt Mi – Rê – Đô"
+              }
+            }
+          ],
+          "title": {
+            "en": "Your first songs",
+            "vi": "Bài hát đầu tiên"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:lightly-row"
+            },
+            {
+              "step": "song:ode-rh"
+            }
+          ],
+          "id": "solo.ode",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Play a melody using all five fingers",
+              "vi": "Chơi giai điệu dùng đủ 5 ngón"
+            },
+            {
+              "en": "Hold a dotted quarter for one and a half beats",
+              "vi": "Giữ nốt đen chấm dôi đúng 1 phách rưỡi"
+            }
+          ],
+          "skill": {
+            "en": "Play “Ode to Joy” with the right hand",
+            "vi": "Chơi \"Khúc hoan ca\" tay phải"
+          },
+          "summary": {
+            "en": "All five fingers, and your first dotted note.",
+            "vi": "Đủ cả 5 ngón, có nốt chấm dôi đầu tiên."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "A dot adds half the note’s value: a dotted quarter lasts one and a half beats, followed by a half-beat eighth. Count “1 – 2 – and”.",
+                "vi": "Dấu chấm sau nốt làm nó dài thêm một nửa: nốt đen chấm dôi = 1 phách rưỡi, theo sau là móc đơn nửa phách. Đếm \"1 – 2 – và\"."
+              },
+              "diagram": {
+                "accents": [
+                  0
+                ],
+                "beats": [
+                  "1",
+                  "2",
+                  "&",
+                  "3",
+                  "4"
+                ],
+                "kind": "count"
+              },
+              "title": {
+                "en": "The dotted note",
+                "vi": "Nốt chấm dôi"
+              }
+            }
+          ],
+          "title": {
+            "en": "Ode to Joy",
+            "vi": "Khúc hoan ca"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Read the five C-position notes on the treble clef, play evenly with a click and perform your first four songs with the right hand.",
+        "vi": "Đọc 5 nốt thế Đô trên khoá Sol, chơi đều theo tiếng tíc và chơi trọn 4 bài hát đầu tiên bằng tay phải."
+      },
+      "title": {
+        "en": "Middle C position",
+        "vi": "Thế Đô giữa"
+      }
+    },
+    {
+      "goal": {
+        "en": "Beats and 4/4 time: whole, half, quarter, eighth notes and rests",
+        "vi": "Phách và nhịp 4/4: nốt tròn, trắng, đen, móc đơn, dấu lặng"
+      },
+      "id": "rhythm",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "rhythm-quarter"
+            }
+          ],
+          "id": "solo.rhythm-quarter",
+          "minutes": 5,
+          "objectives": [
+            {
+              "en": "Tap quarter notes (1 beat) and half notes (2 beats) on time",
+              "vi": "Gõ nốt đen 1 phách, nốt trắng 2 phách đúng lúc"
+            }
+          ],
+          "skill": {
+            "en": "Keep quarter and half notes in time",
+            "vi": "Giữ đúng nốt đen và nốt trắng"
+          },
+          "summary": {
+            "en": "One beat and two beats.",
+            "vi": "Một phách và hai phách."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The 4/4 time signature: four beats per bar, each beat a quarter note. A half note (hollow head) lasts two beats.",
+                "vi": "Số chỉ nhịp 4/4: mỗi ô nhịp có 4 phách, mỗi phách là một nốt đen. Nốt trắng (đầu rỗng) giữ 2 phách."
+              },
+              "diagram": {
+                "accents": [
+                  0,
+                  2
+                ],
+                "beats": [
+                  "1",
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "kind": "count"
+              },
+              "title": {
+                "en": "4/4 time",
+                "vi": "Nhịp 4/4"
+              }
+            }
+          ],
+          "title": {
+            "en": "Quarter and half notes",
+            "vi": "Nốt đen và nốt trắng"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "rhythm-whole"
+            }
+          ],
+          "id": "solo.rhythm-whole",
+          "minutes": 5,
+          "objectives": [
+            {
+              "en": "Hold a whole note for 4 beats",
+              "vi": "Giữ nốt tròn đủ 4 phách"
+            },
+            {
+              "en": "Read two bars without stopping",
+              "vi": "Đọc liền hai ô nhịp không ngắt"
+            }
+          ],
+          "skill": {
+            "en": "Hold whole notes for their full value",
+            "vi": "Giữ nốt tròn đủ phách"
+          },
+          "summary": {
+            "en": "Hold a whole bar — and read two bars in a row.",
+            "vi": "Giữ đủ cả ô nhịp — và đọc liền hai ô."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Long notes are where people rush. Keep counting 2 – 3 – 4 silently before moving on.",
+                "vi": "Nốt dài là chỗ dễ vội nhất. Vẫn đếm thầm 2 – 3 – 4 rồi mới sang nốt sau."
+              },
+              "title": {
+                "en": "Count while you hold",
+                "vi": "Đếm trong lúc giữ"
+              }
+            }
+          ],
+          "title": {
+            "en": "Whole notes",
+            "vi": "Nốt tròn"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "rhythm-rest"
+            }
+          ],
+          "id": "solo.rhythm-rest",
+          "minutes": 5,
+          "objectives": [
+            {
+              "en": "Recognise quarter and half rests",
+              "vi": "Nhận ra lặng đen và lặng trắng"
+            },
+            {
+              "en": "Stay silent during rests while keeping the beat",
+              "vi": "Không gõ trong dấu lặng nhưng vẫn giữ phách"
+            }
+          ],
+          "skill": {
+            "en": "Read and keep rests",
+            "vi": "Đọc và giữ đúng dấu lặng"
+          },
+          "summary": {
+            "en": "Silence has length too.",
+            "vi": "Im lặng cũng có trường độ."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "A quarter rest is one silent beat, a half rest two. Lift your hand and keep counting.",
+                "vi": "Lặng đen = 1 phách im, lặng trắng = 2 phách im. Nhấc tay khỏi phím và tiếp tục đếm."
+              },
+              "title": {
+                "en": "Rests are part of the music",
+                "vi": "Lặng là một phần của nhạc"
+              }
+            }
+          ],
+          "title": {
+            "en": "Rests",
+            "vi": "Dấu lặng"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "rhythm-eighth"
+            }
+          ],
+          "id": "solo.rhythm-eighth",
+          "minutes": 6,
+          "objectives": [
+            {
+              "en": "Tap two even eighths within one beat",
+              "vi": "Gõ hai móc đơn đều trong một phách"
+            }
+          ],
+          "skill": {
+            "en": "Play even eighth notes",
+            "vi": "Chơi móc đơn đều"
+          },
+          "summary": {
+            "en": "Split the beat: “1 and 2 and”.",
+            "vi": "Chia đôi phách: \"1 và 2 và\"."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Two eighths joined by a beam split one beat in half. Count “1 – and – 2 – and”: numbers on the beat, “and” in between.",
+                "vi": "Hai móc đơn nối bằng một vạch ngang chia đôi một phách. Đếm \"1 – và – 2 – và\": số trên phách, \"và\" giữa phách."
+              },
+              "diagram": {
+                "accents": [
+                  0,
+                  2,
+                  4,
+                  6
+                ],
+                "beats": [
+                  "1",
+                  "&",
+                  "2",
+                  "&",
+                  "3",
+                  "&",
+                  "4",
+                  "&"
+                ],
+                "kind": "count"
+              },
+              "title": {
+                "en": "One beat, two notes",
+                "vi": "Một phách, hai nốt"
+              }
+            }
+          ],
+          "title": {
+            "en": "Eighth notes",
+            "vi": "Móc đơn"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Read and tap any basic 4/4 rhythm, including rests and eighth notes.",
+        "vi": "Đọc và gõ đúng mọi tiết tấu cơ bản trong nhịp 4/4, kể cả dấu lặng và móc đơn."
+      },
+      "title": {
+        "en": "Rhythm",
+        "vi": "Tiết tấu"
+      }
+    },
+    {
+      "goal": {
+        "en": "Treble and bass clefs, lines and spaces, reading several notes in a row",
+        "vi": "Khoá Sol và khoá Fa, các dòng và khe, đọc liền nhiều nốt"
+      },
+      "id": "reading",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "read-treble"
+            }
+          ],
+          "id": "solo.treble",
+          "minutes": 7,
+          "objectives": [
+            {
+              "en": "Read the 5 lines: E – G – B – D – F",
+              "vi": "Đọc 5 dòng: Mi – Sol – Si – Rê – Fa"
+            },
+            {
+              "en": "Read the 4 spaces: F – A – C – E",
+              "vi": "Đọc 4 khe: Fa – La – Đô – Mi"
+            }
+          ],
+          "skill": {
+            "en": "Read every note inside the treble staff",
+            "vi": "Đọc mọi nốt trong khuông khoá Sol"
+          },
+          "summary": {
+            "en": "E4 → F5 inside the staff.",
+            "vi": "Mi4 → Fa5 trong khuông."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Lines (bottom up): E G B D F — “Every Good Boy Does Fine”. Spaces: F A C E — “FACE”.",
+                "vi": "Dòng (từ dưới): Mi Sol Si Rê Fa — \"Em Gặp Bé Đi Phố\". Khe: Fa La Đô Mi — \"FACE\" trong tiếng Anh."
+              },
+              "diagram": {
+                "clef": "treble",
+                "kind": "staff",
+                "notes": [
+                  64,
+                  67,
+                  71,
+                  74,
+                  77
+                ]
+              },
+              "title": {
+                "en": "Lines and spaces",
+                "vi": "Dòng và khe"
+              }
+            }
+          ],
+          "title": {
+            "en": "Treble clef: lines and spaces",
+            "vi": "Khoá Sol: dòng và khe"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "read-bass"
+            }
+          ],
+          "id": "solo.bass",
+          "minutes": 7,
+          "objectives": [
+            {
+              "en": "Know the bass clef marks line 4 as F3",
+              "vi": "Biết khoá Fa đánh dấu dòng 4 là Fa3"
+            },
+            {
+              "en": "Read G2 → A3 inside the staff",
+              "vi": "Đọc Sol2 → La3 trong khuông"
+            }
+          ],
+          "skill": {
+            "en": "Read bass-clef notes",
+            "vi": "Đọc nốt khoá Fa"
+          },
+          "summary": {
+            "en": "The left hand’s staff.",
+            "vi": "Khuông của tay trái."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The two dots of the bass clef straddle line 4 — that’s F3. Lines (bottom up): G B D F A; spaces: A C E G.",
+                "vi": "Hai chấm của khoá Fa kẹp dòng 4 — đó là Fa3. Dòng (từ dưới): Sol Si Rê Fa La; khe: La Đô Mi Sol."
+              },
+              "diagram": {
+                "clef": "bass",
+                "kind": "staff",
+                "notes": [
+                  43,
+                  47,
+                  50,
+                  53,
+                  57
+                ]
+              },
+              "title": {
+                "en": "The two dots of the F clef",
+                "vi": "Hai chấm của khoá Fa"
+              }
+            }
+          ],
+          "title": {
+            "en": "Bass clef",
+            "vi": "Khoá Fa"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "two-octaves"
+            }
+          ],
+          "id": "solo.two-octaves",
+          "minutes": 6,
+          "objectives": [
+            {
+              "en": "Find keys from C3 to B4, telling octaves apart",
+              "vi": "Tìm đúng phím từ Đô3 tới Si4, phân biệt quãng tám"
+            }
+          ],
+          "skill": {
+            "en": "Locate keys across two octaves",
+            "vi": "Định vị phím trong hai quãng tám"
+          },
+          "summary": {
+            "en": "Find keys across both hands’ range.",
+            "vi": "Tìm phím trong cả vùng tay trái và tay phải."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "C3 is one octave below middle C (C4). The number after the name goes up at every C.",
+                "vi": "Đô3 thấp hơn Đô giữa (Đô4) một quãng tám. Số sau tên nốt tăng ở mỗi phím Đô."
+              },
+              "diagram": {
+                "from": 48,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "C3",
+                    "midi": 48,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "C4",
+                    "midi": 60,
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "C5",
+                    "midi": 72,
+                    "tone": "right"
+                  }
+                ],
+                "to": 72
+              },
+              "title": {
+                "en": "Octave numbers",
+                "vi": "Số quãng tám"
+              }
+            }
+          ],
+          "title": {
+            "en": "Two octaves",
+            "vi": "Hai quãng tám"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "read-run-treble"
+            },
+            {
+              "step": "read-run-bass"
+            }
+          ],
+          "id": "solo.read-runs",
+          "minutes": 8,
+          "objectives": [
+            {
+              "en": "Read four notes in a row in both clefs",
+              "vi": "Đọc 4 nốt liền trên khoá Sol và khoá Fa"
+            },
+            {
+              "en": "Spot steps and skips by eye",
+              "vi": "Nhận ra đi bậc và nhảy quãng 3 bằng mắt"
+            }
+          ],
+          "skill": {
+            "en": "Read four notes at a time in both clefs",
+            "vi": "Đọc liền 4 nốt trên hai khoá"
+          },
+          "summary": {
+            "en": "Read by shape: steps and skips.",
+            "vi": "Đọc theo hình dạng: đi bậc, nhảy quãng 3."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "You don’t need to name each note: line → next space is a step (next key), line → line is a skip (one key apart).",
+                "vi": "Không cần gọi tên từng nốt: dòng → khe kế bên là đi bậc (phím kề), dòng → dòng là nhảy quãng 3 (cách một phím)."
+              },
+              "diagram": {
+                "clef": "treble",
+                "kind": "staff",
+                "notes": [
+                  64,
+                  65,
+                  67,
+                  71
+                ]
+              },
+              "title": {
+                "en": "Read the shape",
+                "vi": "Đọc hình dạng"
+              }
+            }
+          ],
+          "title": {
+            "en": "Read several notes at once",
+            "vi": "Đọc liền nhiều nốt"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:old-macdonald"
+            },
+            {
+              "step": "song:frere"
+            }
+          ],
+          "id": "solo.g-position",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Place the right hand in G position (G4–D5)",
+              "vi": "Đặt tay phải ở thế Sol (G4–D5)"
+            },
+            {
+              "en": "Play two complete songs in the new position",
+              "vi": "Chơi trọn hai bài ở thế mới"
+            }
+          ],
+          "skill": {
+            "en": "Play songs in G position",
+            "vi": "Chơi bài ở thế Sol"
+          },
+          "summary": {
+            "en": "Move the right hand up to G and play two new songs.",
+            "vi": "Dời tay phải lên Sol và chơi hai bài mới."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Finger 1 on G4, finger 5 on D5. Same finger patterns as C position — the whole hand just moves.",
+                "vi": "Ngón 1 trên Sol4, ngón 5 trên Rê5. Cùng mẫu ngón như thế Đô — chỉ dời cả bàn tay."
+              },
+              "diagram": {
+                "from": 65,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "1",
+                    "midi": 67,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 69,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 71,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "4",
+                    "midi": 72,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "5",
+                    "midi": 74,
+                    "tone": "right"
+                  }
+                ],
+                "to": 76
+              },
+              "title": {
+                "en": "A new hand position",
+                "vi": "Thế tay mới"
+              }
+            }
+          ],
+          "title": {
+            "en": "G position",
+            "vi": "Thế Sol"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Read notes on both treble and bass clefs, read four notes at a time and play songs in G position.",
+        "vi": "Đọc nốt trên cả khoá Sol lẫn khoá Fa, đọc liền 4 nốt và chơi bài ở thế Sol."
+      },
+      "title": {
+        "en": "Reading the staff",
+        "vi": "Đọc khuông nhạc"
+      }
+    },
+    {
+      "goal": {
+        "en": "Sharps and flats, basic intervals, independent fingers",
+        "vi": "Thăng / giáng, quãng cơ bản, ngón độc lập"
+      },
+      "id": "black-keys",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "octave-black"
+            }
+          ],
+          "id": "solo.sharps",
+          "minutes": 7,
+          "objectives": [
+            {
+              "en": "Name black keys as sharps (♯) and flats (♭)",
+              "vi": "Gọi tên phím đen theo thăng (♯) và giáng (♭)"
+            },
+            {
+              "en": "Understand a semitone: two neighbouring keys",
+              "vi": "Hiểu nửa cung: hai phím kề nhau"
+            }
+          ],
+          "skill": {
+            "en": "Find all 12 keys in an octave",
+            "vi": "Tìm cả 12 phím trong một quãng tám"
+          },
+          "summary": {
+            "en": "Each black key has two names.",
+            "vi": "Mỗi phím đen có hai tên."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Sharp (♯) means one semitone higher — the very next key to the right. Flat (♭) means one lower. The black key between C and D is both C♯ and D♭.",
+                "vi": "Thăng (♯) = cao hơn nửa cung, tức phím ngay bên phải. Giáng (♭) = thấp hơn nửa cung. Phím đen giữa Đô và Rê là Đô♯ cũng là Rê♭."
+              },
+              "diagram": {
+                "from": 60,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "midi": 60,
+                    "name": true,
+                    "tone": "muted"
+                  },
+                  {
+                    "label": "C♯ D♭",
+                    "midi": 61,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 62,
+                    "name": true,
+                    "tone": "muted"
+                  },
+                  {
+                    "label": "F♯ G♭",
+                    "midi": 66,
+                    "tone": "warn"
+                  }
+                ],
+                "to": 67
+              },
+              "title": {
+                "en": "The semitone",
+                "vi": "Nửa cung"
+              }
+            }
+          ],
+          "title": {
+            "en": "Sharps and flats",
+            "vi": "Thăng và giáng"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "interval-basic"
+            }
+          ],
+          "id": "solo.intervals",
+          "minutes": 7,
+          "objectives": [
+            {
+              "en": "Find a 2nd, 3rd, 5th and octave above a note",
+              "vi": "Tìm quãng 2, 3, 5, 8 đi lên từ một nốt"
+            }
+          ],
+          "skill": {
+            "en": "Recognise 2nds, 3rds, 5ths and octaves",
+            "vi": "Nhận ra quãng 2 – 3 – 5 – 8"
+          },
+          "summary": {
+            "en": "The distance between two notes.",
+            "vi": "Khoảng cách giữa hai nốt."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Intervals count letter names including the first: C → E is a 3rd (C-D-E), C → G is a 5th.",
+                "vi": "Quãng đếm theo phím trắng, tính cả nốt đầu: Đô → Mi là quãng 3 (Đô-Rê-Mi), Đô → Sol là quãng 5."
+              },
+              "diagram": {
+                "from": 60,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "1",
+                    "midi": 60,
+                    "tone": "accent"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 62
+                  },
+                  {
+                    "label": "3",
+                    "midi": 64,
+                    "tone": "ok"
+                  },
+                  {
+                    "label": "5",
+                    "midi": 67,
+                    "tone": "ok"
+                  },
+                  {
+                    "label": "8",
+                    "midi": 72,
+                    "tone": "ok"
+                  }
+                ],
+                "to": 72
+              },
+              "title": {
+                "en": "Count both ends",
+                "vi": "Đếm cả hai đầu"
+              }
+            }
+          ],
+          "title": {
+            "en": "Intervals",
+            "vi": "Quãng"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "finger-independent"
+            },
+            {
+              "step": "seq-5"
+            }
+          ],
+          "id": "solo.independence",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Play skipping patterns (1-3-5, 2-4…) in C, G, D, F, A positions",
+              "vi": "Chơi mẫu nhảy ngón (1-3-5, 2-4…) ở thế Đô, Sol, Rê, Fa, La"
+            },
+            {
+              "en": "Remember and play 5-note runs with skips",
+              "vi": "Nhớ và chơi chuỗi 5 nốt có nhảy quãng"
+            }
+          ],
+          "skill": {
+            "en": "Control each finger independently",
+            "vi": "Điều khiển từng ngón riêng"
+          },
+          "summary": {
+            "en": "Skipping patterns in several positions, both hands.",
+            "vi": "Mẫu nhảy ngón ở nhiều thế tay, cả hai tay."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Finger 4 shares tendons with 3 and 5, so it’s hard to lift on its own. Go slowly and watch it lift clearly.",
+                "vi": "Ngón 4 dính gân với ngón 3 và 5 nên khó nhấc riêng. Chơi chậm, nhìn ngón 4 nhấc lên rõ ràng."
+              },
+              "title": {
+                "en": "The lazy fourth finger",
+                "vi": "Ngón 4 lười"
+              }
+            }
+          ],
+          "title": {
+            "en": "Finger independence",
+            "vi": "Ngón độc lập"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "ear-octave"
+            }
+          ],
+          "id": "solo.ear-octave",
+          "minutes": 5,
+          "objectives": [
+            {
+              "en": "Recognise white keys C → B by ear",
+              "vi": "Nhận ra phím trắng Đô → Si bằng tai"
+            }
+          ],
+          "skill": {
+            "en": "Hear white keys within an octave",
+            "vi": "Nghe ra phím trắng trong một quãng tám"
+          },
+          "summary": {
+            "en": "Find notes across a whole octave by ear.",
+            "vi": "Đoán nốt trong cả quãng tám bằng tai."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "G (the 5th) sounds “stable”, B sounds like it “wants to go up to C”. These feelings help you guess faster.",
+                "vi": "Sol (quãng 5) nghe \"vững\", Si nghe \"muốn lên Đô\". Nhớ cảm giác này giúp đoán nhanh hơn."
+              },
+              "title": {
+                "en": "Listening landmarks",
+                "vi": "Mốc nghe"
+              }
+            }
+          ],
+          "title": {
+            "en": "Hearing an octave",
+            "vi": "Nghe một quãng tám"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:au-clair"
+            },
+            {
+              "step": "song:yankee-doodle"
+            }
+          ],
+          "id": "solo.songs-wide",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Play a song with notes below middle C",
+              "vi": "Chơi bài có nốt dưới Đô giữa"
+            },
+            {
+              "en": "Play a song with the black key F♯",
+              "vi": "Chơi bài có phím đen Fa♯"
+            }
+          ],
+          "skill": {
+            "en": "Play melodies with black keys and position shifts",
+            "vi": "Chơi giai điệu có phím đen và đổi thế"
+          },
+          "summary": {
+            "en": "Go below middle C and meet F sharp.",
+            "vi": "Xuống dưới Đô giữa và gặp Fa thăng."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "A ♯ at the start of the staff applies to the whole piece: one sharp in the key signature makes every F an F♯.",
+                "vi": "Dấu ♯ ngay đầu khuông áp cho cả bài: hoá biểu một thăng nghĩa là mọi Fa thành Fa♯."
+              },
+              "diagram": {
+                "from": 62,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "F♯",
+                    "midi": 66,
+                    "tone": "warn"
+                  },
+                  {
+                    "midi": 67,
+                    "name": true,
+                    "tone": "accent"
+                  }
+                ],
+                "to": 72
+              },
+              "title": {
+                "en": "Key signature",
+                "vi": "Hoá biểu"
+              }
+            }
+          ],
+          "title": {
+            "en": "Melodies beyond one position",
+            "vi": "Giai điệu vượt thế tay"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:twinkle"
+            },
+            {
+              "step": "song:jingle"
+            }
+          ],
+          "id": "solo.songs-classic",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Play two full songs of 12–16 bars",
+              "vi": "Chơi trọn hai bài dài 12–16 ô nhịp"
+            }
+          ],
+          "skill": {
+            "en": "Play longer songs from start to finish",
+            "vi": "Chơi bài dài trọn vẹn"
+          },
+          "summary": {
+            "en": "“Twinkle Twinkle” and “Jingle Bells”.",
+            "vi": "\"Ngôi sao lấp lánh\" và \"Jingle Bells\"."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Songs split into phrases of 2–4 bars. Learn phrase by phrase, and loop a tricky phrase with A–B repeat.",
+                "vi": "Bài hát chia thành câu 2–4 ô nhịp. Học từng câu, chỗ nào sai thì luyện riêng câu đó bằng lặp A–B."
+              },
+              "title": {
+                "en": "Phrases",
+                "vi": "Câu nhạc"
+              }
+            }
+          ],
+          "title": {
+            "en": "Two classics",
+            "vi": "Hai bài kinh điển"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Name all 12 keys, recognise 2nds, 3rds, 5ths and octaves, and play four new songs including black keys.",
+        "vi": "Gọi tên cả 12 phím, nhận ra quãng 2 – 3 – 5 – 8 và chơi 4 bài hát mới có phím đen."
+      },
+      "pro": true,
+      "title": {
+        "en": "Black keys and intervals",
+        "vi": "Phím đen & quãng"
+      }
+    },
+    {
+      "goal": {
+        "en": "C scale with thumb-under, major / minor chords, arpeggios, hands together",
+        "vi": "Gam Đô có luồn ngón, hợp âm trưởng / thứ, hợp âm rải, hai tay"
+      },
+      "id": "scales",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "finger-scale-c"
+            },
+            {
+              "step": "scale-easy"
+            }
+          ],
+          "id": "solo.scale-c",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Pass the thumb under after finger 3 going up",
+              "vi": "Luồn ngón cái sau ngón 3 khi đi lên"
+            },
+            {
+              "en": "Cross finger 3 over the thumb going down",
+              "vi": "Vắt ngón 3 qua ngón cái khi đi xuống"
+            },
+            {
+              "en": "Play C, G and F scales ascending",
+              "vi": "Chơi gam Đô, Sol, Fa đi lên"
+            }
+          ],
+          "skill": {
+            "en": "Play a smooth C scale with thumb-under",
+            "vi": "Chơi gam Đô liền mạch có luồn ngón"
+          },
+          "summary": {
+            "en": "Eight connected notes with five fingers.",
+            "vi": "Tám nốt liền mạch bằng 5 ngón."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Right hand: C D E with 1-2-3, then the thumb tucks under to F, continuing 2-3-4-5 for G A B C.",
+                "vi": "Tay phải: Đô Rê Mi bằng 1-2-3, rồi ngón cái luồn dưới bấm Fa, tiếp 2-3-4-5 cho Sol La Si Đô."
+              },
+              "diagram": {
+                "from": 59,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "1",
+                    "midi": 60,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 62,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 64,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "1",
+                    "midi": 65,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 67,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 69,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "4",
+                    "midi": 71,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "5",
+                    "midi": 72,
+                    "tone": "right"
+                  }
+                ],
+                "to": 73
+              },
+              "title": {
+                "en": "Fingers 1-2-3, 1-2-3-4-5",
+                "vi": "Ngón 1-2-3, 1-2-3-4-5"
+              }
+            }
+          ],
+          "tip": {
+            "en": "Start moving the thumb as soon as finger 2 plays — don’t wait until the last moment.",
+            "vi": "Ngón cái bắt đầu di chuyển ngay khi ngón 2 bấm — đừng đợi tới phút chót."
+          },
+          "title": {
+            "en": "C scale: thumb under",
+            "vi": "Gam Đô: luồn ngón cái"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "chord-major"
+            }
+          ],
+          "id": "solo.chord-major",
+          "minutes": 7,
+          "objectives": [
+            {
+              "en": "Build a major chord: root + 4 semitones + 3 semitones",
+              "vi": "Dựng hợp âm trưởng: gốc + 4 nửa cung + 3 nửa cung"
+            },
+            {
+              "en": "Play C, F, G, D, A, E major",
+              "vi": "Bấm C, F, G, D, A, E trưởng"
+            }
+          ],
+          "skill": {
+            "en": "Form major chords on common roots",
+            "vi": "Bấm hợp âm trưởng trên các gốc thường gặp"
+          },
+          "summary": {
+            "en": "Three notes stacked in thirds.",
+            "vi": "Ba nốt cách nhau quãng 3."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "From the root count up 4 semitones (a major 3rd), then 3 more (a minor 3rd). C major = C – E – G.",
+                "vi": "Từ nốt gốc đếm lên 4 nửa cung (quãng 3 trưởng), rồi 3 nửa cung nữa (quãng 3 thứ). Đô trưởng = Đô – Mi – Sol."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "C",
+                  "F",
+                  "G"
+                ]
+              },
+              "title": {
+                "en": "The 4 + 3 formula",
+                "vi": "Công thức 4 + 3"
+              }
+            }
+          ],
+          "title": {
+            "en": "Major chords",
+            "vi": "Hợp âm trưởng"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "finger-arpeggio"
+            }
+          ],
+          "id": "solo.arpeggio",
+          "minutes": 8,
+          "objectives": [
+            {
+              "en": "Arpeggiate up and down with fingers 1-2-3-5",
+              "vi": "Rải hợp âm lên và xuống với ngón 1-2-3-5"
+            }
+          ],
+          "skill": {
+            "en": "Play arpeggios",
+            "vi": "Chơi hợp âm rải"
+          },
+          "summary": {
+            "en": "Play a chord one note at a time.",
+            "vi": "Chơi lần lượt từng nốt của hợp âm."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "An arpeggio plays chord notes one by one instead of together — the basis of countless accompaniments.",
+                "vi": "Rải là bấm từng nốt của hợp âm thay vì cùng lúc — nền của rất nhiều kiểu đệm."
+              },
+              "diagram": {
+                "from": 59,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "1",
+                    "midi": 60,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 64,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 67,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "5",
+                    "midi": 72,
+                    "tone": "right"
+                  }
+                ],
+                "to": 73
+              },
+              "title": {
+                "en": "Broken chords",
+                "vi": "Rải"
+              }
+            }
+          ],
+          "title": {
+            "en": "Arpeggios",
+            "vi": "Hợp âm rải"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "chord-major-minor"
+            },
+            {
+              "step": "ear-interval"
+            },
+            {
+              "step": "song:canon"
+            }
+          ],
+          "id": "solo.minor",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Lower the middle note a semitone to get a minor chord",
+              "vi": "Hạ nốt giữa nửa cung để được hợp âm thứ"
+            },
+            {
+              "en": "Tell intervals apart by ear",
+              "vi": "Phân biệt quãng bằng tai"
+            },
+            {
+              "en": "Play the Canon theme over a progression with A minor and E minor",
+              "vi": "Chơi chủ đề Canon trên vòng hợp âm có La thứ, Mi thứ"
+            }
+          ],
+          "skill": {
+            "en": "Form and hear major / minor chords",
+            "vi": "Bấm và nghe ra hợp âm trưởng / thứ"
+          },
+          "summary": {
+            "en": "Change one note, change the whole mood.",
+            "vi": "Đổi một nốt, đổi cả màu sắc."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Minor chord: root + 3 semitones + 4 semitones. C minor = C – E♭ – G. Major sounds bright, minor sounds sad.",
+                "vi": "Hợp âm thứ: gốc + 3 nửa cung + 4 nửa cung. Đô thứ = Đô – Mi♭ – Sol. Trưởng nghe sáng, thứ nghe buồn."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "C",
+                  "Cm",
+                  "Am"
+                ]
+              },
+              "title": {
+                "en": "3 + 4",
+                "vi": "3 + 4"
+              }
+            }
+          ],
+          "title": {
+            "en": "Major and minor",
+            "vi": "Trưởng và thứ"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:ode-both"
+            },
+            {
+              "step": "song:twinkle-both"
+            }
+          ],
+          "id": "solo.hands-together",
+          "minutes": 14,
+          "objectives": [
+            {
+              "en": "Coordinate both hands in two familiar songs",
+              "vi": "Phối hợp hai tay ở hai bài quen"
+            },
+            {
+              "en": "Practise hands separately, then together",
+              "vi": "Luyện từng tay rồi ghép"
+            }
+          ],
+          "skill": {
+            "en": "Play with both hands together",
+            "vi": "Chơi hai tay cùng lúc"
+          },
+          "summary": {
+            "en": "Left hand holds long notes, right hand sings the melody.",
+            "vi": "Tay trái giữ nốt dài, tay phải hát giai điệu."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Learn the right hand, then the left, then put them together very slowly. Here the left hand changes only once a bar — look ahead to the next note.",
+                "vi": "Học tay phải, rồi tay trái, rồi ghép thật chậm. Tay trái ở đây chỉ đổi nốt mỗi ô nhịp — nhìn trước nốt tiếp theo."
+              },
+              "diagram": {
+                "from": 48,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "5",
+                    "midi": 48,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "1",
+                    "midi": 55,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "1",
+                    "midi": 60,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 64,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "5",
+                    "midi": 67,
+                    "tone": "right"
+                  }
+                ],
+                "to": 72
+              },
+              "title": {
+                "en": "Separate, then combine",
+                "vi": "Tách rồi ghép"
+              }
+            }
+          ],
+          "title": {
+            "en": "Hands together",
+            "vi": "Hai tay cùng lúc"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Play a one-octave C scale with thumb-under, form major / minor chords and play hands together.",
+        "vi": "Chơi gam Đô một quãng tám có luồn ngón, bấm hợp âm trưởng / thứ và chơi hai tay cùng lúc."
+      },
+      "pro": true,
+      "title": {
+        "en": "Scales and chords",
+        "vi": "Gam & hợp âm"
+      }
+    },
+    {
+      "goal": {
+        "en": "Every octave, ledger lines, Hanon, major scales, 3/4 and 6/8 time",
+        "vi": "Mọi quãng tám, dòng kẻ phụ, Hanon, các gam trưởng, nhịp 3/4 và 6/8"
+      },
+      "id": "full-keyboard",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "keyboard-white"
+            }
+          ],
+          "id": "solo.all-white",
+          "minutes": 6,
+          "objectives": [
+            {
+              "en": "Find any white key with its octave number",
+              "vi": "Tìm mọi phím trắng kèm số quãng tám"
+            }
+          ],
+          "skill": {
+            "en": "Locate any white key",
+            "vi": "Định vị mọi phím trắng trên đàn"
+          },
+          "summary": {
+            "en": "From A0 to C8.",
+            "vi": "Từ La0 tới Đô8."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The piano has 52 white keys, from A0 to C8. Count Cs from the left to know the octave.",
+                "vi": "Đàn có 52 phím trắng, từ La0 thấp nhất tới Đô8. Đếm phím Đô từ trái sang để biết quãng tám."
+              },
+              "title": {
+                "en": "88 keys",
+                "vi": "88 phím"
+              }
+            }
+          ],
+          "title": {
+            "en": "Every white key",
+            "vi": "Mọi phím trắng"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "read-treble-ledger"
+            },
+            {
+              "step": "read-bass-ledger"
+            }
+          ],
+          "id": "solo.ledger",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Read ledger lines above and below the treble staff",
+              "vi": "Đọc dòng kẻ phụ trên và dưới khoá Sol"
+            },
+            {
+              "en": "Read bass-clef ledger lines",
+              "vi": "Đọc dòng kẻ phụ của khoá Fa"
+            }
+          ],
+          "skill": {
+            "en": "Read ledger-line notes",
+            "vi": "Đọc nốt dòng kẻ phụ"
+          },
+          "summary": {
+            "en": "Read notes beyond the staff.",
+            "vi": "Đọc nốt vượt khỏi khuông."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Use familiar landmarks: middle C (one ledger below treble), A5 (one ledger above), C6 (two ledgers above).",
+                "vi": "Dùng mốc quen: Đô giữa (1 dòng phụ dưới khoá Sol), La5 (1 dòng phụ trên), Đô6 (2 dòng phụ trên)."
+              },
+              "diagram": {
+                "clef": "treble",
+                "kind": "staff",
+                "notes": [
+                  57,
+                  60,
+                  81,
+                  84
+                ]
+              },
+              "title": {
+                "en": "Count from the nearest landmark",
+                "vi": "Đếm từ mốc gần nhất"
+              }
+            }
+          ],
+          "title": {
+            "en": "Ledger lines",
+            "vi": "Dòng kẻ phụ"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "finger-hanon"
+            }
+          ],
+          "id": "solo.hanon",
+          "minutes": 8,
+          "objectives": [
+            {
+              "en": "Play Hanon no. 1 ascending evenly",
+              "vi": "Chơi mẫu Hanon số 1 đi lên đều tay"
+            }
+          ],
+          "skill": {
+            "en": "Play Hanon no. 1",
+            "vi": "Chơi Hanon số 1"
+          },
+          "summary": {
+            "en": "The classic finger exercise.",
+            "vi": "Bài tập ngón kinh điển."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Hanon repeats an 8-note pattern moving up step by step. Keep the wrist still; only the fingers move.",
+                "vi": "Hanon lặp một mẫu 8 nốt dời dần lên. Giữ cổ tay yên, chỉ ngón chuyển động."
+              },
+              "diagram": {
+                "from": 59,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "1",
+                    "midi": 60,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 64,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 65,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "4",
+                    "midi": 67,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "5",
+                    "midi": 69,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "4",
+                    "midi": 67,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 65,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 64,
+                    "tone": "right"
+                  }
+                ],
+                "to": 72
+              },
+              "title": {
+                "en": "Finger stamina",
+                "vi": "Sức bền ngón"
+              }
+            }
+          ],
+          "title": {
+            "en": "Hanon",
+            "vi": "Hanon"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "finger-scales"
+            },
+            {
+              "step": "finger-even-scale"
+            },
+            {
+              "step": "scale-major"
+            }
+          ],
+          "id": "solo.major-scales",
+          "minutes": 14,
+          "objectives": [
+            {
+              "en": "Play C, G, D, A, E, F major with both hands",
+              "vi": "Chơi gam Đô, Sol, Rê, La, Mi, Fa trưởng hai tay"
+            },
+            {
+              "en": "Play scales evenly with a click",
+              "vi": "Chơi gam đều theo tiếng tíc"
+            },
+            {
+              "en": "Play scales up and down with sharps and flats",
+              "vi": "Chơi gam lên và xuống có thăng / giáng"
+            }
+          ],
+          "skill": {
+            "en": "Play six major scales hands together",
+            "vi": "Chơi 6 gam trưởng hai tay"
+          },
+          "summary": {
+            "en": "The formula whole – whole – half – whole – whole – whole – half.",
+            "vi": "Công thức cung – cung – nửa – cung – cung – cung – nửa."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Major scale: 2 – 2 – 1 – 2 – 2 – 2 – 1 semitones. G major needs F♯ to keep the formula.",
+                "vi": "Gam trưởng: 2 – 2 – 1 – 2 – 2 – 2 – 1 nửa cung. Gam Sol cần Fa♯ để giữ đúng công thức."
+              },
+              "diagram": {
+                "from": 66,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "midi": 67,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 69,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 71,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 72,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 74,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 76,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 78,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 79,
+                    "name": true,
+                    "tone": "accent"
+                  }
+                ],
+                "to": 80
+              },
+              "title": {
+                "en": "The major-scale formula",
+                "vi": "Công thức gam trưởng"
+              }
+            }
+          ],
+          "title": {
+            "en": "Major scales",
+            "vi": "Các gam trưởng"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "rhythm-waltz"
+            },
+            {
+              "step": "song:happy-birthday"
+            }
+          ],
+          "id": "solo.waltz-time",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Read 3/4 time and dotted half notes",
+              "vi": "Đọc nhịp 3/4 và nốt trắng chấm dôi"
+            },
+            {
+              "en": "Play “Happy Birthday” with B♭",
+              "vi": "Chơi \"Chúc mừng sinh nhật\" có nốt Si♭"
+            }
+          ],
+          "skill": {
+            "en": "Play music in 3/4 time",
+            "vi": "Chơi nhạc nhịp 3/4"
+          },
+          "summary": {
+            "en": "Three beats a bar — the waltz.",
+            "vi": "Ba phách một ô — điệu Valse."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "3/4 stresses beat 1. A dotted half lasts all three beats. “Happy Birthday” starts with a pick-up on beat 3.",
+                "vi": "Nhịp 3/4 nhấn phách 1. Nốt trắng chấm dôi giữ đủ 3 phách. \"Chúc mừng sinh nhật\" bắt đầu bằng nhịp lấy đà ở phách 3."
+              },
+              "diagram": {
+                "accents": [
+                  0
+                ],
+                "beats": [
+                  "1",
+                  "2",
+                  "3"
+                ],
+                "kind": "count"
+              },
+              "title": {
+                "en": "STRONG – weak – weak",
+                "vi": "MẠNH – nhẹ – nhẹ"
+              }
+            }
+          ],
+          "title": {
+            "en": "3/4 time",
+            "vi": "Nhịp 3/4"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "rhythm-dotted"
+            },
+            {
+              "step": "song:london-bridge"
+            },
+            {
+              "step": "song:row-row"
+            }
+          ],
+          "id": "solo.dotted",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Tap a dotted quarter + eighth correctly",
+              "vi": "Gõ đúng đen chấm dôi + móc đơn"
+            },
+            {
+              "en": "Read 6/8: two beats, three eighths each",
+              "vi": "Đọc nhịp 6/8: hai phách, mỗi phách ba móc đơn"
+            }
+          ],
+          "skill": {
+            "en": "Read dotted rhythms and 6/8",
+            "vi": "Đọc chấm dôi và nhịp 6/8"
+          },
+          "summary": {
+            "en": "Dotted quarter + eighth, and compound time.",
+            "vi": "Đen chấm dôi + móc đơn, và nhịp kép."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "6/8 has six eighths but only two big beats: “1-2-3, 4-5-6”. It sways — perfect for a rowing song.",
+                "vi": "6/8 có 6 móc đơn nhưng chỉ 2 phách lớn: \"1-2-3, 4-5-6\". Nghe như đung đưa — hợp với bài chèo thuyền."
+              },
+              "diagram": {
+                "accents": [
+                  0,
+                  3
+                ],
+                "beats": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "kind": "count"
+              },
+              "title": {
+                "en": "Compound time",
+                "vi": "Nhịp kép"
+              }
+            }
+          ],
+          "title": {
+            "en": "Dotted notes and 6/8",
+            "vi": "Chấm dôi và nhịp 6/8"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:silent-night"
+            },
+            {
+              "step": "song:we-wish"
+            }
+          ],
+          "id": "solo.holiday",
+          "minutes": 15,
+          "objectives": [
+            {
+              "en": "Play a complete 23-bar song",
+              "vi": "Chơi trọn bài 23 ô nhịp"
+            },
+            {
+              "en": "Shift hand position mid-phrase",
+              "vi": "Đổi thế tay giữa câu nhạc"
+            }
+          ],
+          "skill": {
+            "en": "Play long pieces with position shifts",
+            "vi": "Chơi bài dài có đổi thế tay"
+          },
+          "summary": {
+            "en": "Two longer 3/4 songs with a wider range.",
+            "vi": "Hai bài 3/4 dài, quãng rộng hơn."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "In longer pieces keep your eyes half a bar ahead of your hands to prepare position changes.",
+                "vi": "Khi bài dài hơn, mắt luôn nhìn trước tay nửa ô nhịp để chuẩn bị đổi thế."
+              },
+              "title": {
+                "en": "Read ahead",
+                "vi": "Nhìn trước"
+              }
+            }
+          ],
+          "title": {
+            "en": "Holiday songs",
+            "vi": "Bài hát mùa lễ hội"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Read ledger-line notes, play major scales with both hands, read 3/4 and 6/8 and play five new songs.",
+        "vi": "Đọc nốt dòng kẻ phụ, chơi các gam trưởng hai tay, đọc nhịp 3/4 – 6/8 và chơi 5 bài hát mới."
+      },
+      "pro": true,
+      "title": {
+        "en": "The whole keyboard",
+        "vi": "Toàn bàn phím"
+      }
+    },
+    {
+      "goal": {
+        "en": "Both clefs with accidentals, all intervals, seventh chords, minor scales, classical pieces",
+        "vi": "Hai khoá có dấu hoá, mọi quãng, hợp âm bảy, gam thứ, tác phẩm cổ điển"
+      },
+      "id": "advanced",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "keyboard-all"
+            },
+            {
+              "mode": "challenge",
+              "optional": true,
+              "step": "keyboard-all"
+            }
+          ],
+          "id": "solo.all-keys",
+          "minutes": 6,
+          "objectives": [
+            {
+              "en": "Find any key including black keys across the piano",
+              "vi": "Tìm mọi phím kể cả phím đen trên toàn đàn"
+            }
+          ],
+          "skill": {
+            "en": "Find any key instantly",
+            "vi": "Tìm phím bất kỳ trong tích tắc"
+          },
+          "summary": {
+            "en": "Black keys in every octave.",
+            "vi": "Phím đen ở mọi quãng tám."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Now the goal is speed: see the name → your hand is there, no counting.",
+                "vi": "Mục tiêu bây giờ là tốc độ: nhìn tên → tay tới ngay, không đếm."
+              },
+              "title": {
+                "en": "Fast and sure",
+                "vi": "Nhanh và chắc"
+              }
+            }
+          ],
+          "title": {
+            "en": "All 88 keys",
+            "vi": "Cả 88 phím"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "read-grand"
+            }
+          ],
+          "id": "solo.grand",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Read sharps and flats on both clefs",
+              "vi": "Đọc nốt có thăng / giáng trên cả hai khoá"
+            }
+          ],
+          "skill": {
+            "en": "Read the grand staff with accidentals",
+            "vi": "Đọc hệ khuông kép có dấu hoá"
+          },
+          "summary": {
+            "en": "Read like real piano music.",
+            "vi": "Đọc như trên bản nhạc piano thật."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Treble and bass staves are joined by a brace — middle C sits exactly between them.",
+                "vi": "Khoá Sol và khoá Fa nối bằng ngoặc — Đô giữa nằm đúng giữa hai khuông."
+              },
+              "diagram": {
+                "clef": "bass",
+                "kind": "staff",
+                "notes": [
+                  48,
+                  52,
+                  55
+                ]
+              },
+              "title": {
+                "en": "The grand staff",
+                "vi": "Hệ khuông kép"
+              }
+            }
+          ],
+          "title": {
+            "en": "Grand staff with accidentals",
+            "vi": "Hai khoá & dấu hoá"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "interval-all"
+            }
+          ],
+          "id": "solo.all-intervals",
+          "minutes": 8,
+          "objectives": [
+            {
+              "en": "Find any interval from minor 2nd to octave in both directions",
+              "vi": "Tìm quãng 2 thứ tới quãng 8 cả hai chiều"
+            }
+          ],
+          "skill": {
+            "en": "Recognise every interval",
+            "vi": "Nhận ra mọi quãng"
+          },
+          "summary": {
+            "en": "Minor, major, perfect — up and down.",
+            "vi": "Quãng thứ, trưởng, đúng — lên và xuống."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "A minor 3rd is 3 semitones, a major 3rd 4. 4ths, 5ths and octaves are called “perfect”.",
+                "vi": "Quãng 3 thứ = 3 nửa cung, quãng 3 trưởng = 4. Quãng 4, 5, 8 gọi là quãng \"đúng\"."
+              },
+              "title": {
+                "en": "Minor and major",
+                "vi": "Thứ và trưởng"
+              }
+            }
+          ],
+          "title": {
+            "en": "Every interval",
+            "vi": "Mọi quãng"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "chord-triads"
+            },
+            {
+              "step": "chord-sevenths"
+            }
+          ],
+          "id": "solo.sevenths",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Form all four triad types",
+              "vi": "Bấm đủ 4 loại hợp âm ba"
+            },
+            {
+              "en": "Form four-note seventh chords",
+              "vi": "Bấm hợp âm bảy 4 nốt"
+            }
+          ],
+          "skill": {
+            "en": "Form triads and seventh chords",
+            "vi": "Bấm hợp âm ba và hợp âm bảy"
+          },
+          "summary": {
+            "en": "Diminished, augmented, dominant, major and minor sevenths.",
+            "vi": "Giảm, tăng, bảy, bảy trưởng, thứ bảy."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "A seventh chord is a triad plus one more third. G7 = G – B – D – F: tense, it wants to resolve to C.",
+                "vi": "Hợp âm bảy = hợp âm ba + một quãng 3 nữa. G7 = Sol – Si – Rê – Fa: nghe căng, muốn về Đô."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "G7",
+                  "Cmaj7",
+                  "Am7"
+                ]
+              },
+              "title": {
+                "en": "One more third",
+                "vi": "Thêm một quãng 3"
+              }
+            }
+          ],
+          "title": {
+            "en": "Triads and sevenths",
+            "vi": "Hợp âm ba & hợp âm bảy"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "scale-minor"
+            }
+          ],
+          "id": "solo.minor-scales",
+          "minutes": 8,
+          "objectives": [
+            {
+              "en": "Play natural and harmonic minor scales",
+              "vi": "Chơi gam thứ tự nhiên và thứ hoà âm"
+            }
+          ],
+          "skill": {
+            "en": "Play minor scales",
+            "vi": "Chơi gam thứ"
+          },
+          "summary": {
+            "en": "Natural and harmonic minor.",
+            "vi": "Thứ tự nhiên và thứ hoà âm."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Natural A minor uses all white keys from A. Harmonic minor raises the 7th to G♯ — an “exotic” colour.",
+                "vi": "La thứ tự nhiên dùng toàn phím trắng từ La. Thứ hoà âm nâng bậc 7 lên Sol♯ — màu \"phương Đông\"."
+              },
+              "diagram": {
+                "from": 57,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "midi": 57,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 59,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 60,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 62,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 64,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 65,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 68,
+                    "name": true,
+                    "tone": "accent"
+                  },
+                  {
+                    "midi": 69,
+                    "name": true,
+                    "tone": "accent"
+                  }
+                ],
+                "to": 70
+              },
+              "title": {
+                "en": "A minor",
+                "vi": "Gam La thứ"
+              }
+            }
+          ],
+          "title": {
+            "en": "Minor scales",
+            "vi": "Gam thứ"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "seq-8"
+            },
+            {
+              "step": "rhythm-sync"
+            }
+          ],
+          "id": "solo.long-runs",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Remember and play 8-note runs with black keys",
+              "vi": "Nhớ và chơi chuỗi 8 nốt có phím đen"
+            },
+            {
+              "en": "Tap notes that land between beats",
+              "vi": "Gõ đúng nốt rơi vào nửa phách"
+            }
+          ],
+          "skill": {
+            "en": "Play long runs and syncopated rhythms",
+            "vi": "Chơi chuỗi dài và đảo phách"
+          },
+          "summary": {
+            "en": "Remember 8 notes; off-beat rhythms.",
+            "vi": "Nhớ 8 nốt, nhịp lệch phách."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Syncopation stresses the “and” instead of the beat — it bounces. Count “1 and 2 and” out loud so you don’t drift.",
+                "vi": "Đảo phách nhấn vào chỗ \"và\" thay vì vào phách — nghe nhún nhảy. Đếm to \"1 và 2 và\" để không trôi."
+              },
+              "diagram": {
+                "accents": [
+                  1,
+                  3,
+                  6
+                ],
+                "beats": [
+                  "1",
+                  "&",
+                  "2",
+                  "&",
+                  "3",
+                  "&",
+                  "4",
+                  "&"
+                ],
+                "kind": "count"
+              },
+              "title": {
+                "en": "Syncopation",
+                "vi": "Đảo phách"
+              }
+            }
+          ],
+          "title": {
+            "en": "Long runs and syncopation",
+            "vi": "Chuỗi dài & đảo phách"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "ear-chromatic"
+            },
+            {
+              "step": "ear-chord"
+            }
+          ],
+          "id": "solo.ear-advanced",
+          "minutes": 8,
+          "objectives": [
+            {
+              "en": "Hear all 12 keys against C",
+              "vi": "Nghe ra cả 12 phím so với Đô"
+            },
+            {
+              "en": "Hear major / minor chords",
+              "vi": "Nghe ra hợp âm trưởng / thứ"
+            }
+          ],
+          "skill": {
+            "en": "Hear black keys and chords",
+            "vi": "Nghe ra phím đen và hợp âm"
+          },
+          "summary": {
+            "en": "Black keys and chords.",
+            "vi": "Cả phím đen và hợp âm."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Major chords are bright, minor dark. Black keys often sound “outside” in C.",
+                "vi": "Hợp âm trưởng sáng, thứ tối. Phím đen thường nghe \"lạ\" hơn phím trắng trong giọng Đô."
+              },
+              "title": {
+                "en": "Hear the colour",
+                "vi": "Nghe màu"
+              }
+            }
+          ],
+          "title": {
+            "en": "Advanced ear training",
+            "vi": "Tai nâng cao"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:minuet"
+            }
+          ],
+          "id": "solo.minuet",
+          "minutes": 15,
+          "objectives": [
+            {
+              "en": "Play the Minuet at tempo with even eighths",
+              "vi": "Chơi Minuet đúng tốc độ, móc đơn đều"
+            }
+          ],
+          "skill": {
+            "en": "Play the Minuet in G",
+            "vi": "Chơi Minuet Sol trưởng"
+          },
+          "summary": {
+            "en": "Your first classical piece.",
+            "vi": "Tác phẩm cổ điển đầu tiên."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Play eighths lightly, quarters slightly detached. Keep the 3/4 gentle, like a dance.",
+                "vi": "Móc đơn chơi rời nhẹ, nốt đen hơi tách. Giữ nhịp 3/4 nhẹ nhàng như điệu múa."
+              },
+              "title": {
+                "en": "Baroque style",
+                "vi": "Phong cách Baroque"
+              }
+            }
+          ],
+          "title": {
+            "en": "Minuet in G",
+            "vi": "Minuet Sol trưởng"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:fur-elise"
+            }
+          ],
+          "id": "solo.fur-elise",
+          "minutes": 18,
+          "objectives": [
+            {
+              "en": "Play the E – D♯ figure smoothly",
+              "vi": "Chơi Mi – Rê♯ đan liền không vấp"
+            },
+            {
+              "en": "Join left and right hands into one line",
+              "vi": "Nối tay trái và tay phải thành một dòng nhạc"
+            }
+          ],
+          "skill": {
+            "en": "Play the opening of Für Elise",
+            "vi": "Chơi đoạn đầu Für Elise"
+          },
+          "summary": {
+            "en": "Interlocking sixteenths between the hands.",
+            "vi": "Móc kép hai tay đan nhau."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The left hand plays A – E – A and the right continues C – E – A: it should sound like one hand. Practise the hand-over very slowly.",
+                "vi": "Tay trái rải La – Mi – La rồi tay phải nối Đô – Mi – La: nghe như một tay. Luyện chỗ chuyển tay thật chậm."
+              },
+              "diagram": {
+                "from": 45,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "5",
+                    "midi": 45,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 52,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "1",
+                    "midi": 57,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "1",
+                    "midi": 60,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 64,
+                    "tone": "right"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 69,
+                    "tone": "right"
+                  }
+                ],
+                "to": 77
+              },
+              "title": {
+                "en": "Two hands, one line",
+                "vi": "Hai tay một giai điệu"
+              }
+            }
+          ],
+          "title": {
+            "en": "Für Elise",
+            "vi": "Für Elise"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:prelude-c"
+            }
+          ],
+          "id": "solo.prelude",
+          "minutes": 18,
+          "objectives": [
+            {
+              "en": "Keep sixteenths even for eight bars",
+              "vi": "Giữ móc kép đều suốt 8 ô nhịp"
+            },
+            {
+              "en": "Recognise each bar’s chord by eye",
+              "vi": "Nhận ra hợp âm mỗi ô bằng mắt"
+            }
+          ],
+          "skill": {
+            "en": "Play the C major Prelude (opening)",
+            "vi": "Chơi Prelude Đô trưởng (đoạn đầu)"
+          },
+          "summary": {
+            "en": "Bach — continuous broken chords.",
+            "vi": "Bach — hợp âm rải liên tục."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Each bar is one chord broken and repeated twice. Recognise the chord (symbol above) and you know the whole bar.",
+                "vi": "Mỗi ô là một hợp âm rải lặp hai lần. Nhận ra hợp âm (ký hiệu phía trên) là nhớ cả ô."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "C",
+                  "Dm7/C",
+                  "G7/B"
+                ]
+              },
+              "title": {
+                "en": "Read by chord",
+                "vi": "Đọc theo hợp âm"
+              }
+            }
+          ],
+          "title": {
+            "en": "Prelude in C",
+            "vi": "Prelude Đô trưởng"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Read both clefs with accidentals, hear any interval or chord, and play the Minuet, Für Elise and the C major Prelude.",
+        "vi": "Đọc hai khoá có dấu hoá, nhận ra mọi quãng và hợp âm bằng tai, chơi Minuet, Für Elise và Prelude Đô trưởng."
+      },
+      "pro": true,
+      "title": {
+        "en": "Advanced",
+        "vi": "Nâng cao"
+      }
+    }
+  ]
+}

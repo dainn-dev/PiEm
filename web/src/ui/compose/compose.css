@@ -1,0 +1,1148 @@
+/* Màn hình Sáng tác (ComposeScreen và các panel / hộp thoại của nó). Không dùng backdrop-filter trên khung màn hình:
+   nó biến khung thành "containing block" của phần tử position: fixed (menu, hộp thoại) và cắt chúng. */
+
+/* ---- dock ở chế độ Sáng tác ---- */
+.app.composing .dock {
+  gap: 6px;
+}
+
+/* Menu / hộp thoại mở → nâng dock trên bảng nhạc, HUD và bảng cài đặt. */
+.app.composing .dock:has(.cmp-menu, .cmp-parts-pop, .metro-pop) {
+  z-index: 7;
+}
+
+.app.composing .dock:has(.cmp-modal-backdrop) {
+  z-index: 25;
+}
+
+.cmp-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: clamp(300px, 54vh, 640px);
+  background: rgba(20, 21, 25, 0.96);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Ẩn đàn 3D: chiếm hết phần dưới hàng HUD. */
+.cmp-screen.piano-hidden {
+  height: calc(100dvh - var(--cmp-top, 64px) - var(--edge) - var(--safe-bottom) - 8px);
+}
+
+.cmp-screen input,
+.cmp-screen select,
+.cmp-modal input,
+.cmp-modal select {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.cmp-screen select,
+.cmp-modal select,
+.cmp-modal input:not([type='checkbox']):not([type='radio']):not([type='range']),
+.cmp-screen input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.cmp-screen select option,
+.cmp-modal select option {
+  background: #1d1e23;
+}
+
+/* ---- thanh công cụ ---- */
+/* Phần chính của thanh (mọi nhóm) + menu "⋯" và nút Đóng luôn ở mép phải. Máy tính: phần chính xuống dòng khi
+   thiếu chỗ; điện thoại: một hàng cuộn ngang. */
+.cmp-toolbar {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex: none;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmp-toolbar-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cmp-toolbar.landscape,
+.cmp-toolbar.portrait {
+  align-items: center;
+}
+
+.cmp-toolbar.landscape .cmp-toolbar-main,
+.cmp-toolbar.portrait .cmp-toolbar-main {
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cmp-toolbar.landscape .cmp-toolbar-main::-webkit-scrollbar,
+.cmp-toolbar.portrait .cmp-toolbar-main::-webkit-scrollbar {
+  display: none;
+}
+
+.cmp-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.cmp-toolbar .btn {
+  height: 30px;
+  padding: 0 9px;
+}
+
+.cmp-toolbar.landscape .btn,
+.cmp-toolbar.portrait .btn {
+  padding: 0 7px;
+}
+
+.cmp-toolbar .btn.tiny {
+  height: 24px;
+  padding: 0 7px;
+}
+
+.cmp-spacer {
+  flex: 1;
+}
+
+.cmp-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 220px;
+  padding: 0 4px;
+  font: inherit;
+  color: var(--fg);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.cmp-title-text {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmp-save {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.cmp-save.error,
+.cmp-save.memory {
+  color: #fca5a5;
+}
+
+.btn.cmp-play {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+  color: var(--bg);
+  background: var(--fg);
+  border: none;
+  border-radius: 50%;
+  height: 34px;
+}
+
+.cmp-toolbar .btn.cmp-play {
+  height: 34px;
+  padding: 0;
+}
+
+.btn.cmp-play:hover:not(:disabled) {
+  background: #fff;
+}
+
+.btn.cmp-rec svg {
+  color: #ef4444;
+}
+
+.btn.cmp-rec.on {
+  color: #fecaca;
+  border-color: rgba(239, 68, 68, 0.6);
+  background: rgba(239, 68, 68, 0.16);
+  animation: cmp-rec-pulse 1s ease-in-out infinite;
+}
+
+@keyframes cmp-rec-pulse {
+  50% {
+    background: rgba(239, 68, 68, 0.32);
+  }
+}
+
+.cmp-pos {
+  min-width: 4.5ch;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.cmp-seg.seg {
+  display: inline-flex;
+}
+
+.cmp-seg .seg-btn {
+  min-width: 0;
+  height: 26px;
+  padding: 0 7px;
+  font-size: 12px;
+}
+
+.cmp-durations .seg-btn {
+  min-width: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.btn.cmp-sig {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn.danger {
+  color: #fca5a5;
+}
+
+.btn.danger:hover:not(:disabled) {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+/* ---- menu "⋯" ---- */
+.cmp-more {
+  position: relative;
+  flex: none;
+}
+
+.cmp-menu {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  padding: 6px;
+  overflow-y: auto;
+  background: #1b1c21;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.cmp-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cmp-menu-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.cmp-menu-item:disabled {
+  color: var(--muted);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.cmp-check-mark {
+  width: 1em;
+  color: var(--accent);
+}
+
+.cmp-menu-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--border);
+}
+
+.cmp-menu-label {
+  padding: 4px 10px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---- dải thông báo ---- */
+.cmp-banner {
+  flex: none;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmp-banner.step {
+  color: #bae6fd;
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.cmp-banner.rec {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.cmp-banner.free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: #ddd6fe;
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.cmp-free-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cmp-free-actions input {
+  width: 64px;
+  padding: 2px 6px;
+  font: inherit;
+  color: inherit;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.cmp-sheet-drag {
+  position: fixed;
+  z-index: 40;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b1220;
+  pointer-events: none;
+  background: #38bdf8;
+  border-radius: 6px;
+}
+
+.cmp-banner.warn {
+  color: #fde68a;
+  background: rgba(250, 204, 21, 0.1);
+}
+
+/* ---- vùng chính: danh sách bè + piano roll + bảng phụ ---- */
+.cmp-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.cmp-screen.landscape .cmp-main,
+.cmp-screen.portrait .cmp-main {
+  flex-direction: column;
+}
+
+.cmp-main-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmp-hint {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmp-roll {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cmp-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---- danh sách bè ---- */
+.cmp-parts {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 230px;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+}
+
+.cmp-parts-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.cmp-parts-add {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  padding: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.cmp-parts-add select {
+  flex: 1;
+}
+
+.cmp-part {
+  border-bottom: 1px solid var(--border);
+}
+
+.cmp-part.selected {
+  background: rgba(56, 189, 248, 0.08);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.cmp-part.muted .cmp-part-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.cmp-part-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px 3px 2px;
+}
+
+.cmp-part-pick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cmp-part-pick:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.cmp-part-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.cmp-part-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmp-part-name-input {
+  flex: 1;
+  width: 100%;
+}
+
+.cmp-part-count {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-ms {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.cmp-ms.on {
+  color: #0b1220;
+  background: #f59e0b;
+  border-color: transparent;
+}
+
+.cmp-ms.solo.on {
+  background: #facc15;
+}
+
+.cmp-ms.more.on {
+  color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.cmp-part-props {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 8px 8px 22px;
+  font-size: 12px;
+}
+
+.cmp-part-props label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cmp-part-props label > span:first-child {
+  flex: none;
+  width: 64px;
+  color: var(--muted);
+}
+
+.cmp-part-props label > input,
+.cmp-part-props label > select {
+  flex: 1;
+  min-width: 0;
+}
+
+.cmp-val {
+  min-width: 3.5ch;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-part-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cmp-parts-compact {
+  position: relative;
+}
+
+.btn.cmp-parts-menu-btn {
+  max-width: 220px;
+}
+
+.cmp-parts-current {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmp-parts-pop {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, calc(100vw - 24px));
+  overflow: hidden;
+  background: #1b1c21;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* ---- bảng phụ (hợp âm) ---- */
+.cmp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  width: 250px;
+  padding: 8px;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  scrollbar-width: thin;
+}
+
+.cmp-screen.landscape .cmp-side,
+.cmp-screen.portrait .cmp-side {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  background: #1b1c21;
+  box-shadow: -8px 0 20px rgba(0, 0, 0, 0.4);
+}
+
+.cmp-side-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cmp-side-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cmp-side-title.small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cmp-side-sub {
+  flex: 1;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmp-side-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.cmp-chord-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.btn.cmp-chord {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  height: 44px;
+  padding: 0 2px;
+  line-height: 1.15;
+}
+
+.cmp-chord-roman {
+  font-size: 13px;
+  font-weight: 600;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.cmp-chord-symbol {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---- ô gõ lời ---- */
+.cmp-lyrics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+  padding: 6px 8px 8px;
+  border-top: 1px solid var(--border);
+}
+
+.cmp-lyrics-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cmp-screen .cmp-lyrics-input {
+  width: 100%;
+  height: 34px;
+  font-size: 15px;
+}
+
+/* ---- hộp thoại ---- */
+.cmp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  background: rgba(8, 9, 12, 0.5);
+  user-select: none;
+}
+
+.cmp-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  max-height: 100%;
+  background: #1b1c21;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+
+.cmp-modal.wide {
+  width: min(760px, 100%);
+}
+
+.cmp-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 44px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmp-modal-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cmp-modal-body {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.cmp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cmp-form > label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cmp-form > label > span:first-child {
+  min-width: 96px;
+  color: var(--muted);
+}
+
+.cmp-form.compact {
+  gap: 6px;
+  font-size: 12px;
+}
+
+.cmp-form.compact > label > span:first-child {
+  min-width: 64px;
+}
+
+.cmp-form.compact > label > select {
+  flex: 1;
+}
+
+.cmp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.cmp-form > label.cmp-check > span:first-child {
+  min-width: 0;
+}
+
+.cmp-radio-row,
+.cmp-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.cmp-chip-row {
+  gap: 6px;
+}
+
+.cmp-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cmp-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.cmp-note.ok {
+  color: #86efac;
+}
+
+.cmp-warn {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.cmp-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmp-list-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmp-list-row.current {
+  background: rgba(56, 189, 248, 0.06);
+}
+
+.cmp-list-main {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-btn.cmp-list-main:disabled {
+  color: var(--fg);
+  cursor: default;
+  text-decoration: none;
+}
+
+.cmp-list-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.cmp-badge {
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 10px;
+  color: var(--accent);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 999px;
+}
+
+.cmp-sync {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.cmp-sync.synced {
+  color: #86efac;
+}
+
+.cmp-sync.conflict {
+  color: #fca5a5;
+}
+
+.cmp-pieces-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cmp-modal .cmp-search {
+  flex: 1 1 140px;
+}
+
+.cmp-export-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cmp-export-kind {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.cmp-export-kind.active {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.cmp-export-name {
+  font-weight: 600;
+}
+
+.cmp-export-desc {
+  grid-column: 2;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---- bảng bản nhạc chế độ Sáng tác ---- */
+.cmp-sheet .cmp-sheet-head {
+  cursor: default;
+}
+
+.cmp-sheet .sheet-scroll.cmp-sheet-scroll {
+  touch-action: pan-y;
+  overflow-y: auto;
+}
+
+.cmp-sheet-host {
+  position: relative;
+}
+
+.cmp-sheet-box.pending {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  visibility: hidden;
+}
+
+/* ---- thanh "Quay lại Sáng tác" khi đang Luyện bài này ---- */
+.cmp-back-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+  background: var(--panel);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+}
+
+.cmp-back-bar .cmp-back-text {
+  flex: 1;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- điện thoại ---- */
+@media (max-height: 600px) {
+  .cmp-screen {
+    height: 62vh;
+    border-radius: 10px;
+  }
+  .cmp-toolbar {
+    padding: 4px 6px;
+  }
+  .cmp-toolbar .btn {
+    height: 28px;
+  }
+  .cmp-side {
+    width: 220px;
+  }
+}
+
+@media (max-width: 640px) {
+  .cmp-screen {
+    height: 56vh;
+  }
+  .cmp-modal-body {
+    padding: 10px 12px 14px;
+  }
+  .cmp-form > label > span:first-child {
+    min-width: 80px;
+  }
+}
+
+/* Điện thoại dọc: nút đàn MIDI / micro (nguồn thu) đặt trên màn hình Sáng tác. */
+.cmp-portrait-inputs {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cmp-portrait-inputs .btn {
+  background: var(--panel);
+}
+
+/* Trạng thái đồng bộ của bài đang mở (SyncActions) */
+.btn.cmp-sync-btn {
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cmp-sync-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.cmp-sync-btn.synced .cmp-sync-dot {
+  background: #4ade80;
+}
+
+.cmp-sync-btn.pending .cmp-sync-dot,
+.cmp-sync-btn.syncing .cmp-sync-dot {
+  background: #facc15;
+}
+
+.cmp-sync-btn.error .cmp-sync-dot,
+.cmp-sync-btn.conflict .cmp-sync-dot {
+  background: #f87171;
+}
+
+/* ---- Dấu lặp: trình sửa dấu của một ô (BarMarksEditor) ---- */
+.app.composing .dock:has(.cmp-bar-pop) {
+  z-index: 7;
+}
+
+.cmp-bar-pop {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 16px);
+  overflow: hidden;
+  background: #1b1c21;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  font-size: 13px;
+  user-select: none;
+}
+
+.cmp-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 38px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmp-bar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px 12px 10px;
+  overflow-y: auto;
+}
+
+.cmp-bar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmp-bar-row {
+  min-height: 28px;
+}
+
+.cmp-bar-row > select,
+.cmp-bar-row > input[type='text'] {
+  margin-left: auto;
+}
+
+.cmp-bar-ending {
+  width: 72px;
+}
+
+.cmp-bar-ending.bad {
+  border-color: #f87171;
+}
+
+.cmp-note.warn {
+  color: #fca5a5;
+}
+
+.cmp-bar-warn {
+  margin: 0;
+  padding: 6px 8px 6px 22px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #fdba74;
+  background: rgba(251, 146, 60, 0.08);
+  border-radius: 6px;
+}
+
+.cmp-bar-spacer {
+  flex: 1;
+}

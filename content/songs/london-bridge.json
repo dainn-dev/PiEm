@@ -1,0 +1,22 @@
+{
+  "chords": "C | C | G | C | C | C | G | C",
+  "genre": "kids",
+  "id": "london-bridge",
+  "level": "basic",
+  "lyrics": "Lon- don Bridge is | fall- ing down, | fall- ing down, | fall- ing down. | Lon- don Bridge is | fall- ing down, | my fair | la- dy.",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "English nursery rhyme",
+    "vi": "Đồng dao Anh"
+  },
+  "rh": "G4q. A4e G4q F4q | E4q F4q G4h | D4q E4q F4h | E4q F4q G4h | G4q. A4e G4q F4q | E4q F4q G4h | D4h G4h | E4q C4h.",
+  "sort": 60,
+  "tempo": 100,
+  "title": {
+    "en": "London Bridge",
+    "vi": "Cầu Luân Đôn (London Bridge)"
+  }
+}

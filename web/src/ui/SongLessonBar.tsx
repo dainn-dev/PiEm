@@ -6,6 +6,7 @@ import type { SongLesson, SongLessonState, SongStep } from '../learn/SongLesson'
 import { stepInfo } from '../learn/steps';
 import type { Trainer } from '../learn/Trainer';
 import { formatPercent } from './format';
+import { say } from '../learn/text';
 
 function useLesson(lesson: SongLesson): SongLessonState {
   const [s, setS] = useState(lesson.state);
@@ -91,10 +92,12 @@ export function SongLessonBar({ lesson, player, trainer, onPlay, onNext, onExit,
     <div className="song-lesson" role="group" aria-label={t('Học bài hát')}>
       <div className="song-lesson-head">
         <span className="song-lesson-title">
-          <span aria-hidden>♫</span> <b>{t(s.def.title)}</b>
+          <span aria-hidden>♫</span> <b>{say(s.def.title)}</b>
+          {s.def.subtitle && <em className="song-lesson-sub">{t(s.def.subtitle)}</em>}
           <small>
             {s.session && `${t('Buổi tập {i}/{n}', { i: s.session.index + 1, n: s.session.total })} · `}
-            {t(s.def.origin)} · ♩ = {fmtInt(Math.round(s.def.tempo * step.rate))}
+            {say(s.def.origin)} · ♩ = {fmtInt(Math.round(s.def.tempo * step.rate))}
+            {s.def.looseLeft && ` · ${t('Tay trái: thế đảo nào cũng được')}`}
           </small>
         </span>
         <button type="button" className="toast-close" title={t('Thoát (Esc)')} aria-label={t('Thoát bài hát')} onClick={onExit}>
@@ -144,7 +147,7 @@ export function SongLessonBar({ lesson, player, trainer, onPlay, onNext, onExit,
             ? btn(
                 t('Tiếp: {role} · {title} ({i}/{n})', {
                   role: t(ROLE_NAMES[nextBlock.role]),
-                  title: t(stepInfo(nextBlock.level).title),
+                  title: say(stepInfo(nextBlock.level).title),
                   i: plan.index + 1,
                   n: plan.blocks.length,
                 }),
@@ -152,7 +155,7 @@ export function SongLessonBar({ lesson, player, trainer, onPlay, onNext, onExit,
                 true,
               )
             : !s.session && s.final?.next
-              ? btn(t('Bài tiếp theo: {title}', { title: t(stepInfo(s.final.next).title) }), () => onStep(s.final!.next!), true)
+              ? btn(t('Bài tiếp theo: {title}', { title: say(stepInfo(s.final.next).title) }), () => onStep(s.final!.next!), true)
               : null)}
         {s.status === 'done' && btn(t('Chơi lại'), () => (lesson.goTo(s.steps.length - 1), onPlay()))}
         {s.status === 'done' && btn(t('Xong'), onExit)}

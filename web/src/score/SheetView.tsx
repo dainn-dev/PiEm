@@ -406,7 +406,7 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
         drawPartNames: false,
         drawPartAbbreviations: false,
         drawMeasureNumbers: true,
-        drawLyrics: false,
+        drawLyrics: true,
         defaultColorMusic: MUSIC_COLOR,
         defaultColorNotehead: MUSIC_COLOR,
         defaultColorStem: MUSIC_COLOR,

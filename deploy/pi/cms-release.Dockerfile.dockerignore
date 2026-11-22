@@ -1,0 +1,10 @@
+# Ngữ cảnh build của cms-release.Dockerfile (gốc repo): manifest npm + scripts + mã app + nội dung.
+*
+!package.json
+!package-lock.json
+!web/package.json
+!web/src/
+!scripts/
+!content/
+**/node_modules
+web/src/wasm

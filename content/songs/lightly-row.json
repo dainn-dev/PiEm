@@ -1,0 +1,21 @@
+{
+  "chords": "C | G | C | C | C | G | C | C | G | G | C | C | C | G | C | C",
+  "genre": "kids",
+  "id": "lightly-row",
+  "level": "basic",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "German folk song (Hänschen klein)",
+    "vi": "Dân ca Đức (Hänschen klein)"
+  },
+  "rh": "G4q@5 E4q@3 E4h | F4q@4 D4q@2 D4h | C4q@1 D4q@2 E4q@3 F4q@4 | G4q@5 G4q G4h | G4q@5 E4q@3 E4h | F4q@4 D4q@2 D4h | C4q@1 E4q@3 G4q@5 G4q | C4w@1 | D4q@2 D4q D4q D4q | D4q E4q@3 F4h@4 | E4q@3 E4q E4q E4q | E4q F4q@4 G4h@5 | G4q@5 E4q@3 E4h | F4q@4 D4q@2 D4h | C4q@1 E4q@3 G4q@5 G4q | C4w@1",
+  "sort": 30,
+  "tempo": 100,
+  "title": {
+    "en": "Lightly Row",
+    "vi": "Chèo thuyền nhẹ (Lightly Row)"
+  }
+}

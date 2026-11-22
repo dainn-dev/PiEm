@@ -1,0 +1,21 @@
+{
+  "chords": "C | G | C | G | C | G | C | G C",
+  "genre": "classical",
+  "id": "ode-rh",
+  "level": "basic",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "Beethoven, Symphony No. 9",
+    "vi": "Beethoven, Giao hưởng số 9"
+  },
+  "rh": "E4q@3 E4q F4q@4 G4q@5 | G4q F4q@4 E4q@3 D4q@2 | C4q@1 C4q D4q@2 E4q@3 | E4q.@3 D4e@2 D4h | E4q@3 E4q F4q@4 G4q@5 | G4q F4q@4 E4q@3 D4q@2 | C4q@1 C4q D4q@2 E4q@3 | D4q.@2 C4e@1 C4h",
+  "sort": 40,
+  "tempo": 96,
+  "title": {
+    "en": "Ode to Joy (right hand)",
+    "vi": "Khúc hoan ca (tay phải)"
+  }
+}

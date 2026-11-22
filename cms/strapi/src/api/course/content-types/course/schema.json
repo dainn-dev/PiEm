@@ -1,0 +1,56 @@
+{
+  "kind": "collectionType",
+  "collectionName": "courses",
+  "info": {
+    "singularName": "course",
+    "pluralName": "courses",
+    "displayName": "Course"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "slug": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "regex": "^(solo|accomp)$"
+    },
+    "sort": {
+      "type": "integer",
+      "default": 10
+    },
+    "title_vi": {
+      "type": "string",
+      "required": true
+    },
+    "title_en": {
+      "type": "string"
+    },
+    "tagline_vi": {
+      "type": "string",
+      "required": true
+    },
+    "tagline_en": {
+      "type": "string"
+    },
+    "description_vi": {
+      "type": "text",
+      "required": true
+    },
+    "description_en": {
+      "type": "text"
+    },
+    "sequential": {
+      "type": "boolean",
+      "default": true
+    },
+    "units": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::unit.unit",
+      "mappedBy": "course"
+    }
+  }
+}

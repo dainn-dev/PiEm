@@ -4,6 +4,7 @@
 import { levelById, LEVELS, type Category, type Level, type Question } from './levels';
 import { pitchClass } from './notes';
 import { nextStep, passed, PASS_ACCURACY, stars } from './path';
+import { courseTrack, focusCourse } from './progress';
 import { dayKey, planSession, type BlockRole, type SessionPlan } from './session';
 import { isSongStep } from './songs';
 
@@ -150,7 +151,19 @@ interface Store {
   /** Theo ngày (YYYY-MM-DD): thời gian tập, đã xong buổi tập chính chưa. */
   days?: Record<string, { ms: number; session?: boolean }>;
   session?: SessionPlan;
+  /** Độ chính xác các lượt đầy đủ của từng bài (cũ → mới, giữ lượt đầu tiên + 29 lượt gần nhất) — để thấy tiến bộ. */
+  history?: Record<string, Attempt[]>;
+  /** Bài học của khoá học đã hoàn thành (id bài học → ms epoch lần đầu xong). */
+  lessons?: Record<string, number>;
 }
+
+/** Một lượt đầy đủ: lúc chơi (ms epoch) và độ chính xác. */
+export interface Attempt {
+  t: number;
+  a: number;
+}
+
+const HISTORY_MAX = 30;
 
 /** Mục tiêu mỗi ngày: tập đủ 10 phút hoặc xong buổi tập hằng ngày. */
 export const DAILY_GOAL_MS = 10 * 60_000;
@@ -250,6 +263,8 @@ export class Trainer {
   private runStartedAt = 0;
   /** App phát âm thanh câu hỏi (luyện tai, mẫu luyện ngón); trả về thời lượng (ms). */
   player: ((p: NonNullable<Question['play']>) => number) | null = null;
+  /** Được học bài này không (giấy phép) — buổi tập hằng ngày chỉ xếp bài được phép. */
+  allowStep: ((id: string) => boolean) | null = null;
   /** App mở màn học bài hát cho khối "song:…" của buổi tập. */
   songRunner: ((id: string, run: SessionRun) => void) | null = null;
   /** App gõ tiếng tíc: `countIn` tiếng đếm vào rồi tới tổng `beats` phách; trả về thời lượng đếm vào (ms).
@@ -313,6 +328,42 @@ export class Trainer {
     return this.store.bestScore[id] ?? null;
   }
 
+  /** Các lượt đầy đủ của một bài (cũ → mới). */
+  history(id: string): Attempt[] {
+    return this.store.history?.[id] ?? [];
+  }
+
+  /** Lần chơi gần nhất (ms epoch) của một bài. */
+  lastPlayed(id: string): number | null {
+    return this.store.played?.[id] ?? null;
+  }
+
+  /** Thời điểm hoàn thành một bài học của khoá học (null = chưa). */
+  lessonDone(id: string): number | null {
+    return this.store.lessons?.[id] ?? null;
+  }
+
+  get lessonsDone(): Readonly<Record<string, number>> {
+    return this.store.lessons ?? {};
+  }
+
+  /** Ghi bài học đã hoàn thành; trả về true nếu là lần đầu. */
+  markLesson(id: string): boolean {
+    const lessons = (this.store.lessons ??= {});
+    if (lessons[id]) return false;
+    lessons[id] = Date.now();
+    this.save();
+    this.emit();
+    return true;
+  }
+
+  private pushHistory(id: string, accuracy: number): void {
+    const all = (this.store.history ??= {});
+    const list = [...(all[id] ?? []), { t: Date.now(), a: Math.round(accuracy * 1000) / 1000 }];
+    // Giữ lượt đầu tiên (mốc "lúc mới học") và các lượt gần nhất.
+    all[id] = list.length > HISTORY_MAX ? [list[0], ...list.slice(list.length - HISTORY_MAX + 1)] : list;
+  }
+
   onChange(cb: () => void): () => void {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
@@ -364,7 +415,7 @@ export class Trainer {
   get plan(): SessionPlan {
     const today = dayKey();
     if (this.store.session?.date !== today) {
-      this.store.session = { date: today, blocks: this.makePlan(), index: 0, extra: 0 };
+      this.store.session = { date: today, ...this.makePlan(), index: 0, extra: 0 };
       this.save();
     }
     return this.store.session;
@@ -374,7 +425,7 @@ export class Trainer {
   startSession(): void {
     let plan = this.plan;
     if (plan.index >= plan.blocks.length) {
-      plan = { date: plan.date, blocks: this.makePlan(), index: 0, extra: plan.extra + 1 };
+      plan = { date: plan.date, ...this.makePlan(), index: 0, extra: plan.extra + 1 };
       this.store.session = plan;
       this.save();
     }
@@ -402,14 +453,62 @@ export class Trainer {
     return { ms: days[todayKey]?.ms ?? 0, goalMs: DAILY_GOAL_MS, sessionDone: !!days[todayKey]?.session, streak, goalMet };
   }
 
-  private makePlan() {
-    return planSession({ best: (id) => this.best(id), played: this.store.played ?? {}, now: Date.now() });
+  /** Thời gian tập `n` ngày gần nhất (cũ → mới, gồm hôm nay). */
+  recentDays(n: number): { date: string; ms: number; goalMet: boolean }[] {
+    const days = this.store.days ?? {};
+    const out: { date: string; ms: number; goalMet: boolean }[] = [];
+    const d = new Date();
+    d.setDate(d.getDate() - (n - 1));
+    for (let i = 0; i < n; i++) {
+      const key = dayKey(d);
+      const e = days[key];
+      out.push({ date: key, ms: e?.ms ?? 0, goalMet: !!e && (e.ms >= DAILY_GOAL_MS || !!e.session) });
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+
+  /** Tổng thời gian đã tập (ms). */
+  get practiceTotalMs(): number {
+    return Object.values(this.store.days ?? {}).reduce((s, d) => s + (d.ms ?? 0), 0);
+  }
+
+  /** Quyền học đổi (dùng thử / hết hạn) hoặc đổi khoá đang học: lập lại kế hoạch hôm nay nếu buổi tập chưa bắt đầu. */
+  refreshPlan(): void {
+    const plan = this.store.session;
+    if (!plan || plan.date !== dayKey() || plan.index > 0) return;
+    const next = this.makePlan();
+    plan.blocks = next.blocks;
+    plan.course = next.course;
+    this.save();
+    this.emit();
+  }
+
+  /** Lập kế hoạch theo khoá đang học (xong mọi khoá → lộ trình Solo, chỉ còn ôn / thử thách). */
+  private makePlan(): Pick<SessionPlan, 'blocks' | 'course'> {
+    const focus = focusCourse(this);
+    const blocks = planSession({
+      best: (id) => this.best(id),
+      played: this.store.played ?? {},
+      now: Date.now(),
+      allow: this.allowStep ?? undefined,
+      track: focus ? courseTrack(this, focus) : undefined,
+    });
+    return { blocks, course: focus?.course.id };
   }
 
   private startBlock(i: number): void {
     const plan = this.plan;
     const b = plan.blocks[i];
     if (!b) return;
+    // Khối không còn được phép (gói hết hạn sau khi lập kế hoạch) → bỏ qua.
+    if (this.allowStep && !this.allowStep(b.level)) {
+      plan.index = i + 1;
+      this.save();
+      if (plan.index < plan.blocks.length) this.startBlock(plan.index);
+      else this.emit();
+      return;
+    }
     const run: SessionRun = { index: i, total: plan.blocks.length, role: b.role };
     // Bài hát: App mở màn học bài hát (SongLesson), xong thì gọi recordSong(…, run).
     if (isSongStep(b.level)) {
@@ -448,6 +547,7 @@ export class Trainer {
     const wasPassed = passed(bestFn, id);
     const prev = this.store.best[id];
     if (!prev || accuracy > prev.accuracy) this.store.best[id] = { accuracy, avgMs: 0 };
+    this.pushHistory(id, accuracy);
     (this.store.played ??= {})[id] = Date.now();
     const sessionDone = this.advanceSession(run);
     this.save();
@@ -920,6 +1020,7 @@ export class Trainer {
     } else if (full && (!previousBest || accuracy > previousBest.accuracy || (accuracy === previousBest.accuracy && avgMs < previousBest.avgMs))) {
       this.store.best[id] = { accuracy, avgMs };
     }
+    if (full) this.pushHistory(id, accuracy);
     (this.store.played ??= {})[id] = Date.now();
     const sessionDone = this.advanceSession(s.session);
     this.save();

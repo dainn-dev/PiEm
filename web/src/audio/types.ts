@@ -60,4 +60,20 @@ export interface VoiceSink {
   release(voice: Voice, time?: number, fast?: boolean): void;
   /** Nhả mọi tiếng của sink. */
   releaseAll(time?: number, fast?: boolean): void;
+  /**
+   * (Tuỳ chọn, sink MIDI) Sink con phát trên kênh MIDI khác, gửi program change `program` (0..127) trước khi phát.
+   * Player dùng cho các bè đệm khi đầu ra là đàn MIDI. Kênh 9 (trống) không gửi program change.
+   */
+  forChannel?(channel: number, program: number): VoiceSink;
+  /** (Tuỳ chọn, sink MIDI) Gửi control change trên kênh của sink (vd. CC7 âm lượng, CC10 pan). */
+  control?(cc: number, value: number, time?: number): void;
+}
+
+/** Trộn âm của một bè đệm (InstrumentRack.setPartMix / Player.setPartMix). */
+export interface PartMix {
+  /** 0..1 */
+  volume: number;
+  /** −1 (trái) .. 1 (phải) */
+  pan: number;
+  muted: boolean;
 }

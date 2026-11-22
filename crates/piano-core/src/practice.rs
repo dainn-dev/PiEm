@@ -29,6 +29,12 @@
 //!   `note_indices` (có thể trùng); `satisfied` là các cao độ đã bấm, theo thứ tự bấm.
 //! - Nhóm có `start < time − epsilon` (kể cả trước thời điểm `reset`) coi như đã qua.
 //!
+//! # Tay trái theo tên nốt (`loose_left`)
+//! Bật khi tay trái là phần đệm sinh từ hợp âm (Đệm hát, các tầng Tutor): note tay trái khớp mọi phím
+//! cùng tên (cao độ theo modulo 12), nên bấm thế đảo / quãng tám khác bản mẫu vẫn đúng. Tay phải luôn
+//! khớp đúng phím. Wait mode: các note tay trái cùng tên trong một nhóm chỉ cần bấm một lần; `satisfied`
+//! ghi cao độ của note trong bài (không phải phím đã bấm) để hình ảnh tô đúng note.
+//!
 //! # reset / set_options
 //! - `reset(time, clear_stats)`: trạng thái chờ bắt đầu lại tại `time`. Note có
 //!   `start < time − HIT_WINDOW × rate` coi như đã qua (không chấm, không tính miss); note trong
@@ -143,6 +149,9 @@ pub struct PracticeOptions {
     pub hands: HandsEnabled,
     pub wait: bool,
     pub rate: f64,
+    /// Tay trái khớp theo tên nốt (quãng tám bất kỳ).
+    #[serde(default, rename = "looseLeft")]
+    pub loose_left: bool,
 }
 
 /// `Partial<PracticeOptions>`; cho phép cả `hands` thiếu một tay.
@@ -161,6 +170,8 @@ pub struct OptionsPatch {
     pub hands: Option<HandsPatch>,
     pub wait: Option<bool>,
     pub rate: Option<f64>,
+    #[serde(rename = "looseLeft")]
+    pub loose_left: Option<bool>,
 }
 
 #[derive(Serialize, Clone, Copy, PartialEq, Debug)]
@@ -347,11 +358,37 @@ impl Matcher {
                 }),
             }
         }
-        for g in &mut self.groups {
-            let mut m = g.midis.clone();
-            m.sort_unstable();
-            m.dedup();
-            g.distinct = m.len();
+        let mut distinct = Vec::with_capacity(self.groups.len());
+        for g in &self.groups {
+            let mut keys: Vec<u16> = g
+                .note_indices
+                .iter()
+                .map(|&i| self.key_of(self.notes[i as usize]))
+                .collect();
+            keys.sort_unstable();
+            keys.dedup();
+            distinct.push(keys.len());
+        }
+        for (g, d) in self.groups.iter_mut().zip(distinct) {
+            g.distinct = d;
+        }
+    }
+
+    /// Khoá so khớp của một note: tay trái khi `loose_left` → tên nốt; còn lại → đúng phím.
+    fn key_of(&self, note: Note) -> u16 {
+        if self.opts.loose_left && note.hand == Hand::L {
+            1000 + (note.midi % 12) as u16
+        } else {
+            note.midi as u16
+        }
+    }
+
+    /// Phím `midi` có khớp note này không.
+    fn matches(&self, note: Note, midi: u8) -> bool {
+        if self.opts.loose_left && note.hand == Hand::L {
+            note.midi % 12 == midi % 12
+        } else {
+            note.midi == midi
         }
     }
 
@@ -398,6 +435,13 @@ impl Matcher {
                 restart = true;
             }
         }
+        if let Some(loose) = patch.loose_left
+            && loose != self.opts.loose_left
+        {
+            self.opts.loose_left = loose;
+            self.rebuild();
+            restart = true;
+        }
         if let Some(wait) = patch.wait
             && wait != self.opts.wait
         {
@@ -431,11 +475,21 @@ impl Matcher {
         self.last_time = time;
         if self.opts.wait {
             if let Some(gi) = self.current_group_index(time) {
-                let g = &mut self.groups[gi];
-                if let Some(pos) = g.midis.iter().position(|&m| m == midi)
-                    && !g.satisfied.contains(&midi)
-                {
-                    g.satisfied.push(midi);
+                let g = &self.groups[gi];
+                let done: Vec<u16> = g
+                    .satisfied
+                    .iter()
+                    .filter_map(|&m| g.midis.iter().position(|&x| x == m))
+                    .map(|p| self.key_of(self.notes[g.note_indices[p] as usize]))
+                    .collect();
+                let hit = g.note_indices.iter().position(|&i| {
+                    let n = self.notes[i as usize];
+                    self.matches(n, midi) && !done.contains(&self.key_of(n))
+                });
+                if let Some(pos) = hit {
+                    let g = &mut self.groups[gi];
+                    let expected = g.midis[pos];
+                    g.satisfied.push(expected);
                     let index = g.note_indices[pos];
                     return self.result(Some(index), midi, Judgment::Perfect, 0.0, time);
                 }
@@ -454,7 +508,7 @@ impl Matcher {
             if note.start > time + w + TOL {
                 break;
             }
-            if self.resolved[pos] || note.midi != midi {
+            if self.resolved[pos] || !self.matches(note, midi) {
                 continue;
             }
             let dist = (time - note.start).abs();
@@ -539,6 +593,7 @@ mod tests {
             hands: HandsEnabled { left, right },
             wait,
             rate,
+            loose_left: false,
         }
     }
 
@@ -932,5 +987,56 @@ mod tests {
         assert!(groups > 10);
         assert_eq!(m.stats().wrong, 0);
         assert_eq!(m.stats().miss, 0);
+    }
+
+    #[test]
+    fn loose_left_accepts_any_octave_for_left_hand_only() {
+        let notes = [
+            note(48, 1.0, Hand::L),
+            note(52, 1.0, Hand::L),
+            note(55, 1.0, Hand::L),
+            note(64, 1.0, Hand::R),
+        ];
+        let mut o = opts(true, true, false, 1.0);
+        o.loose_left = true;
+        let mut m = Matcher::new(&notes, o);
+        // Thế đảo khác: Mi3 – Sol3 – Đô4 thay cho Đô3 – Mi3 – Sol3.
+        assert_eq!(m.note_on(52, 1.0).judgment, Judgment::Perfect);
+        assert_eq!(m.note_on(55, 1.0).judgment, Judgment::Perfect);
+        assert_eq!(m.note_on(60, 1.0).note_index, Some(0));
+        // Tay phải vẫn phải đúng phím.
+        assert_eq!(m.note_on(76, 1.0).judgment, Judgment::Wrong);
+        assert_eq!(m.note_on(64, 1.0).judgment, Judgment::Perfect);
+    }
+
+    #[test]
+    fn loose_left_wait_mode_marks_song_pitch() {
+        let notes = [
+            note(48, 1.0, Hand::L),
+            note(52, 1.0, Hand::L),
+            note(55, 1.0, Hand::L),
+        ];
+        let mut o = opts(true, false, true, 1.0);
+        o.loose_left = true;
+        let mut m = Matcher::new(&notes, o);
+        assert_eq!(m.note_on(60, 1.0).judgment, Judgment::Perfect);
+        // Bấm Đô lần nữa (quãng tám khác) là sai: tên Đô đã đủ.
+        assert_eq!(m.note_on(36, 1.0).judgment, Judgment::Wrong);
+        assert_eq!(m.current_group(1.0).unwrap().satisfied, vec![48]);
+        m.note_on(64, 1.0);
+        m.note_on(67, 1.0);
+        assert!(m.current_group(1.0).is_none());
+    }
+
+    #[test]
+    fn loose_left_off_is_exact() {
+        let notes = [note(48, 1.0, Hand::L)];
+        let mut m = timing(&notes);
+        assert_eq!(m.note_on(60, 1.0).judgment, Judgment::Wrong);
+        m.set_options(OptionsPatch {
+            loose_left: Some(true),
+            ..Default::default()
+        });
+        assert_eq!(m.note_on(60, 1.0).judgment, Judgment::Perfect);
     }
 }

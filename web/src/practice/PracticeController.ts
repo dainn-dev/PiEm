@@ -86,6 +86,7 @@ export class PracticeController {
 
   private _mode: PracticeMode = 'listen';
   private _hands: Record<Hand, boolean> = { L: false, R: true };
+  private _looseLeft = false;
   private matcher: Matcher | null = null;
   private song: Song | null = null;
   private loadToken = 0;
@@ -192,6 +193,18 @@ export class PracticeController {
   }
 
   /** Chọn tay người chơi tự bấm (ít nhất một tay). */
+  /** Tay trái chấm theo tên nốt (thế đảo / quãng tám nào cũng đúng) — bài đệm sinh từ hợp âm. */
+  get looseLeft(): boolean {
+    return this._looseLeft;
+  }
+
+  setLooseLeft(on: boolean): void {
+    if (on === this._looseLeft) return;
+    this._looseLeft = on;
+    this.matcher?.setOptions({ looseLeft: on });
+    this.emit();
+  }
+
   setHands(hands: Record<Hand, boolean>): void {
     if (!hands.L && !hands.R) return;
     if (hands.L === this._hands.L && hands.R === this._hands.R) return;
@@ -243,7 +256,7 @@ export class PracticeController {
   // ───────────────────────── nội bộ ─────────────────────────
 
   private options(): PracticeOptions {
-    return { hands: { ...this._hands }, wait: this._mode === 'wait', rate: this.player.rate };
+    return { hands: { ...this._hands }, wait: this._mode === 'wait', rate: this.player.rate, looseLeft: this._looseLeft };
   }
 
   /** Áp chế độ/tay hiện tại cho matcher, Player (tắt tiếng tay đang luyện) và visualizer. */

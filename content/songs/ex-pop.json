@@ -1,0 +1,22 @@
+{
+  "chords": "C | G | Am | F | C | G | Am | F",
+  "genre": "exercise",
+  "id": "ex-pop",
+  "level": "elementary",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "PiEm",
+    "vi": "PiEm"
+  },
+  "pattern": "pop",
+  "rh": "E4q G4q C5h | D4q G4q B4h | E4q A4q C5h | F4q A4q C5h | G4q E4q C5h | G4q D4q B4h | A4q E4q C5h | A4q F4q C5h",
+  "sort": 230,
+  "tempo": 84,
+  "title": {
+    "en": "Exercise: pop progression C – G – Am – F",
+    "vi": "Bài tập: vòng pop Đô – Sol – La thứ – Fa"
+  }
+}

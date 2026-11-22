@@ -1,0 +1,23 @@
+{
+  "chords": "G | G D | G | G D | G | C | D | G",
+  "fifths": 1,
+  "genre": "folk",
+  "id": "yankee-doodle",
+  "level": "elementary",
+  "lyrics": "Yan- kee Doo- dle | went to town a- | rid- ing on a | po- ny, | Stuck a fea- ther | in his cap and | called it ma- ca- | ro- ni.",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "American folk song, 18th century",
+    "vi": "Dân ca Mỹ, thế kỷ 18"
+  },
+  "rh": "G4q G4q A4q B4q | G4q B4q A4q D4q | G4q G4q A4q B4q | G4h F#4h | G4q G4q A4q B4q | C5q B4q A4q G4q | F#4q D4q E4q F#4q | G4h G4h",
+  "sort": 120,
+  "tempo": 112,
+  "title": {
+    "en": "Yankee Doodle",
+    "vi": "Yankee Doodle"
+  }
+}

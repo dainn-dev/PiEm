@@ -1,0 +1,612 @@
+// Client có kiểu cho API tài khoản / bài / chia sẻ / tiến độ học của piem-server (apps/server/src/account).
+//
+// Gốc máy chủ (serverBase):
+// - Bản web: cùng origin (`/api/...`, như platform/omrWeb.ts); khi dev Vite proxy /api → 127.0.0.1:8787.
+// - App Tauri: máy chủ công khai DEFAULT_SERVER (dev: cùng origin qua proxy của Vite).
+// - Ghi đè: setServerBase(url) (lưu localStorage `piem.server`) hoặc biến build VITE_PIEM_SERVER.
+//
+// Lỗi: mọi hàm ném ApiError (status 0 = mất mạng / không gọi được máy chủ). 401 trên request có phiên → bỏ phiên ở máy
+// này (store.clearSession) rồi ném. 429 → tự thử lại một lần nếu máy chủ bảo chờ ≤ 5 s, quá thì ném (retryAfter giây).
+// 409 của PUT bài / tiến độ KHÔNG ném: trả `{ ok: false, conflict }` để lớp đồng bộ gộp 3 chiều rồi PUT lại.
+
+import type { Composition } from '../compose/types';
+import { t } from '../i18n';
+import { isTauri } from '../platform';
+import { clearSession, getState, getToken } from './store';
+import type {
+  AuthConfig,
+  CollaboratorList,
+  Collaborator,
+  EmailCodeResult,
+  HistoryDoc,
+  HistoryEntry,
+  LoginResult,
+  PieceDoc,
+  PieceMeta,
+  ProgressDoc,
+  PutResult,
+  ShareInfo,
+  ShareMode,
+  SharedPiece,
+  User,
+} from './types';
+
+export type * from './types';
+
+/** Máy chủ PiEm công khai (PLAN.md) — app Tauri gọi tới đây khi không ghi đè. */
+export const DEFAULT_SERVER = 'https://piano.dainn.online';
+const SERVER_KEY = 'piem.server';
+const DEVICE_ID_KEY = 'piem.device_id';
+/** Tự thử lại 429 khi phải chờ không quá chừng này giây. */
+const AUTO_RETRY_MAX_S = 5;
+
+/** Mã định danh thiết bị client (lưu trong localStorage để máy chủ nhận diện cùng thiết bị). */
+export function getDeviceId(): string {
+  try {
+    let id = localStorage.getItem(DEVICE_ID_KEY);
+    if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+      id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem(DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return 'dev_ephemeral';
+  }
+}
+
+function normBase(url: string): string {
+  return url.trim().replace(/\/+$/, '');
+}
+
+/** Gốc máy chủ, không có `/` cuối; '' = cùng origin với trang. */
+export function serverBase(): string {
+  try {
+    const saved = localStorage.getItem(SERVER_KEY);
+    if (saved) return normBase(saved);
+  } catch {
+    // bỏ qua
+  }
+  const env = import.meta.env.VITE_PIEM_SERVER as string | undefined;
+  if (env) return normBase(env);
+  return isTauri && !import.meta.env.DEV ? DEFAULT_SERVER : '';
+}
+
+/** Đổi máy chủ (vd máy chủ tự dựng); null = về mặc định. Phiên của máy chủ cũ bị bỏ. */
+export function setServerBase(url: string | null): void {
+  try {
+    if (url && normBase(url)) localStorage.setItem(SERVER_KEY, normBase(url));
+    else localStorage.removeItem(SERVER_KEY);
+  } catch {
+    // bỏ qua
+  }
+  clearSession();
+}
+
+/** URL tuyệt đối (hoặc tương đối khi cùng origin) của một đường dẫn API, vd apiUrl('/api/me'). */
+export function apiUrl(path: string): string {
+  return serverBase() + path;
+}
+
+export class ApiError extends Error {
+  /** Mã HTTP; 0 = không gọi được máy chủ (mất mạng, máy chủ tắt, CORS…). */
+  readonly status: number;
+  /** Thân JSON lỗi của máy chủ (`{ error, … }`), nếu có. */
+  readonly body: Record<string, unknown> | null;
+  /** 429: số giây nên chờ. */
+  readonly retryAfter?: number;
+
+  constructor(status: number, message: string, body: Record<string, unknown> | null = null, retryAfter?: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.body = body;
+    this.retryAfter = retryAfter;
+  }
+
+  /** Lỗi mạng / máy chủ không chạy (502/503/504 qua nginx) — nên thử lại sau, dữ liệu trên máy vẫn giữ. */
+  get offline(): boolean {
+    return this.status === 0 || this.status === 502 || this.status === 503 || this.status === 504;
+  }
+  get unauthorized(): boolean {
+    return this.status === 401;
+  }
+  get rateLimited(): boolean {
+    return this.status === 429;
+  }
+}
+
+export function isApiError(err: unknown): err is ApiError {
+  return err instanceof ApiError;
+}
+
+function abortError(): DOMException {
+  return new DOMException('Aborted', 'AbortError');
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(abortError());
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+export interface RequestOptions {
+  signal?: AbortSignal;
+}
+
+interface CallOptions extends RequestOptions {
+  body?: unknown;
+  /** false: không gửi phiên, 401 không bỏ phiên (đăng nhập, link chia sẻ công khai). */
+  auth?: boolean;
+  /** Trả 409 thay vì ném (PUT có rev). */
+  allowConflict?: boolean;
+}
+
+interface RawResult {
+  status: number;
+  json: unknown;
+}
+
+async function readJson(res: Response): Promise<unknown> {
+  if (res.status === 204) return null;
+  const text = await res.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+async function call(method: string, path: string, opts: CallOptions = {}, retried = false): Promise<RawResult> {
+  const base = serverBase();
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'X-Device-Id': getDeviceId(),
+  };
+  const auth = opts.auth !== false;
+  const token = auth ? getToken() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  // Cùng origin: trình duyệt tự gửi cookie phiên; app Tauri chỉ dùng token; web gọi máy chủ khác origin: gửi cookie.
+  const credentials: RequestCredentials = base === '' ? 'same-origin' : isTauri ? 'omit' : 'include';
+
+  let res: Response;
+  try {
+    res = await fetch(base + path, {
+      method,
+      headers,
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      credentials,
+      cache: 'no-store',
+      signal: opts.signal,
+    });
+  } catch {
+    if (opts.signal?.aborted) throw abortError();
+    throw new ApiError(0, t('Không kết nối được máy chủ PiEm.'));
+  }
+  const json = await readJson(res);
+  if (res.ok || (opts.allowConflict && res.status === 409)) return { status: res.status, json };
+
+  const body = json && typeof json === 'object' && !Array.isArray(json) ? (json as Record<string, unknown>) : null;
+  const serverMsg = typeof body?.error === 'string' ? body.error : null;
+
+  if (res.status === 401) {
+    // Phiên hết hạn / bị thu hồi (đăng xuất ở máy khác, xoá tài khoản): bỏ phiên ở máy này.
+    if (auth && getState().status === 'signedIn') clearSession();
+    throw new ApiError(401, auth ? t('Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.') : (serverMsg ?? t('Chưa đăng nhập')), body);
+  }
+  if (res.status === 429) {
+    const header = Number(res.headers.get('Retry-After'));
+    const wait = Number.isFinite(header) && header > 0 ? header : typeof body?.retryAfter === 'number' ? body.retryAfter : 30;
+    if (!retried && wait <= AUTO_RETRY_MAX_S) {
+      await sleep(wait * 1000, opts.signal);
+      return call(method, path, opts, true);
+    }
+    throw new ApiError(429, t('Thao tác quá nhanh, hãy thử lại sau {s} giây.', { s: Math.ceil(wait) }), body, wait);
+  }
+  if (serverMsg) throw new ApiError(res.status, serverMsg, body);
+  throw new ApiError(
+    res.status,
+    res.status >= 500 ? t('Máy chủ PiEm đang tạm ngừng, hãy thử lại sau.') : t('Máy chủ PiEm trả lỗi {status}', { status: res.status }),
+    body,
+  );
+}
+
+async function json<T>(method: string, path: string, opts?: CallOptions): Promise<T> {
+  return (await call(method, path, opts)).json as T;
+}
+
+const enc = encodeURIComponent;
+
+// --- Đăng nhập / tài khoản ---------------------------------------------------------------------------------------------
+
+/** Cấu hình đăng nhập của máy chủ (Google bật không, có SMTP không). Không cần phiên. */
+export function getAuthConfig(opts?: RequestOptions): Promise<AuthConfig> {
+  return json('GET', '/api/auth/config', { ...opts, auth: false });
+}
+
+/** Xin mã 6 số + link đăng nhập gửi tới `email` (hết hạn 15 phút). */
+export function requestEmailCode(email: string, opts?: RequestOptions): Promise<EmailCodeResult> {
+  return json('POST', '/api/auth/email', { ...opts, auth: false, body: { email } });
+}
+
+/** Đổi mã lấy phiên. Sai mã → ApiError 400, `body.attemptsLeft` = số lần thử còn lại. Không tự lưu phiên (xem session.ts). */
+export function verifyEmailCode(email: string, code: string, force = false, opts?: RequestOptions): Promise<LoginResult> {
+  return json('POST', '/api/auth/email/verify', { ...opts, auth: false, body: { email, code, force } });
+}
+
+/** Đổi ID token của Google Sign-In (credential của GIS) lấy phiên. Không tự lưu phiên (xem session.ts). */
+export function loginWithGoogle(idToken: string, force = false, opts?: RequestOptions): Promise<LoginResult> {
+  return json('POST', '/api/auth/google', { ...opts, auth: false, body: { idToken, force } });
+}
+
+export function getMe(opts?: RequestOptions): Promise<User> {
+  return json('GET', '/api/me', opts);
+}
+
+/** Thu hồi phiên hiện tại trên máy chủ (và xoá cookie). */
+export async function logout(opts?: RequestOptions): Promise<void> {
+  await call('POST', '/api/auth/logout', opts);
+}
+
+/** Xoá tài khoản + mọi dữ liệu trên máy chủ (bài, lịch sử, link chia sẻ, lời mời, tiến độ). */
+export async function deleteMe(opts?: RequestOptions): Promise<void> {
+  await call('DELETE', '/api/me', opts);
+}
+
+// --- Bài sáng tác ------------------------------------------------------------------------------------------------------
+
+/** Bài của mình + bài được mời sửa, kể cả bài trong thùng rác. `since` (ms): chỉ bài có `modified >= since`. */
+export async function listPieces(since?: number, opts?: RequestOptions): Promise<PieceMeta[]> {
+  const q = since === undefined ? '' : `?since=${Math.floor(since)}`;
+  return (await json<{ pieces: PieceMeta[] }>('GET', `/api/pieces${q}`, opts)).pieces;
+}
+
+export function getPiece(id: string, opts?: RequestOptions): Promise<PieceDoc> {
+  return json('GET', `/api/pieces/${enc(id)}`, opts);
+}
+
+/**
+ * Ghi bài. `baseRev` = rev của bản chung gần nhất (bài mới: 0); `data.id` phải bằng `id`.
+ * Lệch rev → `{ ok: false, conflict: { rev, data, deleted } }`: gộp 3 chiều rồi gọi lại với `baseRev = conflict.rev`.
+ * Bài ≤ 5 MB (413), tối đa 500 bài / người (403).
+ */
+export async function putPiece(id: string, baseRev: number, data: Composition, opts?: RequestOptions): Promise<PutResult<Composition>> {
+  const r = await call('PUT', `/api/pieces/${enc(id)}`, { ...opts, body: { baseRev, data }, allowConflict: true });
+  return conflictOr(r);
+}
+
+/** Xoá mềm (chỉ chủ bài): vào thùng rác 30 ngày; putPiece với baseRev = rev hiện tại khôi phục lại. */
+export async function deletePiece(id: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', `/api/pieces/${enc(id)}`, opts);
+}
+
+/** Lịch sử phiên bản (30 ngày), mới nhất trước. */
+export async function getPieceHistory(id: string, opts?: RequestOptions): Promise<HistoryEntry[]> {
+  return (await json<{ history: HistoryEntry[] }>('GET', `/api/pieces/${enc(id)}/history`, opts)).history;
+}
+
+export function getPieceVersion(id: string, rev: number, opts?: RequestOptions): Promise<HistoryDoc> {
+  return json('GET', `/api/pieces/${enc(id)}/history/${Math.floor(rev)}`, opts);
+}
+
+// --- Chia sẻ bằng link -------------------------------------------------------------------------------------------------
+
+/** Tạo link chỉ xem (chỉ chủ bài). snapshot = bản chụp lúc này; live = luôn bản mới nhất. */
+export function createShare(id: string, mode: ShareMode, allowDownload: boolean, opts?: RequestOptions): Promise<ShareInfo> {
+  return json('POST', `/api/pieces/${enc(id)}/shares`, { ...opts, body: { mode, allowDownload } });
+}
+
+export async function listShares(id: string, opts?: RequestOptions): Promise<ShareInfo[]> {
+  return (await json<{ shares: ShareInfo[] }>('GET', `/api/pieces/${enc(id)}/shares`, opts)).shares;
+}
+
+/** Tắt link: sau đó getShared(code) → 404. */
+export async function deleteShare(code: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', `/api/shares/${enc(code)}`, opts);
+}
+
+/** Mở link chia sẻ (công khai, không gửi phiên). Link tắt / bài đã xoá → ApiError 404. */
+export function getShared(code: string, opts?: RequestOptions): Promise<SharedPiece> {
+  return json('GET', `/api/s/${enc(code)}`, { ...opts, auth: false });
+}
+
+/** Mã chia sẻ trong đường dẫn trang hiện tại (`/s/<mã>`), null nếu không phải trang chia sẻ. */
+export function shareCodeFromLocation(loc: { pathname: string } = window.location): string | null {
+  const m = /^\/s\/([A-Za-z0-9_-]{8,64})\/?$/.exec(loc.pathname);
+  return m ? m[1] : null;
+}
+
+// --- Mời sửa -----------------------------------------------------------------------------------------------------------
+
+/** Mời `email` sửa bài (chỉ chủ bài). Người được mời thấy bài trong listPieces khi đăng nhập bằng email đó. */
+export function addCollaborator(id: string, email: string, opts?: RequestOptions): Promise<Collaborator> {
+  return json('POST', `/api/pieces/${enc(id)}/collaborators`, { ...opts, body: { email } });
+}
+
+export function listCollaborators(id: string, opts?: RequestOptions): Promise<CollaboratorList> {
+  return json('GET', `/api/pieces/${enc(id)}/collaborators`, opts);
+}
+
+/** Chủ bài bỏ lời mời của bất kỳ ai; người được mời truyền email của chính mình để rời bài. */
+export async function removeCollaborator(id: string, email: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', `/api/pieces/${enc(id)}/collaborators/${enc(email)}`, opts);
+}
+
+// --- Tiến độ học -------------------------------------------------------------------------------------------------------
+
+/** Tài liệu tiến độ học của tài khoản (JSON tuỳ ý); rev 0 + data null = chưa có. */
+export function getProgress<T = unknown>(opts?: RequestOptions): Promise<ProgressDoc<T>> {
+  return json('GET', '/api/progress', opts);
+}
+
+/** Ghi tiến độ (≤ 1 MB) theo rev, cùng cơ chế 409 như putPiece. */
+export async function putProgress<T>(baseRev: number, data: T, opts?: RequestOptions): Promise<PutResult<T>> {
+  return conflictOr(await call('PUT', '/api/progress', { ...opts, body: { baseRev, data }, allowConflict: true }));
+}
+
+function conflictOr<T>(r: RawResult): PutResult<T> {
+  const b = (r.json ?? {}) as { rev?: number; modified?: number; data?: T | null; deleted?: boolean };
+  if (r.status === 409) {
+    return { ok: false, conflict: { rev: b.rev ?? 0, data: b.data ?? null, ...(b.deleted !== undefined ? { deleted: b.deleted } : {}) } };
+  }
+  return { ok: true, rev: b.rev ?? 0, modified: b.modified ?? Date.now() };
+}
+
+// --- Nội dung học (khoá học, bài hát) -------------------------------------------------------------------------------
+
+/** Mục lục nội dung đã phát hành (công khai). Kiểu chi tiết: content/schema.ts `Catalog`. */
+export function getContentCatalog<T = import('../content/schema').Catalog>(opts?: RequestOptions): Promise<T> {
+  return json<T>('GET', '/api/content/catalog', { ...opts, auth: false });
+}
+
+/** Một gói thân bài. Gói Pro cần phiên + quyền Pro (401 chưa đăng nhập, 403 không có quyền). */
+export function getContentPack<T = import('../content/schema').Pack>(id: string, opts?: RequestOptions): Promise<T> {
+  return json<T>('GET', `/api/content/packs/${enc(id)}`, opts);
+}
+
+// --- Hồ sơ & Thiết bị (L1) -----------------------------------------------------------------------------------------
+
+/** Cập nhật tên hiển thị người dùng. */
+export function updateProfile(name: string | null, opts?: RequestOptions): Promise<User> {
+  return json<User>('PATCH', '/api/me', { ...opts, body: { name } });
+}
+
+/** Danh sách các phiên / thiết bị đang đăng nhập. */
+export function getSessions(opts?: RequestOptions): Promise<import('./types').SessionInfo[]> {
+  return json<import('./types').SessionInfo[]>('GET', '/api/me/sessions', opts);
+}
+
+/** Đăng xuất / thu hồi phiên của một thiết bị cụ thể. */
+export async function revokeSession(sessionId: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', `/api/me/sessions/${enc(sessionId)}`, opts);
+}
+
+/** Đăng xuất khỏi mọi thiết bị khác (trừ thiết bị hiện tại). */
+export async function revokeOtherSessions(opts?: RequestOptions): Promise<void> {
+  await call('DELETE', '/api/me/sessions', opts);
+}
+
+/** Tải toàn bộ dữ liệu tài khoản (bài sáng tác, tiến độ, bản quyền). */
+export function exportUserData(opts?: RequestOptions): Promise<import('./types').ExportData> {
+  return json<import('./types').ExportData>('GET', '/api/me/export', opts);
+}
+
+// --- Giấy phép (gói Free / dùng thử / Pro) (L2) ----------------------------------------------------------------------
+
+export interface LicenseInfo {
+  plan: 'free' | 'trial' | 'pro';
+  /** ms epoch; null = không hết hạn. */
+  expires: number | null;
+  trialUsed: boolean;
+  /** Máy chủ có khoá nội dung Pro không (false = bản xem trước, mọi gói đều phát). */
+  enforced: boolean;
+  trialDays: number;
+  features?: string[];
+  token?: string;
+  /** OMR trên máy chủ: số trang đã dùng / hạn mức tháng này (null = không giới hạn, khoá Pro đang tắt). */
+  omrPagesUsed?: number;
+  omrPagesLimit?: number | null;
+  /** ms epoch lúc hạn mức OMR làm mới (ngày 1, giờ Việt Nam). */
+  omrPagesResets?: number;
+}
+
+export function getLicense(opts?: RequestOptions): Promise<LicenseInfo> {
+  return json<LicenseInfo>('GET', '/api/license', opts);
+}
+
+/** Lấy khoá công khai Ed25519 dùng để xác thực token bản quyền offline. */
+export function getLicensePublicKey(opts?: RequestOptions): Promise<{ publicKey: string }> {
+  return json<{ publicKey: string }>('GET', '/api/license/public-key', { ...opts, auth: false });
+}
+
+/** Bắt đầu dùng thử (một lần mỗi tài khoản); 409 nếu đã dùng. */
+export function startLicenseTrial(opts?: RequestOptions): Promise<LicenseInfo> {
+  return json<LicenseInfo>('POST', '/api/license/trial', opts);
+}
+
+// --- Thanh toán & Đơn hàng (L3) -------------------------------------------------------------------------------------
+
+export interface CheckoutResponse {
+  orderCode: number;
+  checkoutUrl: string;
+  qrCode: string | null;
+  amount: number;
+  description: string;
+}
+
+export interface OrderSummary {
+  orderCode: number;
+  plan: string;
+  amount: number;
+  status: 'pending' | 'paid' | 'cancelled' | 'refunded';
+  created: number;
+  paidAt: number | null;
+}
+
+/** Tạo đơn hàng thanh toán PayOS / VietQR. */
+export function createCheckout(plan: 'pro_month' | 'pro_year' | 'pro_lifetime', opts?: RequestOptions): Promise<CheckoutResponse> {
+  return json<CheckoutResponse>('POST', '/api/billing/checkout', { ...opts, body: { plan } });
+}
+
+/** Tra cứu trạng thái đơn hàng. */
+export function getOrder(orderCode: number, opts?: RequestOptions): Promise<OrderSummary> {
+  return json<OrderSummary>('GET', `/api/billing/orders/${orderCode}`, opts);
+}
+
+/** Lịch sử đơn hàng của người dùng. */
+export function listOrders(opts?: RequestOptions): Promise<OrderSummary[]> {
+  return json<OrderSummary[]>('GET', '/api/billing/orders', opts);
+}
+
+// --- Mã khuyến mãi, báo cáo vi phạm, chiến dịch ---------------------------------------------------------------------
+// Chiến dịch và mã khuyến mãi soạn trong Strapi (CMS), tới máy chủ qua bản phát hành — app chỉ đọc / đổi mã.
+
+/** Đổi mã khuyến mãi / quà tặng (Người dùng). */
+export function redeemPromo(code: string, opts?: RequestOptions): Promise<{ success: boolean; message: string }> {
+  return json<{ success: boolean; message: string }>('POST', '/api/license/redeem', { ...opts, body: { code } });
+}
+
+/** Báo cáo nội dung chia sẻ vi phạm. */
+export function submitReport(shareCode: string, reason: string, details?: string, opts?: RequestOptions): Promise<{ success: boolean; message: string }> {
+  return json<{ success: boolean; message: string }>('POST', `/api/s/${enc(shareCode)}/report`, {
+    ...opts,
+    auth: false,
+    body: { reason, details },
+  });
+}
+
+export type CampaignActionType = 'upgrade' | 'link' | 'info';
+export type CampaignTargetPlan = 'all' | 'free_only';
+
+/** Chiến dịch / popup khuyến mãi (soạn trong Strapi) — như CampaignRow của apps/server/src/account/campaign.rs. */
+export interface Campaign {
+  id: string;
+  title: string;
+  badge: string | null;
+  content: string;
+  imageUrl: string | null;
+  actionType: CampaignActionType;
+  actionLabel: string;
+  actionUrl: string | null;
+  promoCode: string | null;
+  targetPlan: CampaignTargetPlan;
+  priority: number;
+  startAt: number;
+  endAt: number;
+  active: boolean;
+  createdAt: number;
+  createdBy: string;
+}
+
+export interface ActiveCampaignResponse {
+  campaign: Campaign | null;
+}
+
+/** Chiến dịch đang chạy hợp với người xem (null = không có). */
+export function getActiveCampaign(opts?: RequestOptions): Promise<ActiveCampaignResponse> {
+  return json<ActiveCampaignResponse>('GET', '/api/campaigns/active', opts);
+}
+
+// --- Lớp học (giáo viên giao bài, xem tóm tắt tiến độ; học sinh vào lớp bằng mã) — xem apps/server/src/account/classes.rs
+
+export interface ClassInfo {
+  id: string;
+  name: string;
+  /** Mã vào lớp (6 ký tự). */
+  code: string;
+  created: number;
+  archived: boolean;
+  /** Số học sinh. */
+  members: number;
+}
+
+export interface JoinedClass {
+  id: string;
+  name: string;
+  teacher: { name: string };
+  joined: number;
+  /** Lớp đã lưu trữ: không giao bài mới, học sinh vẫn thấy / rời được. */
+  archived: boolean;
+}
+
+export interface Assignment {
+  id: string;
+  /** Mã bài học (vd "solo.rhythm-quarter") hoặc bước ("song:twinkle", mã mức bài tập). */
+  target: string;
+  title: string | null;
+  note: string | null;
+  /** Hạn (ms epoch) hoặc null. */
+  due: number | null;
+  created: number;
+}
+
+export interface MyAssignment extends Assignment {
+  classId: string;
+  className: string;
+}
+
+export interface ClassMember {
+  userId: string;
+  name: string;
+  joined: number;
+  /** Ngày tập gần nhất (YYYY-MM-DD) hoặc null. */
+  lastActive: string | null;
+  minutes7d: number;
+  streak: number;
+  lessonsDone: number;
+  assignments: Record<string, { done: boolean; best: number | null }>;
+}
+
+export function listClasses(opts?: RequestOptions): Promise<{ teaching: ClassInfo[]; joined: JoinedClass[] }> {
+  return json('GET', '/api/classes', opts);
+}
+export function createClass(name: string, opts?: RequestOptions): Promise<ClassInfo> {
+  return json('POST', '/api/classes', { ...opts, body: { name } });
+}
+export function updateClass(id: string, patch: { name?: string; archived?: boolean }, opts?: RequestOptions): Promise<ClassInfo> {
+  return json('PATCH', `/api/classes/${enc(id)}`, { ...opts, body: patch });
+}
+export async function deleteClass(id: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', `/api/classes/${enc(id)}`, opts);
+}
+export function regenerateClassCode(id: string, opts?: RequestOptions): Promise<ClassInfo> {
+  return json('POST', `/api/classes/${enc(id)}/code`, opts);
+}
+export function joinClass(code: string, opts?: RequestOptions): Promise<JoinedClass> {
+  return json('POST', '/api/classes/join', { ...opts, body: { code } });
+}
+export async function leaveClass(id: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', `/api/classes/${enc(id)}/membership`, opts);
+}
+export async function classMembers(id: string, opts?: RequestOptions): Promise<ClassMember[]> {
+  return (await json<{ members: ClassMember[] }>('GET', `/api/classes/${enc(id)}/members`, opts)).members;
+}
+export async function removeClassMember(id: string, userId: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', `/api/classes/${enc(id)}/members/${enc(userId)}`, opts);
+}
+export async function classAssignments(id: string, opts?: RequestOptions): Promise<Assignment[]> {
+  return (await json<{ assignments: Assignment[] }>('GET', `/api/classes/${enc(id)}/assignments`, opts)).assignments;
+}
+export function addAssignment(
+  id: string,
+  a: { target: string; title?: string; note?: string; due?: number | null },
+  opts?: RequestOptions,
+): Promise<Assignment> {
+  return json('POST', `/api/classes/${enc(id)}/assignments`, { ...opts, body: a });
+}
+export async function deleteAssignment(id: string, aid: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', `/api/classes/${enc(id)}/assignments/${enc(aid)}`, opts);
+}
+export async function myAssignments(opts?: RequestOptions): Promise<MyAssignment[]> {
+  return (await json<{ assignments: MyAssignment[] }>('GET', '/api/me/assignments', opts)).assignments;
+}

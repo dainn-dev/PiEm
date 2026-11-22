@@ -10,7 +10,8 @@ Không cần quyền root: chỉ cần user trên máy chủ thuộc nhóm `dock
 ├── nginx.conf         ← deploy/pi/nginx.conf
 ├── html/              ← web/dist
 ├── cloudflared.yml    ← tạo một lần (bên dưới), không nằm trong repo
-└── tunnel.json        ← thông tin xác thực tunnel (bí mật, chmod 400), không nằm trong repo
+├── tunnel.json        ← thông tin xác thực tunnel (bí mật, chmod 400), không nằm trong repo
+└── .env               ← (tuỳ chọn) cấu hình server tài khoản, từ deploy/pi/.env.example (bí mật, chmod 600)
 ```
 
 ## Lập tunnel (một lần)
@@ -51,7 +52,136 @@ Script build web, gửi `web/dist` sang, đổi thư mục `html`, tạo lại c
 ## Ghi chú
 
 - nginx chỉ nghe `127.0.0.1:8090` trên máy chủ; Internet đi qua tunnel trong mạng nội bộ của compose.
-- `/api/*` trả 503 kèm thông báo: bản web này không kèm server nhận dạng PDF (`apps/server` cần Java + Audiveris).
-  Mở MIDI / MusicXML vẫn chạy đầy đủ; nhận dạng PDF dùng bản desktop.
+- `/api/*` được nginx chuyển tới service `server` (bên dưới). Chưa bật server (hoặc server đang khởi động lại) →
+  nginx trả 503 JSON `{ error }`, app vẫn chạy offline: mở MIDI / MusicXML, bài lưu trên máy.
 - Cache: `index.html` và `version.json` luôn hỏi lại; `/assets/*` (tên có mã băm) cache 1 năm.
 - Gỡ: `docker compose down` trong thư mục triển khai, `cloudflared tunnel delete piem` và xoá bản ghi DNS.
+
+## Server tài khoản / đồng bộ / chia sẻ (tuỳ chọn)
+
+Service `server` trong `compose.yml` chạy `apps/server` (piem-server): đăng nhập bằng mã / link qua email và Google,
+lưu bài sáng tác (có lịch sử 30 ngày), link chia sẻ `/s/<mã>`, mời sửa, tiến độ học. Dữ liệu là một file SQLite trong
+volume `piem-data` (`/data/piem.db` trong container). Service chỉ chạy khi bật profile `server`.
+
+1. Build image (từ gốc repo; trên Pi mất khá lâu — có thể build trên máy khác rồi chuyển sang):
+
+   ```sh
+   docker build -f deploy/pi/server.Dockerfile -t piem-server:latest .
+   # hoặc từ máy x86: build cho arm64 rồi gửi qua ssh
+   docker buildx build --platform linux/arm64 -f deploy/pi/server.Dockerfile -t piem-server:latest --load .
+   docker save piem-server:latest | gzip | ssh user@host 'gunzip | docker load'
+   ```
+
+   Pi ít RAM: thêm `--build-arg LTO=thin` (hoặc `false`).
+
+2. Trong thư mục triển khai: `cp .env.example .env` (chép `deploy/pi/.env.example` sang), sửa `PIEM_PUBLIC_URL`,
+   SMTP, `PIEM_GOOGLE_CLIENT_ID`; `chmod 600 .env`. Dòng `COMPOSE_PROFILES=server` bật service.
+
+3. `docker compose up -d server` rồi kiểm tra:
+
+   ```sh
+   curl -s http://127.0.0.1:8090/api/auth/config   # { googleClientId, emailDelivery: "smtp", dev: false }
+   docker compose logs -f server
+   ```
+
+`scripts/deploy-web.mjs` chỉ tạo lại container nginx, không đụng tới `server` / volume dữ liệu. Cập nhật server: build
+image mới rồi `docker compose up -d server` (migration DB chạy khi khởi động).
+
+- **Sao lưu** (nên chạy hằng ngày bằng cron, chép ra ngoài máy):
+  `docker compose exec -T server sh -c 'cat /data/piem.db' > piem-$(date +%F).db` chỉ an toàn khi không ghi dở;
+  cách chắc chắn: `docker compose stop server`, chép file từ volume (`docker run --rm -v piem-web_piem-data:/d -v $PWD:/o
+  debian:trixie-slim cp /d/piem.db /o/`), `docker compose start server`.
+- Giới hạn tần suất theo IP dựa trên header `X-Real-IP` do nginx đặt. nginx chỉ nhận `CF-Connecting-IP` (qua
+  `real_ip_module`, xem `nginx.conf`) khi request đến từ mạng nội bộ của compose / loopback, nên khách ngoài Internet
+  không giả được IP. Không mở cổng 8787 của server ra ngoài; cổng 8090 của nginx cũng chỉ mở cho `127.0.0.1` (ai vào
+  được loopback / mạng bridge của compose vẫn đặt được `CF-Connecting-IP`).
+- Image không kèm Audiveris: `/api/omr/health` báo `ok: false`, `POST /api/omr` trả 503 kèm thông báo; nhận dạng PDF
+  vẫn dùng bản desktop.
+- `PIEM_DEV=1` trả mã đăng nhập trong phản hồi — chỉ dùng khi thử nghiệm, không bao giờ khi chạy công khai.
+
+## Nội dung học + CMS Strapi/PostgreSQL (tuỳ chọn)
+
+Khoá học, bài học, bài hát được soạn trong **Strapi** (service `cms`) và lưu trong PostgreSQL riêng (`cms-db`). Sau khi
+biên tập viên xuất bản, lệnh `cms.mjs release` kiểm tra bằng chính code của app rồi gửi bản phát hành tới `piem-server`.
+App không gọi Strapi trực tiếp; bài nháp hoặc bài sai không bao giờ tới người học.
+
+```
+giáo viên / biên tập viên ──soạn──► Strapi (cms) ──► PostgreSQL (cms-db)
+                                       │  node scripts/cms.mjs release
+                                       ▼  kéo bài "Đã xuất bản" → kiểm tra → content/ → bản phát hành
+                                   server: PUT /api/content/publish ──► /data/content/release.json
+                                       │
+app ◄── GET /api/content/catalog · GET /api/content/packs/{id} (gói Pro: cần quyền) ────────────────┘
+```
+
+1. Build image CMS trên máy dev (không build trên Pi ít RAM):
+
+   ```sh
+   docker build -t piem-cms:latest cms/strapi
+   # hoặc build arm64 trên máy x86 rồi chuyển qua SSH
+   docker buildx build --platform linux/arm64 -t piem-cms:latest --load cms/strapi
+   docker save piem-cms:latest | gzip | ssh user@host 'gunzip | docker load'
+   ```
+
+2. `.env`: đặt `COMPOSE_PROFILES=server,cms`, `CMS_DATABASE_PASSWORD`, toàn bộ secret Strapi (`APP_KEYS`,
+   `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `JWT_SECRET`, `TRANSFER_TOKEN_SALT`, `ENCRYPTION_KEY`), tài khoản admin đầu tiên,
+   `CMS_PUBLIC_URL` và `PIEM_CONTENT_TOKEN` (xem `.env.example`). Sau đó:
+
+   ```sh
+   docker compose up -d cms-db cms server
+   docker compose logs -f cms
+   ```
+
+3. Đưa CMS ra Internet qua Cloudflare Tunnel (thêm trước dòng `http_status:404`):
+
+   ```yaml
+     - hostname: cms.piano.example.com
+       service: http://cms:1337
+   ```
+
+   Sau đó `cloudflared tunnel route dns piem cms.piano.example.com`, restart tunnel. Nên bật Cloudflare Access cho
+   `cms.*` để chỉ email giáo viên / biên tập viên được vào trang đăng nhập.
+
+4. Lần đầu, trên máy có repo: chép `.env.cms.example` thành `.env.cms`, điền URL và email / password Super Admin:
+
+   ```sh
+   node scripts/cms.mjs cms:setup   # vai trò, quyền, nhãn tiếng Việt; in STRAPI_TOKEN lần đầu
+   # điền token vừa in vào .env.cms rồi:
+   node scripts/cms.mjs cms:seed    # nạp content/ hiện có vào Strapi
+   node scripts/cms.mjs publish     # phát hành lần đầu tới piem-server
+   ```
+
+5. Strapi → Settings → Administration panel → Users: mời tài khoản, gán **PiEm · Giáo viên** (chỉ sửa bài của mình,
+   đặt `Trạng thái soạn = cho_duyet`, không tự xuất bản) hoặc **PiEm · Biên tập** (duyệt, xuất bản, sửa mọi bài).
+6. Phát hành thường ngày: `node scripts/cms.mjs release`. Có lỗi (thiếu phách, hợp âm sai, mã bài tập không tồn tại…)
+   thì dừng và server giữ bản cũ. Commit `content/` + `web/src/content/bundled.json` để bản app sau đóng sẵn nội dung
+   miễn phí mới.
+7. **Phát hành tự động khi bấm Xuất bản** (tuỳ chọn, service `cms-release`): biên tập viên bấm Xuất bản / Gỡ xuất bản
+   (bài học, bài hát, chương, khoá, chiến dịch, mã khuyến mãi) trong Strapi → webhook → sau 20 giây yên (gom nhiều lần
+   bấm) service chạy `cms.mjs release` và đẩy lên server. Chiến dịch và mã khuyến mãi chỉ quản lý trong Strapi; mã
+   khuyến mãi chỉ đi qua `release` (không nằm trong `content/`), nên `publish` chạy tay không đụng tới mã.
+   Chỉ đẩy lên máy chủ: `content/` trong repo vẫn cập nhật bằng `cms:pull` chạy tay (bước 6) khi cần đóng vào app.
+
+   ```sh
+   docker build -f deploy/pi/cms-release.Dockerfile -t piem-cms-release:latest .   # từ gốc repo
+   # .env (trên Pi): CMS_RELEASE_HOOK_SECRET=<openssl rand -hex 24>, STRAPI_TOKEN=<token cms:setup in ra>
+   docker compose up -d cms-release
+   # đăng ký webhook (trên máy có repo, .env.cms có thêm hai dòng dưới; chạy lại được):
+   #   CMS_RELEASE_HOOK_URL=http://cms-release:8790/hook
+   #   CMS_RELEASE_HOOK_SECRET=<như trên>
+   node scripts/cms.mjs cms:setup
+   docker compose logs -f cms-release   # xem lượt phát hành; lỗi kiểm tra in ra đây, server giữ bản cũ
+   ```
+
+8. **Trang "PiEm · Quản trị" trong Strapi** (menu trái): tổng quan (người dùng, Pro, doanh thu), tìm người dùng + cấp /
+   thu Pro, báo cáo vi phạm (Không vi phạm / Gỡ link), nhật ký. Đặt `PIEM_ADMIN_TOKEN` trong `.env` (dùng chung cho
+   `server` và `cms`), build lại image `piem-cms` (plugin nằm trong `cms/strapi/src/plugins/piem-admin`), chạy lại
+   `cms:setup` để vai trò **PiEm · Biên tập** được xem + kiểm duyệt. Cấp / thu Pro mặc định chỉ Super Admin — bật thêm cho
+   vai trò khác ở Settings → Roles → Plugins → piem-admin.
+
+   Phát hành ngay không chờ: `docker compose exec cms-release node -e "fetch('http://127.0.0.1:8790/release',{method:'POST',headers:{'x-piem-hook':process.env.CMS_RELEASE_HOOK_SECRET}}).then(r=>console.log(r.status))"`.
+
+- Gói Pro: `PIEM_CONTENT_OPEN=1` (bản xem trước) phát cho mọi người; `0` chỉ phát cho tài khoản dùng thử / Pro.
+- Cấp Pro thủ công: `docker compose exec server piem-server grant <email> pro [số ngày]`; thu hồi: `… free`.
+- Sao lưu CMS: volume PostgreSQL `cms-postgres` (dùng `pg_dump`), volume `cms-uploads`; `content/` cũng là bản sao của
+  nội dung đã xuất bản và có thể nạp lại bằng `cms:seed`.

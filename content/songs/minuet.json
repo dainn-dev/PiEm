@@ -1,0 +1,23 @@
+{
+  "chords": "G | G | C | G | C | G | D | D",
+  "fifths": 1,
+  "genre": "classical",
+  "id": "minuet",
+  "level": "intermediate",
+  "meter": [
+    3,
+    4
+  ],
+  "origin": {
+    "en": "Christian Petzold (Anna Magdalena Bach Notebook)",
+    "vi": "Christian Petzold (sổ tay Anna Magdalena Bach)"
+  },
+  "pattern": "waltz",
+  "rh": "D5q G4e A4e B4e C5e | D5q G4q G4q | E5q C5e D5e E5e F#5e | G5q G4q G4q | C5q D5e C5e B4e A4e | B4q C5e B4e A4e G4e | F#4q G4e A4e B4e G4e | A4h.",
+  "sort": 190,
+  "tempo": 100,
+  "title": {
+    "en": "Minuet in G",
+    "vi": "Minuet Sol trưởng"
+  }
+}

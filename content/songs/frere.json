@@ -1,0 +1,23 @@
+{
+  "chords": "G | G | G | G | G | G | G D | G D",
+  "fifths": 1,
+  "genre": "kids",
+  "id": "frere",
+  "level": "basic",
+  "lyrics": "Frè- re Jac- ques, | frè- re Jac- ques, | dor- mez- vous? | dor- mez- vous? | Son- nez les ma- ti- nes, | son- nez les ma- ti- nes, | Ding, dang, dong. | Ding, dang, dong.",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "French folk song",
+    "vi": "Dân ca Pháp (Frère Jacques)"
+  },
+  "rh": "G4q A4q B4q G4q | G4q A4q B4q G4q | B4q C5q D5h | B4q C5q D5h | D5e E5e D5e C5e B4q G4q | D5e E5e D5e C5e B4q G4q | G4q D4q G4h | G4q D4q G4h",
+  "sort": 50,
+  "tempo": 100,
+  "title": {
+    "en": "Frère Jacques",
+    "vi": "Kìa con bướm vàng"
+  }
+}

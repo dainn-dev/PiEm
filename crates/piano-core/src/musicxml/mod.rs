@@ -22,9 +22,9 @@
 //!   của part piano có tổng trường độ khác số chỉ nhịp (trừ ô lấy đà đầu bài và ô cuối), chỉ
 //!   dẫn D.C./D.S. chỉ có dạng chữ.
 
-mod dom;
+pub(crate) mod dom;
 mod file;
-mod repeats;
+pub(crate) mod repeats;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -154,7 +154,7 @@ impl Part {
 }
 
 /// Trường độ của `beat-unit` tính bằng phách đen.
-fn unit_quarters(unit: &str) -> Option<f64> {
+pub(crate) fn unit_quarters(unit: &str) -> Option<f64> {
     Some(match unit {
         "maxima" => 32.0,
         "long" => 16.0,
@@ -172,7 +172,7 @@ fn unit_quarters(unit: &str) -> Option<f64> {
 }
 
 /// Số đầu tiên trong chuỗi ("ca. 60" → 60).
-fn leading_number(s: &str) -> Option<f64> {
+pub(crate) fn leading_number(s: &str) -> Option<f64> {
     let start = s.find(|c: char| c.is_ascii_digit())?;
     let rest = &s[start..];
     let end = rest
@@ -182,12 +182,12 @@ fn leading_number(s: &str) -> Option<f64> {
 }
 
 /// Phần trăm forte (thuộc tính `dynamics`) → velocity 0..1.
-fn percent_velocity(pct: f64) -> f64 {
+pub(crate) fn percent_velocity(pct: f64) -> f64 {
     (pct / 100.0 * 90.0 / 127.0).clamp(0.05, 1.0)
 }
 
 /// Ký hiệu cường độ → velocity (gần với MuseScore: p = 49/127, f = 96/127).
-fn mark_velocity(mark: &str) -> Option<f64> {
+pub(crate) fn mark_velocity(mark: &str) -> Option<f64> {
     let v: f64 = match mark {
         "pppppp" | "ppppp" | "pppp" => 10.0,
         "ppp" => 16.0,
@@ -203,7 +203,7 @@ fn mark_velocity(mark: &str) -> Option<f64> {
     Some(v / 127.0)
 }
 
-fn pitch_to_midi(p: &Element) -> Option<i32> {
+pub(crate) fn pitch_to_midi(p: &Element) -> Option<i32> {
     let step = match p.child_text("step")?.trim() {
         "C" => 0,
         "D" => 2,
@@ -219,7 +219,7 @@ fn pitch_to_midi(p: &Element) -> Option<i32> {
     Some((octave + 1) * 12 + step + alter)
 }
 
-fn read_finger(note: &Element) -> Option<u8> {
+pub(crate) fn read_finger(note: &Element) -> Option<u8> {
     note.path(&["notations", "technical", "fingering"])
         .into_iter()
         .filter(|f| f.attr("substitution") != Some("yes") && f.attr("alternate") != Some("yes"))
@@ -227,7 +227,7 @@ fn read_finger(note: &Element) -> Option<u8> {
         .filter(|f| (1..=5).contains(f))
 }
 
-fn read_ties(note: &Element) -> (bool, bool) {
+pub(crate) fn read_ties(note: &Element) -> (bool, bool) {
     let mut types: Vec<&str> = note
         .children_named("tie")
         .filter_map(|t| t.attr("type"))
@@ -243,7 +243,7 @@ fn read_ties(note: &Element) -> (bool, bool) {
     (has("start"), has("stop"))
 }
 
-fn read_time(time: &Element) -> Option<(u32, u32)> {
+pub(crate) fn read_time(time: &Element) -> Option<(u32, u32)> {
     let beats: u32 = time
         .child_text("beats")?
         .split('+')
@@ -262,6 +262,29 @@ struct Sound {
 }
 
 fn read_sound(s: &Element, marks: &mut Marks) -> Sound {
+    read_sound_marks(s, marks);
+    Sound {
+        tempo: s
+            .attr("tempo")
+            .and_then(|t| t.trim().parse().ok())
+            .filter(|&t: &f64| t > 0.0),
+        velocity: s
+            .attr("dynamics")
+            .and_then(|d| d.trim().parse().ok())
+            .map(percent_velocity),
+        pedal: s.attr("damper-pedal").and_then(|d| match d.trim() {
+            "yes" => Some(Pedal::Down),
+            "no" => Some(Pedal::Up),
+            n => n
+                .parse::<f64>()
+                .ok()
+                .map(|v| if v >= 50.0 { Pedal::Down } else { Pedal::Up }),
+        }),
+    }
+}
+
+/// Chỉ dẫn nhảy của `<sound>` (dacapo, segno, dalsegno, coda, tocoda, fine) → `marks`.
+pub(crate) fn read_sound_marks(s: &Element, marks: &mut Marks) {
     let id = |key: &str| s.attr(key).map(|v| v.trim().to_string());
     if s.attr("dacapo") == Some("yes") {
         marks.dacapo = true;
@@ -280,24 +303,6 @@ fn read_sound(s: &Element, marks: &mut Marks) -> Sound {
     }
     if s.attr("fine").is_some() {
         marks.fine = true;
-    }
-    Sound {
-        tempo: s
-            .attr("tempo")
-            .and_then(|t| t.trim().parse().ok())
-            .filter(|&t: &f64| t > 0.0),
-        velocity: s
-            .attr("dynamics")
-            .and_then(|d| d.trim().parse().ok())
-            .map(percent_velocity),
-        pedal: s.attr("damper-pedal").and_then(|d| match d.trim() {
-            "yes" => Some(Pedal::Down),
-            "no" => Some(Pedal::Up),
-            n => n
-                .parse::<f64>()
-                .ok()
-                .map(|v| if v >= 50.0 { Pedal::Down } else { Pedal::Up }),
-        }),
     }
 }
 
@@ -355,7 +360,7 @@ fn read_direction(dir: &Element, pos: f64, out: &mut Measure) {
     }
 }
 
-fn read_barline(b: &Element, marks: &mut Marks) {
+pub(crate) fn read_barline(b: &Element, marks: &mut Marks) {
     if let Some(r) = b.child("repeat") {
         match r.attr("direction") {
             Some("forward") => marks.forward = true,
@@ -469,7 +474,7 @@ fn read_measure(m: &Element, divisions: &mut f64) -> Measure {
 }
 
 /// Đổi `score-timewise` thành cấu trúc `score-partwise` tương đương.
-fn timewise_to_partwise(root: &Element) -> Element {
+pub(crate) fn timewise_to_partwise(root: &Element) -> Element {
     let mut parts: Vec<Element> = Vec::new();
     for m in root.children_named("measure") {
         for p in m.children_named("part") {
@@ -511,7 +516,7 @@ fn timewise_to_partwise(root: &Element) -> Element {
 /// `divisions` dùng cho phần đầu part khi part không ghi (Audiveris có khi chỉ ghi ở part đầu):
 /// suy từ `<type>`/`<duration>` của các note đơn giản (không chấm dôi, không liên ba) trước
 /// `<divisions>` đầu tiên; không suy được thì lấy `divisions` đầu tiên của cả bản nhạc.
-fn initial_divisions(part: &Element, score_default: f64) -> f64 {
+pub(crate) fn initial_divisions(part: &Element, score_default: f64) -> f64 {
     let mut votes: Vec<(f64, usize)> = Vec::new();
     'outer: for m in part.children_named("measure") {
         for c in &m.children {
@@ -840,7 +845,7 @@ fn merge_ties(mut notes: Vec<PlayNote>) -> Vec<PlayNote> {
 }
 
 /// Bỏ đuôi file MusicXML khỏi tên (khi người gọi truyền tên file).
-fn strip_extension(name: &str) -> &str {
+pub(crate) fn strip_extension(name: &str) -> &str {
     let lower = name.to_ascii_lowercase();
     [".mxl", ".musicxml", ".xml"]
         .iter()

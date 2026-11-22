@@ -1,0 +1,88 @@
+{
+  "kind": "collectionType",
+  "collectionName": "lessons",
+  "info": {
+    "singularName": "lesson",
+    "pluralName": "lessons",
+    "displayName": "Lesson"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "slug": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "regex": "^[a-z0-9][a-z0-9.-]*$"
+    },
+    "unit": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::unit.unit",
+      "inversedBy": "lessons"
+    },
+    "sort": {
+      "type": "integer",
+      "default": 10
+    },
+    "review": {
+      "type": "enumeration",
+      "enum": [
+        "nhap",
+        "cho_duyet"
+      ],
+      "default": "nhap",
+      "required": true
+    },
+    "title_vi": {
+      "type": "string",
+      "required": true
+    },
+    "title_en": {
+      "type": "string"
+    },
+    "summary_vi": {
+      "type": "text",
+      "required": true
+    },
+    "summary_en": {
+      "type": "text"
+    },
+    "minutes": {
+      "type": "integer",
+      "min": 1,
+      "max": 60,
+      "default": 5
+    },
+    "skill_vi": {
+      "type": "text",
+      "required": true
+    },
+    "skill_en": {
+      "type": "text"
+    },
+    "tip_vi": {
+      "type": "text"
+    },
+    "tip_en": {
+      "type": "text"
+    },
+    "objectives": {
+      "type": "component",
+      "repeatable": true,
+      "component": "lesson.objective"
+    },
+    "theory": {
+      "type": "component",
+      "repeatable": true,
+      "component": "lesson.theory-card"
+    },
+    "activities": {
+      "type": "component",
+      "repeatable": true,
+      "component": "lesson.activity"
+    }
+  }
+}

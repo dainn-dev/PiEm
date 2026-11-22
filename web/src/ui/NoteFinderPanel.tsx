@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { CATEGORIES, levelById, levelsOf, type Category, type Question } from '../learn/levels';
-import { CHALLENGE_SECONDS, COUNT_IN, rhythmOnsets, type RhythmLive, type RhythmScore, type Trainer, type TrainerMode, type TrainerState } from '../learn/Trainer';
+import { useEffect, useState } from 'react';
+import { CATEGORIES, levelsOf, type Question } from '../learn/levels';
+import { CHALLENGE_SECONDS, COUNT_IN, rhythmOnsets, type RhythmLive, type RhythmScore, type Trainer, type TrainerState } from '../learn/Trainer';
 import { noteLabel, type LabelScope, type NamingStyle, type NoteNameSettings } from '../learn/notes';
 import { chordName, chordSymbol, midiOf, spelledName } from '../learn/theory';
-import { Toggle } from './MidiPanel';
 import { Segmented, type SegOption } from './Segmented';
 import { formatPercent } from './format';
 import { fmtDec, fmtInt, t } from '../i18n';
 import { StaffPrompt, type RhythmMark } from './StaffPrompt';
-import { CHAPTERS, chapterIndexOf, currentStep, PASS_ACCURACY, passed, PATH_STEPS, stars, unlocked } from '../learn/path';
+import { PASS_ACCURACY } from '../learn/path';
 import { ROLE_NAMES } from '../learn/session';
-import { isSongStep, SONG_PREFIX, SONGS } from '../learn/songs';
-import { stepInfo, type StepKind } from '../learn/steps';
+import { stepInfo } from '../learn/steps';
+import { say } from '../learn/text';
 
 export const STYLE_OPTIONS = (): SegOption<NamingStyle>[] => [
   { value: 'solfege', label: t('Đô Rê Mi'), title: t('Gọi tên kiểu Việt Nam: Đô Rê Mi Fa Sol La Si') },
@@ -24,11 +23,6 @@ export const LABEL_OPTIONS = (): SegOption<LabelScope>[] => [
   { value: 'c', label: t('Phím Đô'), title: t('Chỉ các phím Đô (C) — mốc để định vị') },
   { value: 'white', label: t('Phím trắng'), title: t('Mọi phím trắng') },
   { value: 'all', label: t('Tất cả'), title: t('Mọi phím, cả phím đen') },
-];
-
-const MODE_OPTIONS = (): SegOption<TrainerMode>[] => [
-  { value: 'practice', label: t('Luyện'), title: t('Luyện theo số câu, có gợi ý') },
-  { value: 'challenge', label: t('Thử thách'), title: t('60 giây · 3 mạng · điểm tốc độ và chuỗi đúng') },
 ];
 
 const seconds = (ms: number) => `${fmtDec(ms / 1000)} s`;
@@ -56,325 +50,8 @@ export function NoteNameControls({ value, onChange }: { value: NoteNameSettings;
 /** App chuẩn bị cảnh học (dừng bài nhạc, camera, ẩn bàn tay…) rồi gọi `run` để bắt đầu lượt. Gọi trong sự kiện bấm. */
 export type BeginLesson = (run: (trainer: Trainer) => void) => void;
 
-interface LearnButtonProps {
-  trainer: Trainer;
-  names: NoteNameSettings;
-  onNames: (patch: Partial<NoteNameSettings>) => void;
-  onBegin: BeginLesson;
-  /** Học một bài hát (id "song:…" hoặc id bài). */
-  onSong: (id: string) => void;
-}
-
-interface PanelProps {
-  trainer: Trainer;
-  onBegin: BeginLesson;
-  onSong: (id: string) => void;
-}
-
-/** Bước lộ trình: bài hát mở màn học bài hát, bài tập chạy một lượt luyện đầy đủ. */
-const startStep = ({ onBegin, onSong }: PanelProps, id: string) => (isSongStep(id) ? onSong(id) : onBegin((tr) => tr.start(id, 'practice')));
-
-/** Biểu tượng một bước: bài hát ♫, còn lại theo nhóm bài. */
-function StepIcon({ kind }: { kind: StepKind }) {
-  return kind === 'song' ? <span aria-hidden>♫</span> : <CategoryIcon category={kind} />;
-}
-
-type LearnTab = 'today' | 'path' | 'free';
-const TAB_KEY = 'piem.learn.tab';
-
-function loadTab(): LearnTab {
-  try {
-    const v = localStorage.getItem(TAB_KEY);
-    return v === 'path' || v === 'free' ? v : 'today';
-  } catch {
-    return 'today';
-  }
-}
-
-/** Nút Học: ba tab — Hôm nay (buổi tập hằng ngày), Lộ trình (chương → bài, sao, khoá), Tự chọn (mọi bài, luyện / thử thách). */
-export function LearnButton({ trainer, names, onNames, onBegin, onSong }: LearnButtonProps) {
-  const [open, setOpen] = useState(false);
-  const [tab, setTabState] = useState<LearnTab>(loadTab);
-  const setTab = (next: LearnTab) => {
-    setTabState(next);
-    try {
-      localStorage.setItem(TAB_KEY, next);
-    } catch {
-      // không lưu được thì thôi
-    }
-  };
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const state = useTrainerState(trainer);
-  const begin: BeginLesson = (run) => {
-    setOpen(false);
-    onBegin(run);
-  };
-  const song = (id: string) => {
-    setOpen(false);
-    onSong(id);
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  return (
-    <div className="learn" ref={wrapRef}>
-      <button
-        type="button"
-        className={`btn learn-btn${state.status !== 'idle' ? ' active' : ''}`}
-        title={t('Bài học: đọc nốt, hợp âm, gam và luyện tai')}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={(e) => {
-          e.currentTarget.blur();
-          setOpen((o) => !o);
-        }}
-      >
-        <IconLearn />
-        {t('Học')}
-      </button>
-      {open && (
-        <div className="learn-pop" role="dialog" aria-label={t('Chọn bài học')}>
-          <div className="learn-tabs" role="tablist">
-            {(
-              [
-                ['today', t('Hôm nay')],
-                ['path', t('Lộ trình')],
-                ['free', t('Tự chọn')],
-              ] as const
-            ).map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {tab === 'today' && <TodayPanel trainer={trainer} onBegin={begin} onSong={song} />}
-          {tab === 'path' && <PathPanel trainer={trainer} onBegin={begin} onSong={song} />}
-          {tab === 'free' && <FreePanel trainer={trainer} onBegin={begin} onSong={song} />}
-          <Segmented label={t('Gọi tên')}options={STYLE_OPTIONS()} value={names.style} onSelect={(style) => onNames({ style })} />
-          <Toggle
-            checked={trainer.showLabels}
-            onChange={(on) => trainer.setShowLabels(on)}
-            label={t('Hiện tên trên phím khi chơi')}
-            hint={t('Dễ hơn — tắt khi đã nhớ vị trí')}
-          />
-        </div>
-      )}
-    </div>
-  );
-}
-
 const minutes = (ms: number) => Math.floor(ms / 60_000);
 const starText = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
-
-/** Tab Hôm nay: chuỗi ngày, phút tập so với mục tiêu, các khối của buổi tập, bài kế tiếp trong lộ trình. */
-function TodayPanel(props: PanelProps) {
-  const { trainer, onBegin } = props;
-  const today = trainer.today();
-  const plan = trainer.plan;
-  const done = plan.index >= plan.blocks.length;
-  const best = (id: string) => trainer.best(id);
-  const cur = currentStep(best);
-  const goal = Math.min(1, today.ms / today.goalMs);
-  return (
-    <div className="today">
-      <div className="today-stats">
-        <div className={`today-streak${today.goalMet ? ' met' : ''}`}>
-          <b>{today.streak}</b>
-          <span>{t('ngày liên tiếp')}</span>
-        </div>
-        <div className="today-goal">
-          <span>{t('Hôm nay {m}/{g} phút', { m: minutes(today.ms), g: minutes(today.goalMs) })}</span>
-          <div className="today-bar" aria-hidden>
-            <div style={{ width: `${(today.sessionDone ? 1 : goal) * 100}%` }} />
-          </div>
-          <small>{today.goalMet ? t('✓ Đã đạt mục tiêu hôm nay') : t('Mục tiêu: 10 phút hoặc xong buổi tập')}</small>
-        </div>
-      </div>
-      <div className="learn-head">
-        <span className="learn-title">{plan.extra ? t('Buổi tập thêm') : t('Buổi tập hôm nay')}</span>
-        <span className="learn-sub">{t('Khoảng 10 phút, app tự chọn bài theo lộ trình và chỗ bạn hay sai')}</span>
-      </div>
-      <ol className="today-blocks">
-        {plan.blocks.map((b, i) => {
-          const l = stepInfo(b.level);
-          return (
-            <li key={i} className={i < plan.index ? 'done' : i === plan.index ? 'current' : ''}>
-              <span className="today-check" aria-hidden>{i < plan.index ? '✓' : i + 1}</span>
-              <span className="today-block-text">
-                <b>{t(ROLE_NAMES[b.role])}</b>
-                <span>
-                  {t(l.title)}
-                  {b.mode === 'challenge' ? ` · ${t('60 giây')}` : b.questions ? ` · ${t('{n} câu', { n: b.questions })}` : l.kind === 'song' ? ` · ${t('bài hát')}` : ''}
-                </span>
-              </span>
-              <StepIcon kind={l.kind} />
-            </li>
-          );
-        })}
-      </ol>
-      <button type="button" className="btn active today-start" onClick={() => onBegin((tr) => tr.startSession())}>
-        {done ? t('Tập thêm một buổi') : plan.index === 0 ? t('Bắt đầu buổi tập') : t('Tiếp tục ({i}/{n})', { i: plan.index + 1, n: plan.blocks.length })}
-      </button>
-      {cur ? (
-        <button type="button" className="learn-level last" onClick={() => startStep(props, cur)}>
-          <span className="learn-level-num">→</span>
-          <span className="learn-level-text">
-            <b>{t('Bài tiếp theo: {title}', { title: t(stepInfo(cur).title) })}</b>
-            <span>{t(CHAPTERS[chapterIndexOf(cur)].title)}</span>
-          </span>
-        </button>
-      ) : (
-        <p className="settings-note">{t('Bạn đã qua hết lộ trình — luyện thử thách để lên 3 sao!')}</p>
-      )}
-    </div>
-  );
-}
-
-/** Tab Lộ trình: chương (mở / đóng), bài có sao; bài sau bước đang học bị khoá. */
-function PathPanel(props: PanelProps) {
-  const { trainer } = props;
-  const best = (id: string) => trainer.best(id);
-  const cur = currentStep(best);
-  const [openCh, setOpenCh] = useState(() => (cur ? chapterIndexOf(cur) : CHAPTERS.length - 1));
-  const total = PATH_STEPS.length;
-  const passedCount = PATH_STEPS.filter((id) => passed(best, id)).length;
-  return (
-    <div className="path">
-      <div className="learn-head">
-        <span className="learn-title">{t('Lộ trình học')}</span>
-        <span className="learn-sub">{t('Đã qua {a}/{b} bài · đúng 80 % để mở bài sau', { a: passedCount, b: total })}</span>
-      </div>
-      {CHAPTERS.map((c, ci) => {
-        const doneN = c.steps.filter((id) => passed(best, id)).length;
-        const locked = !unlocked(best, c.steps[0]);
-        const isOpen = openCh === ci;
-        return (
-          <section key={c.id} className={`path-chapter${locked ? ' locked' : ''}${doneN === c.steps.length ? ' complete' : ''}`}>
-            <button type="button" className="path-chapter-head" aria-expanded={isOpen} onClick={() => setOpenCh(isOpen ? -1 : ci)}>
-              <span className="learn-level-num">{doneN === c.steps.length ? '✓' : ci + 1}</span>
-              <span className="learn-level-text">
-                <b>{t(c.title)}</b>
-                <span>{t(c.goal)}</span>
-              </span>
-              <span className="path-count">{locked ? <IconLock /> : `${doneN}/${c.steps.length}`}</span>
-            </button>
-            {isOpen && (
-              <div className="path-steps">
-                {c.steps.map((id) => {
-                  const l = stepInfo(id);
-                  const open = unlocked(best, id);
-                  const st = stars(best(id)?.accuracy);
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      className={`path-step${id === cur ? ' current' : ''}${l.kind === 'song' ? ' song' : ''}`}
-                      disabled={!open}
-                      title={open ? t(l.hint) : t('Qua bài trước để mở')}
-                      onClick={() => startStep(props, id)}
-                    >
-                      <StepIcon kind={l.kind} />
-                      <span className="learn-level-text">
-                        <b>{t(l.title)}</b>
-                        <span>{t(l.hint)}</span>
-                      </span>
-                      <span className="path-stars">{open ? starText(st) : <IconLock />}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Tab Tự chọn: mọi bài theo nhóm, Luyện hoặc Thử thách. */
-function FreePanel({ trainer, onBegin, onSong }: PanelProps) {
-  const [category, setCategory] = useState<Category | 'songs'>(() => levelById(trainer.lastLevel).category);
-  const [mode, setMode] = useState<TrainerMode>(() => trainer.lastMode);
-  const songs = category === 'songs';
-  const hint = songs ? t('Học theo bước: nghe mẫu → chờ phím → chậm 60 % → đúng tốc độ') : t(CATEGORIES.find((c) => c.id === category)!.hint);
-  return (
-    <>
-      <div className="learn-head">
-        <span className="learn-sub">{hint}</span>
-      </div>
-      <div className="learn-categories" role="tablist">
-        {CATEGORIES.map((c) => (
-          <button key={c.id} type="button" role="tab" aria-selected={category === c.id} className={category === c.id ? 'active' : ''} title={t(c.hint)} onClick={() => setCategory(c.id)}>
-            <CategoryIcon category={c.id} />
-            <span>{t(c.name)}</span>
-          </button>
-        ))}
-        <button type="button" role="tab" aria-selected={songs} className={songs ? 'active' : ''} onClick={() => setCategory('songs')}>
-          <span aria-hidden>♫</span>
-          <span>{t('Bài hát')}</span>
-        </button>
-      </div>
-      {songs ? (
-        <div className="learn-levels">
-          {SONGS.map((s, i) => {
-            const best = trainer.best(SONG_PREFIX + s.id);
-            return (
-              <button key={s.id} type="button" className="learn-level" onClick={() => onSong(SONG_PREFIX + s.id)}>
-                <span className="learn-level-num">{i + 1}</span>
-                <span className="learn-level-text">
-                  <b>{t(s.title)}</b>
-                  <span>
-                    {t(s.origin)} · {s.lh ? t('hai tay') : t('tay phải')}
-                  </span>
-                </span>
-                <span className="learn-level-best path-stars">{best ? starText(stars(best.accuracy)) : ''}</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : (
-        <FreeLevels trainer={trainer} onBegin={onBegin} category={category as Category} mode={mode} setMode={setMode} />
-      )}
-    </>
-  );
-}
-
-function FreeLevels({ trainer, onBegin, category, mode, setMode }: { trainer: Trainer; onBegin: BeginLesson; category: Category; mode: TrainerMode; setMode: (m: TrainerMode) => void }) {
-  return (
-    <>
-      <Segmented label={t('Chế độ')} options={MODE_OPTIONS()} value={mode} onSelect={setMode} />
-      <div className="learn-levels">
-        {levelsOf(category).map((l, i) => {
-          const best = mode === 'challenge' ? trainer.bestScore(l.id) : trainer.best(l.id);
-          return (
-            <button key={l.id} type="button" className={`learn-level${l.id === trainer.lastLevel ? ' last' : ''}`} onClick={() => onBegin((tr) => tr.start(l.id, mode))}>
-              <span className="learn-level-num">{i + 1}</span>
-              <span className="learn-level-text">
-                <b>{t(l.title)}</b>
-                <span>{t(l.hint)}</span>
-              </span>
-              <span className="learn-level-best">{typeof best === 'number' ? fmtInt(best) : best ? formatPercent(best.accuracy) : ''}</span>
-            </button>
-          );
-        })}
-      </div>
-    </>
-  );
-}
 
 interface TrainerCardProps {
   trainer: Trainer;
@@ -473,7 +150,7 @@ export function TrainerCard({ trainer, names, onBegin, onSong, onExit }: Trainer
             <button type="button" className="btn active" onClick={() => onBegin((tr) => tr.nextBlock())}>
               {t('Tiếp: {role} · {title} ({i}/{n})', {
                 role: t(ROLE_NAMES[nextBlock.role]),
-                title: t(stepInfo(nextBlock.level).title),
+                title: say(stepInfo(nextBlock.level).title),
                 i: plan.index + 1,
                 n: plan.blocks.length,
               })}
@@ -486,7 +163,7 @@ export function TrainerCard({ trainer, names, onBegin, onSong, onExit }: Trainer
                 </button>
                 {next && (
                   <button type="button" className="btn" onClick={() => (next.kind === 'song' ? onSong(next.id) : onBegin((tr) => tr.start(next.id, r.mode)))}>
-                    {t('Mức tiếp: {title}', { title: t(next.title) })}
+                    {t('Mức tiếp: {title}', { title: say(next.title) })}
                   </button>
                 )}
               </>
@@ -779,23 +456,3 @@ function grade(acc: number): string {
   if (acc >= 0.7) return t('Khá');
   return t('Luyện thêm nhé');
 }
-
-function CategoryIcon({ category }: { category: Category }) {
-  const glyph: Record<Category, string> = { find: '⌨', finger: '☝︎', read: '𝄞', rhythm: '♩', chord: '♬', sequence: '↗', ear: '◖' };
-  return <span aria-hidden>{glyph[category]}</span>;
-}
-
-const IconLock = () => (
-  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-label={t('Đang khoá')}>
-    <rect x="5" y="11" width="14" height="9" rx="2" />
-    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-  </svg>
-);
-
-const IconLearn = () => (
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
-    <path d="M2.5 9 12 4.5 21.5 9 12 13.5z" />
-    <path d="M6.5 11v4.5c1.5 1.6 3.4 2.4 5.5 2.4s4-.8 5.5-2.4V11" />
-    <path d="M21.5 9v5" />
-  </svg>
-);

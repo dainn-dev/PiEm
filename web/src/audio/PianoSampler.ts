@@ -47,6 +47,8 @@ export class PianoSampler implements VoiceSink {
   private isLoaded = false;
   private readonly ctx = Tone.getContext();
   private readonly output: GainNode;
+  /** Trái / phải của cả sampler. Mặc định giữa (0); chỉ chế độ Sáng tác đặt theo pan của bè piano chính. */
+  private readonly panner: StereoPannerNode;
   /** midi → midi của mẫu gần nhất. */
   private readonly nearest = new Map<number, number>();
   private readonly voices = new Set<VoiceImpl>();
@@ -62,7 +64,9 @@ export class PianoSampler implements VoiceSink {
     }
 
     this.output = this.ctx.createGain();
-    Tone.connect(this.output, Tone.getDestination());
+    this.panner = this.ctx.createStereoPanner();
+    this.output.connect(this.panner);
+    Tone.connect(this.panner, Tone.getDestination());
 
     this.ready = new Promise((resolve, reject) => {
       this.buffers = new Tone.ToneAudioBuffers({
@@ -102,6 +106,12 @@ export class PianoSampler implements VoiceSink {
     if (typeof out === 'number' && out > 0 && Number.isFinite(out)) return out;
     const base = native?.baseLatency ?? raw.baseLatency;
     return typeof base === 'number' && Number.isFinite(base) ? base : 0;
+  }
+
+  /** Pan của cả sampler, −1 (trái) .. 1 (phải). Đổi mượt ~20 ms để không nghe tiếng tách khi kéo thanh trượt. */
+  setPan(pan: number): void {
+    const v = Number.isFinite(pan) ? Math.max(-1, Math.min(1, pan)) : 0;
+    this.panner.pan.setTargetAtTime(v, this.ctx.currentTime, 0.02);
   }
 
   /** Trình duyệt chỉ cho bật âm thanh trong một sự kiện của người dùng (click, phím). */
@@ -174,6 +184,7 @@ export class PianoSampler implements VoiceSink {
     this.voices.clear();
     this.live.clear();
     this.output.disconnect();
+    this.panner.disconnect();
     this.buffers.dispose();
   }
 

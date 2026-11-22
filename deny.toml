@@ -1,0 +1,51 @@
+# cargo-deny — chỉ dùng phần kiểm giấy phép:  cargo deny check licenses
+# (cài: cargo install cargo-deny --locked). Song song với scripts/licenses.mjs (kiểm cả npm + tài nguyên, sinh
+# THIRD_PARTY_NOTICES); file này kiểm TOÀN workspace Rust, kể cả apps/server.
+#
+# PiEm là phần mềm độc quyền → chỉ chấp nhận giấy phép thả lỏng. Không thêm GPL-* / AGPL-* / LGPL-* / CC-BY-SA /
+# *-NC / SSPL vào `allow`: nếu `cargo deny` báo một crate như vậy, tìm crate kéo nó vào (`cargo tree -i <crate>
+# -e normal`) rồi bỏ / thay, hoặc ghi ngoại lệ theo từng crate (`exceptions`) kèm lý do sau khi đã xem xét.
+
+[graph]
+# Target phát hành (cùng danh sách RUST_TARGETS trong scripts/licenses.mjs) + Linux cho máy chủ (apps/server, Raspberry Pi).
+targets = [
+  "x86_64-pc-windows-msvc",
+  "aarch64-linux-android",
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "wasm32-unknown-unknown",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-unknown-linux-gnu",
+]
+# Phụ thuộc dev (test, ví dụ) không vào bản phát hành.
+exclude-dev = true
+
+[licenses]
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "0BSD",
+  "Unicode-3.0",
+  "Unlicense",
+  "CC0-1.0",
+  "BSL-1.0",
+  # Giấy phép dữ liệu thả lỏng (webpki-roots: danh sách chứng chỉ gốc) — chỉ cần kèm văn bản.
+  "CDLA-Permissive-2.0",
+  # MPL-2.0: copyleft yếu theo từng TỆP (cssparser, selectors, dtoa-short — qua Tauri/wry; option-ext — qua dirs).
+  # Dùng nguyên không sửa và liên kết vào app độc quyền là được; chỉ buộc công bố sửa đổi trên chính tệp MPL.
+  # Kèm thông báo + link mã nguồn (THIRD_PARTY_NOTICES do scripts/licenses.mjs sinh).
+  "MPL-2.0",
+]
+confidence-threshold = 0.8
+# Ngoại lệ theo từng crate bên thứ ba (đã xem xét, có lý do): hiện không có.
+exceptions = []
+
+# Crate nội bộ (piano-core, piano-wasm, omr, piem-desktop, piem-server) có `publish = false` + `license = "LicenseRef-PiEm-Proprietary"`
+# trong Cargo.toml → cargo-deny bỏ qua.
+[licenses.private]
+ignore = true

@@ -9,6 +9,7 @@
 
 import { abortError } from './omrTauri';
 import type { OmrAvailability, OmrProgress, OmrResult, OmrService } from './omrTypes';
+import { getToken } from '../account/session';
 import { t } from '../i18n';
 
 const BASE = '/api/omr';
@@ -21,11 +22,12 @@ interface JobStatus extends OmrProgress {
   cached?: boolean;
 }
 
-/** Đọc `{ error }` từ phản hồi lỗi của server (hoặc lỗi chung khi proxy/server không trả JSON). */
+/** Đọc `{ error, code? }` từ phản hồi lỗi của server (hoặc lỗi chung khi proxy/server không trả JSON). `code`
+ *  (`sign_in_required`, `omr_quota`) gắn vào Error để giao diện mở hộp đăng nhập / bảng nâng cấp. */
 async function serverError(res: Response): Promise<Error> {
   try {
-    const body = (await res.json()) as { error?: string };
-    if (body.error) return new Error(body.error);
+    const body = (await res.json()) as { error?: string; code?: string };
+    if (body.error) return Object.assign(new Error(body.error), body.code ? { code: body.code } : {});
   } catch {
     // không phải JSON (vd proxy Vite báo server chưa chạy)
   }
@@ -74,7 +76,9 @@ export class WebOmrService implements OmrService {
     const form = new FormData();
     form.append('file', file, file.name);
     onProgress({ stage: 'queued', message: t('Đang tải file lên server'), elapsed: 0 });
-    const created = await request(BASE, { method: 'POST', body: form, signal });
+    // Khi bật khoá Pro, máy chủ cần biết tài khoản để đếm trang (cookie phiên đi kèm sẵn; gửi thêm token cho chắc).
+    const token = getToken();
+    const created = await request(BASE, { method: 'POST', body: form, signal, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
     if (!created.ok) throw await serverError(created);
     const { jobId } = (await created.json()) as { jobId: string };
     const url = `${BASE}/${encodeURIComponent(jobId)}`;

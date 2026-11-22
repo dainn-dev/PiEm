@@ -240,7 +240,170 @@ mẫu âm và tiếng ồn giả lập — cần thu vài đoạn trên HP508 / 
   đúng tốc độ, chấm bằng tổng kết của PracticeController; qua bước cuối ≥ 80 % thì ghi sao), bước `song:…` trong lộ trình
   và khối Bài mới của buổi tập; tab Tự chọn → Bài hát.
 - Cài đặt → Tiến độ học: xuất file / sao chép mã JSON, nhập từ file / dán mã, xoá tiến độ (xác nhận ngay trong bảng).
-- Chưa có: đồng bộ tiến độ qua tài khoản; bài hát có phần đệm tay trái phức tạp hơn.
+- Đồng bộ tiến độ qua tài khoản: đã có (`learn/progressSync.ts` ↔ `GET/PUT /api/progress`). Chưa có: bài hát có phần đệm tay
+  trái phức tạp hơn.
+
+### Giao diện thư viện: Khoá học · Bài hát · Tutor · Cài đặt (2026-11-22)
+
+Chuẩn bị bán license: app mở vào **thư viện** (thanh bên trái; điện thoại: thanh tab dưới đáy), chọn bài thì vào **màn đàn**
+toàn màn hình; nút **Thư viện** ở góc trên trái / **Quay lại** trên thanh ngữ cảnh đưa về đúng trang đã mở. Khi thư viện
+che màn đàn, vòng render 3D tạm dừng (`PianoScene.setPaused`) để đỡ pin. Popover Học cũ (`LearnButton`) đã bỏ.
+
+- **Khoá học** (`learn/courses.ts`): mỗi bài học = mục tiêu đo được ("Sau bài này bạn sẽ…") + 1–3 thẻ lý thuyết có sơ đồ
+  (bàn phím 2D, khuông, hợp âm, đếm phách) + hoạt động chấm điểm (mức bài tập / bài hát) + kỹ năng đạt được + mẹo. Xong bài
+  khi mọi hoạt động bắt buộc ≥ 80 %; sao của bài = sao thấp nhất của các hoạt động.
+  - **Solo**: 8 chương, 46 bài (làm quen → thế Đô → tiết tấu → đọc khuông → phím đen → gam & hợp âm → toàn bàn phím →
+    nâng cao: Minuet, Für Elise, Prelude Đô trưởng). Thứ tự hoạt động của khoá Solo **là** lộ trình (`path.ts` lấy từ đây),
+    nên khoá / mở dùng chung.
+  - **Đệm hát**: 6 chương, 18 bài (hợp âm ba, C–F–G, nốt trầm → thế đảo, dẫn giọng, giọng Sol / Fa → trầm – hợp âm,
+    rải 1-5-8, Pop I–V–vi–IV → hợp âm thứ, vòng Canon → Valse, sinh nhật, bài lễ → hợp âm bảy át, Alberti, Slow rock 12/8).
+    Người học chơi tay trái, app phát giai điệu như người hát. Thêm 4 mức hợp âm theo giọng (`acc-*` trong levels.ts).
+  - **Luyện kỹ năng**: 7 nhóm × các mức của levels.ts, tự chọn, kèm thử thách 60 giây.
+- **Buổi tập hằng ngày theo khoá đang học** (2026-11-22): `progress.focusCourse` chọn khoá mở gần nhất còn bài (không thì
+  khoá đầu tiên còn bài) — thẻ "Hôm nay học gì?" và buổi tập dùng chung. Khối Bài mới = bước đang học của khoá đó (Đệm hát:
+  kể cả bài hát); Ôn / Khởi động / Đọc & nghe / Thử thách lấy bài của khoá trước, khoá thiếu loại bài thì lấy từ lộ trình
+  Solo (Đệm hát chỉ có 6 bài tập). Đổi khoá khi buổi tập chưa bắt đầu → lập lại kế hoạch; kế hoạch ghi `course`, trang chủ
+  hiện tên khoá trước danh sách khối. Khoá mở gần nhất lưu theo máy (`piem.library.course`), kế hoạch thì đồng bộ.
+- **Cảm giác tiến bộ**: Trainer lưu thêm `history` (độ chính xác từng lượt đầy đủ, giữ lượt đầu + 29 lượt gần nhất) và
+  `lessons` (thời điểm xong bài); progressSync gộp cả hai. Giao diện hiện "62 % → 94 %" (lượt đầu → tốt nhất) và đường
+  tiến bộ cho từng hoạt động; mục tiêu tick dần theo hoạt động đã qua; màn chúc mừng khi xong bài (sao, kỹ năng mới, thanh
+  tiến độ khoá tăng lên); trang chủ có "Học tiếp", vòng phút hôm nay, chuỗi ngày, biểu đồ 7 ngày, tổng bài / sao / giờ,
+  danh sách "Kỹ năng bạn đã có"; mỗi chương ghi "Sau chương này bạn có thể…".
+- **Bài hát**: thư viện 21 bài phạm vi công cộng (+4 bài tập đệm tự soạn) theo thể loại (thiếu nhi, dân ca, cổ điển, lễ hội)
+  × mức **Cơ bản** (một tay, thế 5 ngón, phím trắng) / **Sơ cấp** (hai tay, đổi thế, dấu hoá) / **Trung cấp** (rải, móc kép,
+  cổ điển); tìm kiếm; trang bài: Học bài, Học với Tutor, hợp âm trong bài, Đệm hát theo từng kiểu đệm hợp với nhịp.
+  DSL bài hát thêm: hợp âm nhiều nốt (`C3+E3+G3h@531`), ký hiệu hợp âm theo ô (`chords`, vẽ `<harmony>` trên bản nhạc),
+  nhịp x/8 (6/8, 3/8, 12/8), dấu hoá trong ô nhịp.
+- **Sinh đệm** (`learn/arrange.ts`): từ giai điệu + ký hiệu hợp âm sinh tay trái theo 10 kiểu (nốt trầm, khối, trầm – hợp
+  âm, Valse, Valse rải, rải 1-5-8, ballad rải, Alberti, Pop, Slow rock); thế bấm chọn gần thế trước nhất (dẫn giọng), ngón
+  5-3-1 / 5-2-1. Bài "x~kiểu" = bản đệm, "x#n" = tầng n của Tutor (`songById`).
+- **Tutor** (`learn/tutor.ts`): bài có hợp âm → 5 tầng (giai điệu → thêm nốt trầm → hợp âm khối → điệu đệm → bản hoàn chỉnh),
+  bài viết sẵn tay trái → 3 tầng (tay phải → tay trái → hai tay). Mỗi tầng: mục tiêu, "tập trung vào", "lỗi hay gặp", cách
+  chơi kiểu đệm, các bước (Nghe → Chờ phím phải → trái → hai tay → 60 % → 80 % → đúng tốc độ); tầng sau mở khi tầng trước
+  đạt 80 %.
+- **Giấy phép** (`web/src/license/`): gói free / trial / pro **lấy từ máy chủ theo tài khoản** (`GET /api/license`), dùng
+  thử 14 ngày một lần mỗi tài khoản (`POST /api/license/trial`, cần đăng nhập). `content.ts` quyết định nội dung Pro
+  (chương có cờ `pro`; bài hát không ở mức Cơ bản hoặc có cờ `pro`, kể cả bản đệm / tầng Tutor). Chặn ở `actions.play`
+  (bảng nâng cấp → dùng thử → chạy tiếp bài), buổi tập hằng ngày chỉ xếp bài được phép. **Chặn thật nằm ở máy chủ**:
+  gói thân bài Pro chỉ phát cho tài khoản có quyền (xem mục *Nội dung học qua CMS* bên dưới). `PIEM_CONTENT_OPEN=1` =
+  bản xem trước (mọi gói đều phát). Dev hook: `__piem.license.enforce(true)`, `.set('pro')`.
+- **Chấm đệm theo hợp âm**: matcher (`piano-core/src/practice.rs`) thêm `looseLeft` — note tay trái khớp mọi phím cùng
+  tên nốt, nên thế đảo / quãng tám khác bản mẫu vẫn đúng; tay phải vẫn đúng phím. Wait mode: nốt tay trái cùng tên trong
+  một nhóm chỉ cần bấm một lần, `satisfied` ghi cao độ trong bài để hình ảnh tô đúng. Bật cho mọi bài có tay trái sinh từ
+  hợp âm (bản đệm "x~kiểu", tầng 2–5 của Tutor); thanh bài hát ghi "Tay trái: thế đảo nào cũng được". 3 test mới.
+- **Nốt rơi** (`ui/FallingNotes.tsx`): nút "Nốt rơi" trên thanh điều khiển thay bảng bản nhạc bằng nốt rơi xuống dải phím
+  2D (thu theo vùng nốt của bài, tối thiểu 2 quãng tám), màu theo tay, số ngón trên thanh nốt, tay app tự phát vẽ mờ;
+  camera chừa chỗ như bảng bản nhạc; nhớ lựa chọn (`piem.falling`).
+- Kiểm chứng: typecheck + build; dựng thử cả 21 bài × mọi kiểu đệm × mọi tầng Tutor (271 bản MusicXML, đủ phách); E2E Edge
+  headless: các trang thư viện (máy tính, điện thoại dọc, tiếng Anh), vào bài học → màn đàn → Quay lại, buổi tập hằng ngày,
+  màn chúc mừng khi xong bài.
+- E2E thêm: bật khoá → bài Pro hiện bảng nâng cấp → dùng thử → bài chạy tiếp; Đệm hát Chờ phím tay trái, bấm Mi3–Sol3–Đô4
+  cho bản mẫu Đô3–Mi3–Sol3 → 3 perfect, 0 sai, sang hợp âm kế; nốt rơi khi phát bài.
+- Chưa có: thanh toán quốc tế (L4); bài hát có bản quyền (cần xin phép) cho Đệm hát. Đã làm sau (2026-11-22): khoá
+  Sáng tác / chia sẻ / đồng bộ bài / hạn mức OMR theo gói (mục *Khoá Pro theo bảng Free / Pro* bên dưới), lời bài hát
+  trên bản nhạc, ảnh bìa sinh tự động.
+
+### Khoá Pro, lời bài hát, ảnh bìa, buổi tập theo khoá (2026-11-22)
+
+- **Sáng tác chỉ cho Pro** (người dùng chốt 2026-11-22, thay dòng "Sáng tác: Free = Piano" của bảng Free / Pro): vào
+  chế độ Sáng tác / sửa bản sao của bài chia sẻ → `gate('compose')` mở bảng nâng cấp (dùng thử xong vào tiếp). Xem link
+  chia sẻ chỉ-xem vẫn mở cho mọi người. Bảng nâng cấp dùng chung ngoài Thư viện: `license/upgrade.ts`
+  (`requestUpgrade`, `gate`, `upgradeFromError`, `requestSignIn`) + `license/UpgradeHost.tsx` dựng một lần trong App.
+- **Máy chủ** (chỉ khi `PIEM_CONTENT_OPEN` tắt): `PUT /api/pieces` (lưu / đồng bộ bài), tạo link chia sẻ, mời sửa chung
+  → 403 `code: "pro_required"` cho Free (đọc, xoá, xuất dữ liệu, link cũ vẫn dùng được); OMR cần đăng nhập (401
+  `sign_in_required`) và đếm trang theo tháng giờ Việt Nam — Free 3, Pro 200 (403 `omr_quota`); `GET /api/license` trả
+  `omrPagesUsed / omrPagesLimit / omrPagesResets` (Tài khoản hiện "đã dùng x/y trang"). Đồng bộ tiến độ học vẫn miễn phí.
+  Lỗi có `code` → app mở bảng nâng cấp / hộp đăng nhập. Trang cộng PDF theo cây trang (`lopdf`), TIFF nhiều trang đếm
+  từng trang; hoàn trang khi huỷ lúc đang chờ / máy chủ không nhận / kết quả từ bộ nhớ đệm (`account/quota.rs`).
+- **Lời bài hát**: trường `lyrics` (theo ô như `chords`; `-` nối âm tiết, `_` nốt không lời) ở `content/` → mục lục / gói
+  → `songXml` vẽ `<lyric>`; Strapi có trường `lyrics`; `validate` kiểm số âm tiết ≤ số nốt từng ô. Bảng bản nhạc bật vẽ lời
+  (`drawLyrics`), nên MusicXML người dùng mở có lời cũng hiện lời. Đã thêm lời nguyên ngữ phạm vi công cộng cho 13 bài
+  (Twinkle ×2, Mary, Hot Cross Buns, London Bridge, Frère Jacques, Happy Birthday, Jingle Bells, Au clair de la lune,
+  Old MacDonald, Row Row, Yankee Doodle, We Wish You); lời dịch tiếng Việt thường còn bản quyền nên không đưa vào.
+- **Ảnh bìa**: `ui/library/CoverArt.tsx` — SVG sinh theo mã bài (màu theo thể loại lệch sắc độ, khuông + nét giai điệu,
+  có / không nối móc), dùng ở thẻ bài hát, trang bài, Tutor.
+- **Buổi tập hằng ngày theo khoá đang học**: xem mục 0.5.0 ở trên.
+
+### Lớp học — bản tối thiểu (2026-11-22, người dùng chọn làm; các mặc định dưới đây chờ duyệt)
+
+- **Ai làm gì**: mở lớp cần Pro / dùng thử khi bật khoá (403 `pro_required`; hết Pro thì lớp cũ vẫn chạy), tối đa 10 lớp
+  đang mở / giáo viên, 60 học sinh / lớp, 200 bài giao / lớp. Học sinh (Free cũng được) vào lớp bằng mã 6 ký tự (không
+  phân biệt hoa thường; 20 lần thử / 30 s); khi vào lớp đồng ý cho giáo viên xem **tóm tắt** tiến độ.
+- **Giáo viên thấy**: tên hiển thị (không có thì phần trước @ của email — không lộ email), ngày tập gần nhất, chuỗi ngày,
+  phút 7 ngày, số bài đã xong, từng bài giao: xong / điểm tốt nhất. Máy chủ tính từ bản tiến độ đồng bộ (giờ Việt Nam,
+  cùng quy tắc chuỗi ngày với app); giáo viên không đọc được bản tiến độ thô.
+- **Bài giao**: mã bài học của khoá ("solo.…", "acc.…", "skill.…") hoặc bước (bài hát "song:…", mức bài tập), tên hiển thị,
+  lời dặn, hạn tuỳ chọn. Xong = `lessons[mã]` có hoặc `best[mã] ≥ 80 %`.
+- **Máy chủ**: `account/classes.rs`, migration 8 (`classes`, `class_members`, `class_assignments`, xoá tài khoản xoá
+  dây chuyền), `/api/classes…`, `/api/me/assignments`, xuất dữ liệu có `classes`. CORS thêm `PATCH` (trước đó
+  `PATCH /api/me` từ app Tauri cũng bị chặn). 4 test đơn vị + 5 test tích hợp (`tests/classes.rs`).
+- **App**: tab **Lớp học** (`ui/library/ClassesPage.tsx`): bài được giao (trạng thái theo tiến độ trên máy, hạn, nút Học
+  → trang bài học / chơi bài hát), vào / rời lớp, mở lớp; trang một lớp: mã (bấm để chép), đổi mã, lưu trữ, xoá, giao
+  bài (chọn bài học theo khoá / bài hát), bảng học sinh. Trang chủ hiện tối đa 3 bài được giao chưa xong.
+- Kiểm chứng: E2E với piem-server chạy ở máy (Edge headless, hai tài khoản): giáo viên Free bị chặn → cấp Pro → mở lớp →
+  học sinh Free vào bằng mã chữ thường → giao "Ngôi sao lấp lánh" → bảng học sinh 0/1 → trang chủ học sinh hiện bài.
+- Chưa có: gói giáo dục (giáo viên mua suất Pro cho học sinh); thông báo khi có bài mới; tài khoản dưới 16 tuổi (cần
+  phụ huynh đồng ý — xem Phần 1); bảng học sinh đọc lại toàn bộ tiến độ mỗi lần mở (60 học sinh ≈ tới 60 MB JSON) —
+  nên lưu tóm tắt sẵn khi lớp lớn.
+
+### Nội dung học qua CMS Strapi/PostgreSQL, bảo vệ nội dung Pro (2026-11-22)
+
+- **Nội dung thành dữ liệu**: khoá Solo / Đệm hát và 25 bài hát chuyển khỏi code sang `content/` (mỗi khoá một tệp, mỗi
+  bài hát một tệp; `content/README.md` cho người soạn). Khoá Luyện kỹ năng vẫn sinh từ `levels.ts`. Mã bài / bài hát giữ
+  nguyên → tiến độ cũ không mất.
+- **Bản phát hành** (`web/src/content/build.ts`): **mục lục công khai** (tên, tóm tắt, mục tiêu, kỹ năng, mã hoạt động,
+  thời lượng, hợp âm dùng trong bài — đủ để liệt kê, tính tiến độ, hiện ổ khoá) + **gói thân bài** (mỗi chương một gói:
+  lý thuyết, mẹo, lời dặn; mỗi bài hát một gói: nốt nhạc). 39 gói, 23 gói Pro. App đóng sẵn `bundled.json` = mục lục +
+  gói miễn phí (74 KB); **gói Pro không bao giờ nằm trong bản build**.
+- **Kho nội dung ở app** (`web/src/content/store.ts`): mục lục / gói đóng sẵn → IndexedDB → máy chủ. Mục lục mới về thì
+  tải lại nền các gói đã có mà đổi sha; gói chưa có tải khi mở bài / bấm học (`ensure`). Bài Pro chưa có quyền: lý thuyết
+  hiện ổ khoá + "Mở khoá"; bài hát Pro: bảng nâng cấp. Cài đặt → Nội dung bài học: phiên bản, gói đã tải, kiểm tra cập
+  nhật, xoá gói đã tải (giữ tiến độ). `songs.ts` tách thành `songDsl.ts` (cú pháp, MusicXML) + thư viện; `SongMeta`
+  (mục lục) / `SongDef` (có nốt); tầng Tutor tính từ mục lục (`tierOutline`).
+- **Máy chủ** (`apps/server/src/account/content.rs`, `license.rs`): `GET /api/content/catalog` (ETag / 304),
+  `GET /api/content/packs/{id}` (gói Pro: 401 chưa đăng nhập, 403 không có quyền; `Cache-Control: private`),
+  `PUT /api/content/publish` (Bearer `PIEM_CONTENT_TOKEN`, kiểm mục lục ↔ gói, ghi `release.json` + giữ bản trước);
+  bảng `entitlements` (migration 2), `GET /api/license`, `POST /api/license/trial`, lệnh `piem-server grant <email>
+  <pro|free> [ngày]`. 4 test tích hợp mới (phát hành, 401 / 403, dùng thử một lần, hết hạn, cấp / thu hồi, bản xem trước).
+- **CMS = Strapi 5.63.0 + PostgreSQL 17** (`cms/strapi/`, `scripts/cms-strapi.mjs`, service `cms` + `cms-db` trong
+  `deploy/pi/compose.yml`). Directus đã bỏ: từ 12.0 nó khoá quyền theo dòng và số tài khoản sau license key, còn bản
+  11.17.4 thì hết đường vá. Strapi MIT, quyền "is creator" miễn phí, không giới hạn tài khoản.
+  - Schema dạng code: 4 collection (`courses`, `units`, `lessons`, `songs`; chữ hai ngôn ngữ = cặp trường `_vi` / `_en`),
+    component lặp `lesson.objective` / `lesson.theory-card` / `lesson.activity`. Bài học và bài hát bật bản nháp: sửa bài
+    đã xuất bản chỉ tạo bản nháp, không lọt ra bản phát hành cho tới khi biên tập viên bấm Xuất bản.
+  - `cms:setup` dựng vai trò **PiEm · Biên tập** (toàn quyền, duyệt) và **PiEm · Giáo viên** (đọc khoá / chương; tạo bài;
+    chỉ sửa / xoá bài của mình khi chưa xuất bản; đặt `Trạng thái soạn = cho_duyet`; không tự xuất bản), cộng nhãn tiếng
+    Việt cho màn hình soạn. Chạy lại được.
+  - `cms:seed` nạp `content/`; `cms:pull` kéo bài **đã xuất bản** về; `validate` kiểm tra bằng chính code của app (bài hát
+    đủ phách, hợp âm, mọi kiểu đệm hợp nhịp, mọi tầng Tutor, mã hoạt động tồn tại, id không trùng, chữ có tiếng Việt,
+    chương miễn phí không dùng bài Pro); `release` = pull + validate + build + gửi lên máy chủ — có lỗi thì dừng, không
+    ghi `content/`, không gửi.
+  - PostgreSQL `jsonb` tự sắp lại thứ tự key bên trong sơ đồ (`kind`, `from`, `marks`…), nên `cms.mjs` chuẩn hoá JSON
+    (sắp xếp key mọi object, mảng giữ nguyên thứ tự) trước khi ghi `content/`. Lần pull thứ hai khớp từng byte.
+  - Middleware `global::forbidden` đổi `ForbiddenError` / `PolicyError` của Content Manager từ 500 thành **403**; dữ liệu
+    không bị ghi khi bị chặn. Super Admin đầu tiên tạo từ `CMS_ADMIN_EMAIL` / `CMS_ADMIN_PASSWORD` lúc bootstrap, nên trang
+    đăng ký admin không bị lộ khi CMS ra Internet.
+- **Nguyên nhân Content Manager kẹt `Loading content`** (đã cô lập theo từng tầng trên PostgreSQL sạch, cùng script
+  Playwright):
+  - Strapi vanilla 5.63 (không schema) mở Content Manager trong 5 giây (`aria-busy = null`).
+  - Thêm 1 collection, rồi đủ 4 collection + quan hệ, rồi component lặp: đều mở trong 5 giây.
+  - Bản cũ treo vì cây dependency trộn phiên bản (`@strapi/strapi` 5.61 kéo `@strapi/core` 5.63, plugin 5.61) cộng với
+    SQLite: `path.join()` ghép `/data/data.db` thành `/opt/app/data/data.db` nên container không ghi được volume.
+  - Bản cuối (`piem-cms:latest`, PostgreSQL, đủ schema): danh sách 50 dòng, trang sửa bài mở được, nhãn tiếng Việt đúng
+    (`Mã`, `Trạng thái soạn`, `Tên (tiếng Việt)`…). Hai 404 còn lại là request tuỳ chọn của Strapi (AI localization job,
+    preview URL) — không cài plugin AI và không cấu hình preview, không ảnh hưởng soạn bài.
+- Kiểm chứng trên image production + PostgreSQL sạch: `cms:setup` chạy được, seed 2 khoá / 14 chương / 64 bài học / 25 bài
+  hát, pull thứ hai **giống hệt từng byte**, quyền Giáo viên **14/14** (đọc khoá, không tự xuất bản, tạo nháp, ghi người
+  soạn, sửa bài của mình, gửi duyệt, không xuất bản, 403 khi sửa / xoá bài người khác và dữ liệu không đổi, không sửa
+  chương, biên tập viên xuất bản được, sửa của giáo viên không lọt vào bản đã xuất bản).
+- **Phát hành khi bấm Xuất bản** (2026-11-22, người dùng chốt "chỉ đẩy lên máy chủ"): service `cms-release`
+  (`scripts/cms-release-hook.mjs`, `deploy/pi/cms-release.Dockerfile`) nhận webhook Xuất bản / Gỡ xuất bản / Xoá của
+  Strapi (bí mật `x-piem-hook`, `cms:setup` đăng ký khi có `CMS_RELEASE_HOOK_URL` + `CMS_RELEASE_HOOK_SECRET`), gom các
+  lần bấm trong 20 giây rồi chạy `cms.mjs release`; lỗi kiểm tra → không gửi, server giữ bản cũ; `GET /status` xem lượt
+  gần nhất. `content/` trong repo không tự cập nhật (chạy `cms:pull` tay). Chưa thử với Strapi thật trên Pi.
+- Chưa có: giáo viên đăng ký dạy online (tài khoản giáo viên PiEm gắn với user Strapi); media (video, giọng hát) + dọn dẹp theo dung
+  lượng — để phase sau; thanh toán (L3 / L4) ghi vào bảng `entitlements`. PiEm server vẫn dùng SQLite riêng trong
+  `piem-data`; PostgreSQL chỉ dành cho CMS.
 
 ## Kế hoạch: bài học cho người mới (một phần đã làm — xem mục trên)
 
@@ -446,6 +609,466 @@ Hỗ trợ BLE MIDI theo nền tảng:
 - Hành vi khác nhau giữa hãng (chế độ Bluetooth MIDI phải bật tay, đàn chỉ nhận một kết nối) → gợi ý trong app, test trên đàn thật.
 - Phát bài ra đàn qua BLE: băng thông thấp, đoạn nhạc dày có thể trễ → giới hạn mật độ / cảnh báo; ưu tiên chiều vào (chơi, chấm điểm).
 - Cần thiết bị thật để kiểm chứng; máy dev chưa có đàn BLE.
+
+## Kế hoạch: chế độ Sáng tác cho nhạc sĩ (đã làm E0–E7, chưa phát hành)
+
+### Trạng thái (2026-11-22)
+
+- Đã làm: lõi Rust (`notation::{engrave,quantize}`, `compose`: MusicXML nhiều bè + lời, MIDI vào/ra, nhập MusicXML mọi part, `merge3`), lõi TS (`web/src/compose/`), InstrumentRack + mẫu FluidR3 (CC-BY 3.0) + `renderToWav`, PianoRoll, màn hình Sáng tác, server tài khoản / bài / lịch sử / chia sẻ / mời sửa / tiến độ học, đồng bộ offline-first + gộp 3 chiều, link chia sẻ chỉ xem.
+- Kiểm chứng: `cargo test -p piano-core` 116 test, `-p piem-server` 30 test; E2E thật (Edge headless + server dev) 9/9 mục: vẽ / sửa / hoàn tác / phát, thu MIDI + lượng tử hoá (9/9 nốt đúng), nhiều bè + lời → MusicXML / MIDI / WAV / .piem, Luyện bài này, tự lưu, đồng bộ + 409 + bản xung đột, link chỉ xem + tắt link, chế độ cũ không hỏng, bố cục 1400×800 / 1067×480 / 400×860, tiếng Anh.
+- Pan bè piano chính: đã mở (sampler piano có StereoPannerNode, chỉ Sáng tác đặt, rời Sáng tác trả về giữa; WAV có pan).
+- **Dấu lặp (đang làm)**: `Composition.bars` (|: :| ×N, khung volta, segno / coda, D.C. / D.S., To Coda, Fine) — nốt lưu theo thứ tự viết, phát / xuất MIDI trải ra bằng `musicxml::repeats::expand` (cùng thuật toán với bản phát MusicXML); MusicXML ghi / đọc dấu lặp; sửa trên thước piano roll.
+- Còn lại: chưa thử trên thiết bị thật / đàn thật, SMTP Gmail thật, Google thật.
+- **E8 (2026-11-22)**: *Thu tự do* (menu ⋯ → Khi thu): không phát bài, không gõ nhịp, thời điểm theo đồng hồ máy; dừng thì
+  `compose/tempoEstimate.ts` đoán nhịp độ (độ thẳng hàng theo lưới nửa phách × độ phủ phách, theo cửa sổ 8 giây, tiên
+  nghiệm quanh 100 BPM) rồi dò phách (chịu nhanh / chậm dần) và đặt nốt theo phách vào ô bắt đầu thu; bài trống thì đặt
+  nhịp độ bài = nhịp vừa chơi. Dải "nhịp độ đoán được" có ÷2 / ×2 / gõ BPM (đặt lại nốt, một bước hoàn tác). Giới hạn:
+  nốt đen ở 160 BPM trùng hệt móc đơn ở 80 (thuật toán chọn 80); bài toàn nốt trắng / tròn quá thưa để đoán — dùng ô BPM.
+  Thử tổng hợp: 12 kiểu nhịp (nốt đen 72 / 120 / 160, nhịp trộn móc đơn, chấm dôi, 3/4, trôi nhịp 12 %, lệch ±40 ms) —
+  sai số vị trí ≤ 0,11 phách; E2E Twinkle 100 BPM: 14/14 nốt đúng phách. *Lượng tử hoá nối liền* khi thu (cả thu thường):
+  cuối nốt gần đầu nốt kế (≤ một ô lưới hoặc 25 % quãng, tối đa một phách) kéo tới đúng nốt kế, còn lại làm tròn cuối nốt
+  theo lưới — khuông không còn đầy dấu lặng ngắn. *Sửa thẳng trên khuông*: bấm giữ nốt trên bảng bản nhạc rồi kéo lên /
+  xuống → dời theo bậc hoá biểu (nhãn "+n bậc", thả mới áp dụng; kéo < 6 px = bấm).
+
+### Đã chốt (2026-11-21)
+
+| Câu hỏi | Chốt |
+|---|---|
+| Phạm vi nhạc cụ | **Tất cả**: piano 2 khuông là trung tâm, thêm được bè giai điệu / giọng hát có **lời**, và các nhạc cụ khác (dây, kèn, bass, trống…) |
+| Cách nhập làm trước | **Piano roll trước**; nhập từng bước và sửa trên khuông làm sau |
+| Lưu / chia sẻ | **Tất cả**: xuất tệp + tài khoản, đồng bộ giữa các máy, chia sẻ bằng đường link |
+| Đăng nhập | Mã 6 số / link qua email (SMTP cấu hình bằng biến môi trường) + Google (bản web); Apple khi lên iOS |
+| Máy chủ | Máy chủ nhà (`apps/server` + SQLite trong Docker, sau Cloudflare Tunnel); chuyển VPS khi người dùng tăng |
+| Khám phá | Không có trang công khai — chỉ ai có link mới xem được |
+
+### Mục tiêu
+
+Nhạc sĩ / người chơi đàn ghi lại ý tưởng và viết trọn một bản nhạc ngay trong app: chơi vào (đàn MIDI, micro, bàn phím
+máy tính, chạm phím 3D) hoặc vẽ nốt, nghe lại (piano Salamander + nhạc cụ khác), thấy khuông nhạc cập nhật theo, rồi xuất
+MIDI / MusicXML / WAV / PDF, gửi đường link cho người khác nghe / xem / luyện, hoặc mở bản vừa viết ở chế độ Luyện tập.
+Piano vẫn là nhạc cụ chính (phím 3D, bàn tay ảo, chấm điểm chỉ áp cho bè piano); các bè khác là đệm do app phát.
+Không cố thành DAW (không thu audio, không hiệu ứng / mix nhiều kênh) hay MuseScore đầy đủ: tập trung vào
+**ghi ý tưởng nhanh → chỉnh → nghe / luyện → chia sẻ**.
+
+Tiêu chí: từ lúc bấm **Sáng tác** đến lúc nghe lại 8 ô nhịp vừa chơi < 30 s; mọi thao tác hoàn tác được; không mất bài khi
+tắt app đột ngột; bản xuất MusicXML (nhiều bè, có lời) mở đúng trong MuseScore; bài sửa trên máy tính hiện trên điện thoại
+trong vài giây khi có mạng, sửa lúc mất mạng vẫn được.
+
+### Mô hình dữ liệu: `Composition` (thời gian nhạc, không phải giây)
+
+`Song` hiện tính bằng giây (đã áp tempo) — hợp để phát, không hợp để sửa (đổi tempo là phải tính lại mọi nốt, khuông nhạc
+phải lượng tử hoá đoán lại). Bài sáng tác lưu theo **tick** (480 / phách đen) và chỉ đổi sang `Song` khi phát:
+
+```ts
+interface Composition {
+  version: 1; id: string; title: string; composer?: string; created: number; modified: number;
+  ppq: 480;
+  meters: { tick: number; beats: number; beatType: number }[];   // tick luôn ở đầu ô nhịp
+  tempos: { tick: number; bpm: number }[];                        // bpm theo phách đen
+  keys:   { tick: number; fifths: number; mode: 'major' | 'minor' }[];
+  parts:  Part[];                                                 // parts[0] mặc định là piano
+  marks:  { tick: number; text: string; kind: 'section' | 'chord' | 'text' }[];  // chung cho cả bài
+}
+interface Part {
+  id: string; name: string;
+  instrument: string;            // khoá trong thư viện âm thanh: 'piano' | 'voice' | 'strings' | 'flute' | 'bass' | 'drums'…
+  program?: number;              // General MIDI program khi xuất MIDI (trống: kênh 10)
+  staves: 1 | 2;                 // piano 2 khuông (R = khuông 1, L = khuông 2); bè khác 1 khuông
+  clef?: 'treble' | 'bass' | 'treble8vb' | 'percussion';
+  transpose?: number;            // nhạc cụ dịch giọng (kèn Si giáng…): ghi khuông lệch so với tiếng thật
+  volume: number; pan: number; muted: boolean; solo: boolean;
+  notes: { id: string; tick: number; dur: number; midi: number; vel: number;   // vel 1..127
+           staff: 1 | 2; voice?: 1|2|3|4; finger?: 1|2|3|4|5; spell?: -2|-1|0|1|2;
+           lyric?: { text: string; syllabic: 'single' | 'begin' | 'middle' | 'end'; extend?: boolean }[]; // mỗi phần tử một lời (lời 1, lời 2…)
+         }[];
+  pedal?: { tick: number; down: boolean }[];                       // chỉ piano
+  dynamics?: { tick: number; mark: 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff' | 'cresc' | 'dim'; staff: 1 | 2 }[];
+}
+```
+
+- `compositionToSong()` (tempo map tick → giây, `measures` sinh từ `meters`) dựng **hai phần**: `Song` của bè piano (đúng
+  hợp đồng hiện tại → Player, phím 3D, bàn tay, minimap, gõ nhịp, PracticeController không đổi) + danh sách bè đệm
+  (`{ instrument, volume, pan, notes }`) mà Player phát qua sink riêng của từng nhạc cụ. Luyện tập: bè piano như bài thường,
+  bè đệm luôn phát (như tay còn lại hiện nay). Bài không có bè piano → chỉ nghe, không luyện.
+- Piano: `staff` 1 / 2 = tay phải / trái do người dùng quyết; nốt mới tự gán theo Đô giữa / tay đang chọn, đổi được.
+- `spell` chỉ lưu khi người dùng ép cách viết (Fa♯ ↔ Sol♭); mặc định đánh vần theo hoá biểu (`notation::key::spell`).
+- Trống: `midi` theo bảng trống General MIDI (36 = kick, 38 = snare, 42 = hi-hat…), khuông bộ gõ.
+- Mọi phần tử có `id` ổn định → cần cho hoàn tác, chọn, và **gộp thay đổi khi đồng bộ**.
+
+### Âm thanh nhiều nhạc cụ
+
+- `Player` hiện đẩy mọi nốt vào một `VoiceSink`. Thêm `InstrumentRack`: mỗi nhạc cụ một sink (cùng AudioContext, cùng
+  đồng hồ), qua `GainNode` + `StereoPannerNode` theo `volume` / `pan`, tắt / solo từng bè. Player lên lịch nốt của mọi bè
+  trong cùng vòng lập lịch (như tíc gõ nhịp) → đúng tốc độ / lặp A–B / tua.
+- Thư viện mẫu âm tải khi cần (như Salamander): mỗi nhạc cụ vài nốt mẫu, dịch cao độ giữa các mẫu. Ứng viên: **VSCO 2 CE**
+  (CC0, dây / gỗ / đồng / bộ gõ), General MIDI soundfont dạng mẫu rời cho phần còn lại. **Kiểm lại giấy phép từng bộ trước
+  khi dùng** (tránh CC-BY-SA / phi thương mại); ghi nguồn trong Cài đặt → Thông tin như Salamander.
+- **Giọng hát**: không tổng hợp tiếng hát có lời (ngoài phạm vi, chất lượng kém); bè giọng phát bằng tiếng "aah" (hợp
+  xướng) hoặc tiếng sáo, lời chỉ hiện trên khuông và trên thanh lời chạy theo khi phát (kiểu karaoke).
+- Xuất MIDI ra đàn (`MidiOutSink`): mỗi bè một kênh MIDI + program change, để đàn / module ngoài tự phát.
+
+### Ghi khuông nhạc: tách `notation` thành 2 tầng
+
+`piano-core/src/notation` hiện làm cả lượng tử hoá (giây → tick) lẫn dựng MusicXML cho một part piano. Tách ra:
+
+- `notation::engrave` — **tick → MusicXML, nhiều part**: chia bè, nối dấu qua vạch nhịp, chia hình nốt theo phách, liên ba,
+  ngón, pedal; thêm hoá biểu / nhịp / tempo đổi giữa bài, khoá theo nhạc cụ, nhạc cụ dịch giọng, khuông bộ gõ (`<unpitched>`),
+  **lời** (`<lyric>` + `<syllabic>` + `<extend>`, nhiều lời), ký hiệu hợp âm (`<harmony>`), chữ đoạn (`<rehearsal>`),
+  cường độ (`<dynamics>`, `<wedge>`), `<score-instrument>` + `<midi-instrument>` theo `program`.
+- `notation::quantize` — giây → tick như hiện nay, rồi gọi `engrave` (bài MIDI vẫn chạy y như cũ, test cũ phải qua).
+- WASM mới: `composition_to_musicxml`, `composition_to_midi` (SMF type 1 bằng `midly`: track tempo + một track mỗi bè
+  — piano có thể tách 2 track tay — program, kênh, nhịp, hoá biểu, pedal, lời dạng `Lyric` meta), `import_composition`
+  (MIDI: mỗi track/kênh một bè, dùng `quantize`; MusicXML: đọc **mọi part** kèm lời — `parse_musicxml` hiện chỉ lấy part piano
+  nên cần đường đọc riêng dùng lại `musicxml::dom`).
+
+Phần sửa (lệnh, hoàn tác, chọn) viết bằng TS — cần nhanh từng thao tác và gắn chặt UI; phần dịch / xuất ở Rust để có test.
+
+### Cách nhập nốt (theo thứ tự làm)
+
+1. **Piano roll — làm đầu tiên**, dùng được cả chuột lẫn cảm ứng: Canvas 2D như Minimap, trục ngang = thời gian (lưới
+   ô nhịp / phách), trục dọc = phím (cột phím đàn bên trái, bấm để nghe; bè trống thì là danh sách tên trống). Công cụ:
+   Vẽ / Chọn / Xoá; kéo để dời, kéo mép để đổi độ dài, Alt-kéo để nhân bản; khung chọn nhiều nốt; bám lưới (1/4 … 1/32,
+   liên ba, tắt); làn cường độ và làn pedal bên dưới. Danh sách bè bên trái: chọn bè đang sửa, các bè khác hiện mờ
+   (bật / tắt), màu theo bè (bè piano: màu tay như trong app). Điện thoại: nhấn giữ để chọn, chụm 2 ngón để zoom.
+2. **Thu trực tiếp**: đếm vào + gõ nhịp (đã có), chơi theo đàn MIDI / micro / bàn phím máy tính vào bè đang chọn; thời điểm
+   lấy từ InputRouter (đã quy về đồng hồ chung, trừ độ trễ đầu vào). Thu đè (overdub), thu trong vòng lặp A–B (mỗi vòng một
+   lớp, giữ lớp tốt nhất hoặc gộp), bè piano tự tách tay theo Đô giữa hoặc ép tay. Sau khi thu: **lượng tử hoá** tuỳ chọn
+   (lưới, độ mạnh 0–100 %, chỉ đầu nốt / cả cuối nốt) — bản gốc giữ để hoàn tác. Thu tự do không gõ nhịp rồi đoán tempo /
+   vạch nhịp: giai đoạn sau (khó).
+3. **Lời**: chọn bè, bấm nốt đầu rồi gõ lời — dấu cách sang nốt kế, `-` tách âm tiết (vẽ gạch nối), `_` kéo dài; Tab sang
+   lời 2. Tiếng Việt có dấu gõ bình thường (mỗi chữ một âm tiết nên hợp với dấu cách).
+4. **Nhập từng bước** (kiểu MuseScore, làm sau piano roll): chọn trường độ (phím 1–7, `.` chấm dôi, `T` liên ba), bấm phím
+   trên đàn MIDI / bàn phím máy tính / phím 3D → nốt đặt tại con trỏ, con trỏ tiến; giữ nhiều phím = hợp âm; `0` = dấu
+   lặng; `Backspace` lùi.
+5. **Khuông nhạc**: OSMD vẽ lại sau mỗi lần sửa (dừng tay 300 ms, vẽ ở khung ẩn rồi đổi để không nhấp nháy); bấm nốt trên
+   khuông → chọn nốt tương ứng trong piano roll. Sửa thẳng trên khuông (kéo nốt lên xuống) để cuối — sửa nặng thì
+   "Mở bằng MuseScore" (đã có) qua MusicXML xuất ra.
+
+### Công cụ nhạc sĩ
+
+- Chép / dán / nhân bản theo nốt hoặc theo ô nhịp (mọi bè hoặc bè đang chọn); chèn / xoá ô nhịp (dời phần sau của mọi bè);
+  đảo, dịch giọng (nửa cung / quãng 8, theo hoá biểu hoặc tuyệt đối); đổi cường độ hàng loạt; kéo dài / thu ngắn (×2, ×½);
+  chép giai điệu sang bè khác (vd. tay phải piano → bè sáo).
+- **Hỗ trợ hoà âm**: chọn giọng → phím 3D / piano roll tô các nốt trong gam, tuỳ chọn "chỉ cho nốt trong gam"; bảng hợp
+  âm theo bậc (I–vii°, dùng `learn/theory.ts`) — bấm là chèn hợp âm (khối / rải / Alberti / waltz) vào tay trái hoặc bè đệm;
+  nhận ký hiệu hợp âm từ nốt đã chơi để ghi lên khuông; mẫu trống có sẵn (pop 4/4, ballad, waltz) cho bè trống.
+- Đoạn (Intro / A / B / Điệp khúc) làm mốc: nhảy tới, lặp đoạn khi viết, kéo cả đoạn.
+- Gán ngón tự động cho bè piano (Viterbi đã có); sửa ngón từng nốt.
+- Hoàn tác / làm lại không giới hạn trong phiên (lệnh dạng diff, không chụp cả bài), phím tắt chuẩn
+  (Ctrl+Z / Y / C / V / D / A, Delete, mũi tên = dời nửa cung / một ô lưới, Shift+mũi tên = quãng 8 / một ô nhịp).
+
+### Lưu, xuất
+
+- **Tệp `.piem`** (JSON có `version`, gzip) — định dạng gốc, giữ được mọi thứ (ID, bè, lời, đoạn, cài đặt lưới / zoom).
+- Tự lưu mỗi lần sửa (gộp 2 s) **trên máy trước** (offline-first): web / Android dùng IndexedDB, desktop ghi vào thư mục
+  dữ liệu app (lệnh Tauri) + giữ vài bản trước để khôi phục. Màn hình **Bài của tôi**: danh sách, tìm, đổi tên, nhân bản,
+  xoá (thùng rác 30 ngày), trạng thái đồng bộ từng bài.
+- Xuất: **MIDI**, **MusicXML / .mxl**, **WAV** (dựng offline bằng `OfflineAudioContext` + InstrumentRack, có pedal),
+  **PDF / in** (SVG của OSMD ở chế độ trang, chọn in cả tổng phổ hoặc từng bè). Desktop: hộp lưu tệp; web / Android: tải
+  về / chia sẻ hệ thống.
+- **Luyện bài này**: mở bài đang viết ở chế độ Luyện tập / Chờ phím (bè piano + bè đệm), quay lại thì về đúng chỗ đang sửa.
+
+### Tài khoản, đồng bộ, chia sẻ
+
+**Máy chủ**: mở rộng `apps/server` (axum, đã có) thành API chung — OMR (đã có) + tài khoản + bài + chia sẻ; SQLite
+(`sqlx`) cho dữ liệu, nội dung bài lưu dạng JSON nén trong DB (bài cỡ vài chục–vài trăm KB). Chạy trong Docker cạnh nginx
+trên máy chủ nhà qua Cloudflare Tunnel như bản web (`deploy/pi/`) → `/api` hết trả 503. Sao lưu SQLite hằng ngày ra ngoài máy.
+
+- **Đăng nhập**: đường link qua email (magic link, không mật khẩu) + Google; phiên bằng token lưu ở app (desktop:
+  kho bí mật hệ điều hành qua Tauri; web: cookie HttpOnly). Cùng tài khoản này dùng luôn cho **đồng bộ tiến độ học**
+  (việc đang để ngỏ ở phần Bài học).
+- **Đồng bộ** (offline-first): mỗi bài có `rev` trên máy chủ. App đẩy bài đã đổi khi có mạng (gộp 5 s), kéo bài mới khi mở
+  app / quay lại app / mỗi 60 s. Hai máy cùng sửa một bài khi mất mạng → **gộp 3 chiều theo `id`** (bản chung gần nhất ↔
+  bản máy ↔ bản máy chủ: thêm / xoá / sửa nốt khác nhau thì gộp được; cùng sửa một nốt thì lấy bản mới hơn và giữ bản kia
+  thành "Bản xung đột" để người dùng chọn). Lịch sử phiên bản trên máy chủ (giữ 30 ngày), khôi phục được.
+- **Chia sẻ bằng link**: `https://piano.dainn.online/s/<mã>` (mã ngẫu nhiên ≥ 128 bit) mở bản web ở chế độ **chỉ xem**:
+  nghe, xem tổng phổ, phím 3D + bàn tay, Luyện tập bè piano, tải MIDI / PDF; nút "Lưu bản sao để sửa" (cần đăng nhập).
+  Quyền: tắt link bất cứ lúc nào, tuỳ chọn cho tải tệp hay không; link trỏ tới bản chụp lúc chia sẻ hoặc luôn bản mới nhất.
+  Mở link trong app desktop / Android (deep link) nếu đã cài.
+- **Mời sửa chung** (không đồng thời): chia sẻ với email cụ thể quyền sửa, dùng cùng cơ chế đồng bộ / gộp ở trên.
+  Sửa đồng thời thời gian thực (CRDT, thấy con trỏ người khác) **không làm** trong kế hoạch này.
+- An toàn: giới hạn cỡ bài (vd. 5 MB) và số bài, giới hạn tần suất API, kiểm tra JSON theo schema phía server, không lưu
+  gì ngoài email + bài; xoá tài khoản xoá hết dữ liệu.
+
+### Giao diện
+
+- Nút **Sáng tác** cạnh Mở bài / Học. Chế độ sáng tác thay dock dưới bằng: thanh công cụ (công cụ, trường độ, lưới,
+  Thu ●, giọng / nhịp / tempo, hoàn tác, Chia sẻ) + danh sách bè (thêm bè, nhạc cụ, âm lượng, tắt / solo) + piano roll;
+  panel bản nhạc (phím `N`) hiện tổng phổ hoặc chỉ bè đang chọn.
+- Đàn 3D thu nhỏ lại nhưng vẫn hiện (phím đang kêu của bè piano — hoặc bè đang chọn nếu là nhạc cụ có phím, bàn tay, chạm để
+  nhập nốt); nút ẩn đàn để piano roll chiếm chỗ. Camera Theo nhạc dùng nguyên CameraRig.
+- Điện thoại ngang: piano roll + thanh công cụ thu gọn (một hàng biểu tượng), danh sách bè thành menu; điện thoại dọc: xem,
+  nghe, thu và nhập từng bước — sửa piano roll khuyến khích xoay ngang.
+- Ra khỏi chế độ sáng tác không cần hỏi lưu (đã tự lưu); mở bài khác từ Mở bài → bài sáng tác vẫn nằm trong Bài của tôi.
+
+### Kiến trúc
+
+```
+web/src/compose/
+  model.ts            Composition / Part, ID, tra ô nhịp / phách ↔ tick, tick ↔ giây theo tempo map
+  commands.ts         lệnh sửa (thêm / xoá / dời / đổi độ dài / dịch giọng / lượng tử hoá / lời…) trả về diff đảo ngược được
+  history.ts          ngăn xếp hoàn tác, gộp thao tác kéo liên tục thành một bước
+  ComposeController   trạng thái chế độ (bè, công cụ, chọn, con trỏ, lưới), nối Player / InputRouter / camera / OSMD
+  recorder.ts         thu trực tiếp, overdub, vòng lặp, lượng tử hoá
+  stepInput.ts        nhập từng bước
+  lyrics.ts           gõ lời, tách âm tiết
+  harmony.ts          gam, hợp âm theo bậc, mẫu đệm, mẫu trống, đoán hợp âm
+  storage.ts          IndexedDB / Tauri fs, tự lưu, bản khôi phục, `.piem`
+  sync.ts             hàng đợi đẩy / kéo, gộp 3 chiều, bản xung đột
+  export.ts           MIDI / MusicXML / WAV / PDF
+web/src/audio/InstrumentRack.ts, instruments/   sink theo nhạc cụ, nạp mẫu âm khi cần
+web/src/account/      đăng nhập, phiên, API client (dùng chung cho đồng bộ tiến độ học)
+ui/compose/           ComposeToolbar, PartList, PianoRoll (canvas), VelocityLane, PedalLane, LyricEditor, ChordPalette,
+                      MyPieces, ShareDialog, SharedView
+crates/piano-core/src/notation/{engrave,quantize}.rs, compose.rs (Composition ↔ Song, SMF writer, import nhiều part, merge 3 chiều)
+apps/server/src/      auth.rs, pieces.rs (CRUD + rev + lịch sử), share.rs, db.rs (SQLite, migration)
+```
+
+Gộp 3 chiều viết bằng Rust trong `piano-core` → cùng một mã chạy ở app (WASM) và máy chủ, test một lần.
+Không đổi PracticeController; Player chỉ thêm đường phát bè đệm.
+
+### Lộ trình
+
+| Giai đoạn | Nội dung | Kiểm chứng |
+|---|---|---|
+| **E0. Mô hình + dịch** | `Composition` / `Part` (nhiều bè ngay từ đầu để khỏi đổi định dạng sau), `compositionToSong`; tách `notation` thành `engrave` / `quantize`; `composition_to_musicxml`, `composition_to_midi`, `import_composition` | Test cũ của `notation` vẫn qua; vòng tròn Composition → MusicXML → `parse_musicxml` → Song khớp `compositionToSong` cho bè piano (cao độ, thời điểm ±1 ms, tay); MIDI → Composition → MIDI giữ nguyên nốt |
+| **E1. Piano roll (bè piano)** | Vẽ / chọn / dời / đổi độ dài / xoá, lưới, làn cường độ / pedal, hoàn tác, phát + phím 3D, tự lưu, Bài của tôi | Viết 8 ô nhịp bằng chuột trên máy tính và bằng chạm trên điện thoại; tắt app giữa chừng → mở lại còn nguyên; 5.000 nốt vẫn cuộn / kéo 60 fps |
+| **E2. Thu** | Đếm vào, thu MIDI / micro / bàn phím máy tính, overdub, vòng lặp, lượng tử hoá | `midiInject` chơi demo theo gõ nhịp → sau lượng tử hoá trùng bài gốc; overdub tay trái lên tay phải đã thu |
+| **E3. Khuông nhạc + nhạc lý** | OSMD vẽ trực tiếp, chọn đồng bộ khuông ↔ piano roll, giọng / nhịp / tempo đổi giữa bài, gam, bảng hợp âm, mẫu đệm, đoạn, chép / dán ô nhịp, dịch giọng | Bài đổi 4/4 → 3/4 và đổi giọng giữa bài hiện đúng trên khuông và trong MuseScore; vẽ lại ≤ 300 ms với 100 ô nhịp |
+| **E4. Nhiều bè + lời** | InstrumentRack, thư viện mẫu âm (đã kiểm giấy phép), danh sách bè, bè giọng + gõ lời, khoá / nhạc cụ dịch giọng, bè trống + mẫu trống, MIDI out nhiều kênh | Bài giọng hát (lời tiếng Việt) + piano + bass + trống: phát đúng nhịp, tổng phổ có lời đúng âm tiết, mở đúng trong MuseScore; luyện bè piano trong khi app phát 3 bè còn lại |
+| **E5. Xuất + mở bài có sẵn** | MIDI, MusicXML, WAV, PDF (tổng phổ / từng bè); mở MIDI / MusicXML (mọi part) / bài OMR ra sửa; Luyện bài này; nhập từng bước | File xuất mở đúng trong MuseScore và một DAW; WAV khớp tiếng phát trong app; bài OMR sửa nốt sai rồi luyện được; gõ lại Ode to Joy bằng nhập từng bước |
+| **E6. Tài khoản + đồng bộ** | `apps/server`: SQLite, đăng nhập email / Google, API bài + `rev` + lịch sử; `sync.ts` + gộp 3 chiều; đồng bộ tiến độ học; triển khai lên máy chủ nhà | Sửa trên desktop → điện thoại thấy trong ≤ 60 s; hai máy sửa khác chỗ lúc mất mạng → gộp đủ; sửa cùng nốt → có Bản xung đột; fuzz gộp 3 chiều không mất nốt |
+| **E7. Chia sẻ** | Link chỉ xem, chế độ SharedView trên web, lưu bản sao, mời sửa theo email, tắt link, deep link vào app | Mở link ở trình duyệt chưa đăng nhập: nghe / xem / luyện được; tắt link → 404; người được mời sửa → chủ bài thấy thay đổi |
+| E8. Hoàn thiện | Bố cục điện thoại, phím tắt trong Cài đặt, đa ngôn ngữ (`en.ts`), thu tự do đoán tempo, sửa thẳng trên khuông | Quét chữ tiếng Anh; dùng thử với 2–3 người viết nhạc thật, ghi chỗ vướng |
+
+E0–E3 dùng được ngay cho người viết piano; E4 mở rộng nhạc cụ; E6–E7 cần máy chủ chạy ổn định nên làm sau cùng.
+
+### Rủi ro
+
+- **Ghi khuông đúng như người viết muốn** (bè, nối dấu, dấu hoá, lời) khó hơn phát; tick chính xác nên không phải đoán như
+  MIDI, nhưng vẫn cần cho ép bè / cách viết khi tự động sai. Sửa phức tạp → MuseScore.
+- **OSMD vẽ lại chậm** với tổng phổ nhiều bè, bài dài → chỉ vẽ lại khi dừng tay, đo ở E3 / E4; nếu chậm thì vẽ riêng vùng
+  ô nhịp quanh chỗ sửa hoặc chỉ vẽ bè đang chọn.
+- **Mẫu âm nhạc cụ**: giấy phép (cần CC0 / tương thích), dung lượng tải (mỗi nhạc cụ vài MB → chỉ tải khi bài dùng),
+  bộ nhớ trên điện thoại khi nhiều bè.
+- **Lượng tử hoá bản thu tự do** dễ sai nhịp (đã thấy ở MIDI → bản nhạc) → mặc định thu theo gõ nhịp.
+- **Micro chơi tự do** (không có gợi ý bản nhạc) độ bắt thấp hơn (hợp âm ~0,67) → ghi rõ: thu bằng micro hợp giai điệu đơn.
+- **Máy chủ nhà** cho tài khoản / bài của người khác: mất điện / mạng là không đồng bộ được (app vẫn chạy offline), cần sao lưu
+  và giám sát; dữ liệu cá nhân (email) → chính sách riêng tư, xoá tài khoản. Nếu người dùng tăng thì chuyển lên VPS.
+- **Gộp 3 chiều** sai là mất bài của người dùng → luôn giữ lịch sử phiên bản trên máy chủ và bản xung đột, test fuzz.
+- Phạm vi rất rộng (8 giai đoạn) → mỗi giai đoạn phát hành được riêng, không chờ xong hết.
+
+### Câu hỏi mở
+
+- Dịch vụ gửi email (SMTP) cho mã đăng nhập: chưa chọn — chạy được ở chế độ dev (in mã ra log) trong lúc chờ.
+- Google Client ID cho đăng nhập Google trên web: cần tạo trong Google Cloud Console.
+
+## Kế hoạch: người dùng và giấy phép (chưa làm)
+
+### Đã chốt (2026-11-22)
+
+| Câu hỏi | Chốt |
+|---|---|
+| Mô hình giá | Freemium + Pro theo tháng / năm + mua đứt; bảng Free / Pro như dưới; dùng thử 14 ngày |
+| Thanh toán Việt Nam | PayOS (VietQR) — **chờ đăng ký kinh doanh** trước khi làm L3 |
+| Thanh toán quốc tế | Paddle hoặc Lemon Squeezy — chọn sau khi xác nhận nhận tiền về Việt Nam được |
+| Cửa hàng | Chưa lên Google Play / App Store; tiếp tục phát hành qua GitHub (L6 để sau) |
+| Mã nguồn PiEm | Độc quyền, phát hành kèm EULA |
+
+Gồm 3 phần: **người dùng** (tài khoản, hồ sơ, quyền riêng tư, quản trị), **giấy phép bán app** (gói miễn phí / Pro, thanh
+toán, kích hoạt), và **giấy phép mã nguồn / tài nguyên bên thứ ba** (tuân thủ khi phát hành và khi bán).
+Nền đã có (đang làm trong chế độ Sáng tác): `apps/server` có bảng `users`, `sessions`, đăng nhập mã email + Google,
+bài / chia sẻ / tiến độ học. Phần này mở rộng lên trên, migration mới, không làm lại.
+
+### Nguyên tắc
+
+- **App chạy được không cần tài khoản**: phát bài, luyện tập với đàn MIDI / micro, bài học cơ bản, sáng tác lưu trên máy.
+  Tài khoản chỉ cần cho thứ phải có máy chủ (đồng bộ, chia sẻ, OMR trên web) và để mua Pro.
+- **Máy chủ là nguồn sự thật về quyền** (entitlement); app giữ bản ký số để dùng offline.
+- Tính năng chạy trên máy chủ (OMR, đồng bộ, chia sẻ) kiểm quyền **ở máy chủ**; tính năng chạy trên máy chỉ kiểm ở app —
+  chấp nhận có thể bị bẻ (mã JS / WASM nằm trên máy người dùng), không đầu tư DRM nặng.
+- Mua một lần dùng mọi nền tảng (Windows, macOS, Android, web) bằng cùng tài khoản.
+
+### Phần 1 — Người dùng
+
+| Hạng mục | Nội dung |
+|---|---|
+| Hồ sơ | Tên hiển thị, ảnh đại diện (chữ cái đầu mặc định; tải ảnh ≤ 1 MB, cắt vuông, lưu trên máy chủ), ngôn ngữ, kiểu gọi tên nốt — đồng bộ cùng cài đặt |
+| Đăng nhập | Mã email + Google (đã có); **Apple** khi lên iOS (bắt buộc nếu có đăng nhập bên thứ ba); liên kết / gỡ liên kết phương thức; đổi email (xác nhận cả email cũ và mới) |
+| Phiên & thiết bị | Danh sách thiết bị đang đăng nhập (tên máy, nền tảng, lần cuối dùng), đăng xuất từ xa, đăng xuất mọi nơi; giới hạn số thiết bị **kích hoạt Pro** (đề xuất 5), không giới hạn số thiết bị chỉ đăng nhập |
+| Quyền riêng tư | Tải về toàn bộ dữ liệu (JSON + bài `.piem`), xoá tài khoản (đã có — thêm 7 ngày chờ có thể huỷ, huỷ gói trả phí trước), không thu thập phân tích mặc định; nếu thêm đo lường thì tự host, ẩn danh, có nút tắt |
+| Pháp lý | Điều khoản sử dụng, Chính sách quyền riêng tư (theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân; GDPR nếu bán quốc tế), đồng ý khi tạo tài khoản; trang tĩnh trên web + link trong app |
+| Trẻ em | Bài học hướng tới cả trẻ em → tài khoản cho người dưới 16 tuổi cần phụ huynh đồng ý, hoặc chỉ cho dùng không tài khoản (đơn giản hơn — đề xuất) |
+| Quản trị | Trang admin (web, chỉ tài khoản có vai trò `admin`): tìm người dùng, xem gói / lịch sử thanh toán, cấp / thu hồi gói thủ công, mã khuyến mãi, gỡ link chia sẻ bị báo cáo, khoá tài khoản lạm dụng; mọi thao tác admin ghi nhật ký |
+| Báo cáo nội dung | Trang chia sẻ có nút "Báo cáo" (vi phạm bản quyền / nội dung xấu) → hàng đợi admin; quy trình gỡ theo yêu cầu bản quyền |
+
+### Phần 2 — Giấy phép bán app (Free / Pro)
+
+**Mô hình đề xuất: freemium + Pro theo tháng / năm + mua đứt (lifetime).**
+
+| Tính năng | Miễn phí | Pro |
+|---|---|---|
+| Phát MIDI / MusicXML, phím 3D, bàn tay, camera | ✓ | ✓ |
+| Luyện tập, Chờ phím, chấm điểm, đàn MIDI, micro | ✓ | ✓ |
+| Bài học | Chương 0–2 + Tìm phím | Toàn bộ lộ trình, buổi tập hằng ngày, thư viện bài hát |
+| Sáng tác | — (chốt 2026-11-22: Free không dùng Sáng tác; xem link chia sẻ chỉ-xem vẫn được) | Nhiều bè + lời, xuất WAV / PDF |
+| PDF → bản nhạc (OMR) | 3 trang / tháng | 200 trang / tháng (OMR tốn CPU máy chủ) |
+| Đồng bộ đám mây | Tiến độ học | Tiến độ học + bài sáng tác |
+| Chia sẻ link | — | Không giới hạn, mời sửa chung |
+| Lớp học | Vào lớp bằng mã, học bài được giao | Mở lớp, giao bài, xem tiến độ học sinh |
+
+- Dùng thử Pro 14 ngày (một lần mỗi tài khoản, không cần thẻ).
+- Giá: theo VND cho Việt Nam, USD cho nơi khác; năm ≈ 8 tháng; mua đứt ≈ 2,5 năm. Con số cụ thể chốt sau khảo sát.
+- Lớp học bản tối thiểu đã làm (2026-11-22, mục *Lớp học* bên dưới); gói giáo dục (giáo viên mua nhiều suất Pro cho học
+  sinh): để sau.
+
+**Thanh toán** (người bán ở Việt Nam — **Stripe không mở tài khoản người bán Việt Nam**):
+
+| Kênh | Dùng cho | Ghi chú |
+|---|---|---|
+| **PayOS / VietQR** (hoặc VNPay, MoMo) | Người dùng Việt Nam: chuyển khoản QR, ví | Phí thấp; webhook xác nhận; cần đăng ký kinh doanh và xuất hoá đơn điện tử — **cần kiểm tra yêu cầu pháp lý** |
+| **Paddle** hoặc **Lemon Squeezy** (Merchant of Record) | Quốc tế: thẻ, PayPal, thuế VAT / sales tax do họ lo | Hỗ trợ subscription, license key, hoàn tiền; **cần xác nhận nhận được tiền về Việt Nam** trước khi chọn |
+| Google Play Billing | Chỉ khi phát hành trên Google Play | Chính sách Play bắt buộc dùng Play Billing cho hàng số (APK tự phân phối qua GitHub như hiện nay thì không) |
+| Apple In-App Purchase | Khi lên iOS / Mac App Store | Bắt buộc với hàng số trên App Store |
+| Thủ công / mã | Tặng, khuyến mãi, hoàn tiền, chuyển khoản tay | Admin cấp |
+
+**Kiến trúc quyền (entitlement):**
+
+```
+Nhà thanh toán ──webhook (kiểm chữ ký)──► apps/server: billing/
+                                            ├─ orders        (mọi giao dịch, idempotent theo id nhà cung cấp)
+                                            ├─ entitlements  (user_id, plan, source, starts, expires, status)
+                                            └─ license token (Ed25519, ký trên máy chủ)
+App ── GET /api/license ──► { plan, features, expires, deviceId, iat, exp } đã ký
+App kiểm chữ ký bằng khoá công khai nhúng sẵn (khoá RIÊNG, không dùng chung khoá minisign của updater)
+```
+
+- Token sống 7 ngày, làm mới khi có mạng; **hết mạng vẫn dùng Pro tới 30 ngày** sau lần làm mới cuối.
+  Đồng hồ máy bị chỉnh lùi → dựa thêm vào `iat` lớn nhất đã thấy.
+- `deviceId`: ngẫu nhiên tạo lần đầu, lưu trong app (desktop: kho bí mật hệ điều hành; web: IndexedDB); kích hoạt = gắn
+  deviceId vào tài khoản, vượt giới hạn → chọn thiết bị cần gỡ.
+- Frontend: `web/src/license/` — `entitlements.ts` (`has('compose.multiPart')`, `quota('omr.pages')`), trạng thái có onChange;
+  một chỗ duy nhất quyết định khoá / mở; UI khoá hiện bảng **Nâng cấp** (lợi ích, giá theo vùng, nút mua → trang thanh toán
+  của nhà cung cấp, quay lại app tự làm mới token).
+- Máy chủ: middleware `require_feature("sync")` trên các endpoint; hạn mức OMR đếm theo tháng.
+- Hết hạn / huỷ: dữ liệu không bị xoá — bài nhiều bè vẫn mở và phát được, chỉ khoá sửa phần Pro; đồng bộ dừng, bài trên
+  máy chủ giữ 12 tháng.
+- Hoàn tiền / chargeback từ webhook → thu hồi quyền ngay.
+
+### Phần 3 — Giấy phép mã nguồn và tài nguyên
+
+| Thành phần | Giấy phép | Việc phải làm |
+|---|---|---|
+| Audiveris (OMR) | **AGPL-3.0** | Gọi như chương trình riêng, không sửa, không link — giữ như hiện tại. Ghi rõ trong app + trang web, link mã nguồn Audiveris; nếu sửa Audiveris trên máy chủ → phải công bố bản sửa. Desktop tải module OMR khi cần: kèm bản AGPL + nguồn |
+| Salamander Grand Piano | CC-BY 3.0 | Ghi nguồn (đã có trong Cài đặt → Thông tin) |
+| FluidR3_GM (mẫu nhạc cụ, bản MIDI.js) | CC-BY 3.0 / MIT | Ghi nguồn (đã thêm) |
+| WebXR generic hand | MIT | Kèm thông báo |
+| OSMD | BSD-3-Clause | Kèm thông báo |
+| pdf.js | Apache-2.0 | Kèm thông báo + NOTICE |
+| Three.js, Tone.js, React, Tauri | MIT / MIT / MIT / MIT-Apache | Kèm thông báo |
+| Crate Rust, gói npm | nhiều loại | Sinh tự động (dưới) |
+| Bài hát trong thư viện | Phạm vi công cộng (giai điệu) | Chỉ dùng bản phổ tự dựng, không chép bản phổ có bản quyền; ghi năm / tác giả |
+
+- **Sinh `THIRD_PARTY_NOTICES` tự động khi build**: `cargo about` (Rust) + `license-checker` / rollup-plugin-license (npm),
+  gộp với danh sách tài nguyên ở trên → một trang trong Cài đặt → Thông tin → *Giấy phép bên thứ ba*, kèm theo bộ cài / APK.
+- **Chặn giấy phép không hợp** trong CI / `scripts/release.mjs`: `cargo deny check licenses` + kiểm npm — từ chối
+  GPL / AGPL / CC-BY-SA / NC trong mã được đóng gói vào app (Audiveris chạy riêng nên được miễn).
+- **Giấy phép của chính PiEm**: hiện chưa có tệp LICENSE và trường `license` trong `Cargo.toml` / `package.json`.
+  Đề xuất: mã nguồn **độc quyền** (proprietary, repo riêng tư), app phát hành kèm **EULA** (hiện khi cài NSIS / lần đầu mở);
+  ghi `license = "LicenseRef-PiEm-Proprietary"` / `"UNLICENSED"`. Repo `piem-releases` công khai chỉ chứa bản build + EULA.
+- Nội dung người dùng: bài sáng tác / PDF tải lên thuộc về người dùng; Điều khoản cho phép PiEm lưu / xử lý chỉ để phục vụ
+  chính họ; người chia sẻ link tự chịu trách nhiệm bản quyền bài chia sẻ.
+
+### Kiến trúc
+
+```
+apps/server/src/
+  account/            (đã có) + profile.rs, devices.rs, export.rs, admin.rs, reports.rs
+  billing/            mod.rs, payos.rs, paddle.rs (hoặc lemonsqueezy.rs), webhook.rs, entitlements.rs, token.rs (Ed25519), quota.rs
+web/src/
+  account/            (đã có) + profile, thiết bị
+  license/            entitlements.ts, token.ts (kiểm chữ ký bằng WebCrypto Ed25519 hoặc WASM), UpgradeSheet.tsx, PlanSettings.tsx
+  (trang quản trị trong app đã gỡ 2026-11-22 — nội dung, chiến dịch, mã khuyến mãi quản lý trong Strapi)
+scripts/licenses.mjs  sinh THIRD_PARTY_NOTICES + kiểm giấy phép, gọi từ release.mjs
+legal/                EULA, terms, privacy (vi + en) — build thành trang tĩnh
+```
+
+### Lộ trình
+
+| Giai đoạn | Nội dung | Kiểm chứng |
+|---|---|---|
+| **L0. Tuân thủ giấy phép** | `scripts/licenses.mjs`, `cargo deny`, trang Giấy phép bên thứ ba, LICENSE / EULA của PiEm, trường `license` | Release thử: bộ cài + APK có NOTICES; thêm cố ý một crate GPL → release bị chặn |
+| **L1. Người dùng** | Hồ sơ, ảnh, thiết bị / đăng xuất từ xa, đổi email, liên kết phương thức, tải dữ liệu, xoá có thời gian chờ, Điều khoản + Chính sách | Test tích hợp server; xoá tài khoản xoá hết dữ liệu + ảnh; tải dữ liệu mở lại được trong app |
+| **L2. Quyền + token** | Bảng entitlements / orders, token Ed25519, `license/entitlements.ts`, khoá tính năng theo bảng Free / Pro, dùng thử 14 ngày, cấp tay qua admin CLI | Offline 29 ngày vẫn Pro, ngày 31 về Free; sửa token 1 byte → từ chối; đếm hạn mức OMR đúng |
+| **L3. Thanh toán Việt Nam** | PayOS (QR) — đơn hàng, webhook, idempotent, gia hạn thủ công (QR không tự trừ tiền định kỳ → nhắc gia hạn qua email) | Môi trường sandbox: mua → Pro trong ≤ 10 s; webhook gửi lặp không cấp 2 lần; chữ ký sai bị từ chối |
+| **L4. Thanh toán quốc tế** | Paddle / Lemon Squeezy: subscription, mua đứt, hoàn tiền, đổi gói, cổng tự quản lý gói | Sandbox: mua, gia hạn, huỷ, hoàn tiền → quyền đổi đúng |
+| **L5. Quản trị** | Trang admin, mã khuyến mãi, báo cáo nội dung, nhật ký admin | Admin cấp / thu hồi; người không phải admin gọi API admin → 403 |
+| L6. Cửa hàng | Google Play Billing, Apple IAP (khi lên store) — xác minh biên lai phía server, chung bảng entitlements | Làm khi quyết định lên store |
+
+**L0 — xong (2026-11-22)**: `scripts/licenses.mjs` (sinh `THIRD_PARTY_NOTICES.txt` + `third-party-licenses.json`, `--check` chặn GPL / AGPL / CC-BY-SA / NC / không rõ, gọi `cargo deny`), `deny.toml`, `LICENSE`, `legal/` (EULA, điều khoản, quyền riêng tư — bản nháp chờ luật sư), EULA trong bộ cài NSIS, trang Giấy phép bên thứ ba trong Cài đặt → Thông tin, release / android-release kiểm trước khi build. 385 crate + 29 gói npm, không có copyleft mạnh; Audiveris không nằm trong gói nào. Build thử bộ cài NSIS (2026-11-22): trang EULA có trong script; Tauri tự thêm BOM nên `legal/EULA.txt` không được có
+BOM (bản cũ có → bộ cài nhận hai BOM, đã bỏ).
+
+**L1 & L2 — xong (2026-11-22)**:
+- **L1 (Người dùng & Thiết bị)**: `PATCH /api/me` (đổi tên hiển thị), migration DB 3 (`user_agent`, `ip`, `device_id`), `GET /api/me/sessions` (xem danh sách thiết bị/phiên, đánh dấu phiên hiện tại), `DELETE /api/me/sessions/{id}` & `DELETE /api/me/sessions` (đăng xuất thiết bị khác từ xa), `GET /api/me/export` (xuất file JSON bản sao lưu toàn bộ bài sáng tác, lịch sử, tiến độ học, quyền sở hữu). **Giới hạn phiên đăng nhập tối đa 3 thiết bị**: chặn đăng nhập thiết bị thứ 4 (trừ khi xác nhận đá phiên cũ nhất `force: true`), tự động tái sử dụng phiên trên cùng `device_id`. Tích hợp toàn diện vào `AccountModal.tsx`, `AccountPanel.tsx` và `api.ts`.
+- **L2 (Quyền & Token Ed25519)**: Module `account::token` ký token Ed25519 (compact `payload.sig`), trả kèm trong `GET /api/license` và `POST /api/license/trial`. Client `license/token.ts` xác thực chữ ký bằng WebCrypto API Ed25519, bảo vệ chống lùi đồng hồ hệ thống (`iat` checking) và ân hạn 30 ngày offline grace period. 27/27 test tích hợp server và typecheck client đều đạt 100%.
+
+**L3 — xong (2026-11-22)**:
+- **L3 (Thanh toán Việt Nam — PayOS / VietQR)**:
+  - Backend: Bảng `orders` (migration 4), module `account::billing` xử lý tạo đơn hàng `POST /api/billing/checkout`, API tra cứu đơn `GET /api/billing/orders/{orderCode}`, webhook `POST /api/billing/webhook/payos` với kiểm tra chữ ký HMAC-SHA256 chuẩn PayOS, xử lý idempotent (không cấp lặp khi webhook gửi lại), cấp quyền Pro (1 tháng 99k, 1 năm 699k, trọn đời 1.490k). Hỗ trợ mock payment trong môi trường dev. 28/28 test tích hợp pass 100%.
+  - Frontend: `web/src/license/UpgradeSheet.tsx` hiển thị chọn 3 gói (1 tháng, 1 năm - tiết kiệm 41%, trọn đời), nút tạo đơn hàng và thanh toán VietQR / PayOS, tự động polling trạng thái đơn hàng và kích hoạt quyền Pro ngay khi thanh toán thành công. Đa ngôn ngữ đầy đủ.
+
+**L5 — xong (2026-11-22)**:
+- **L5 (Quản trị, Mã khuyến mãi, Kiểm duyệt & Nhật ký Admin)**:
+  - Backend (`apps/server/src/account/admin.rs`, `db.rs` migration 5):
+    - Khởi tạo 4 bảng mới: `promo_codes`, `promo_redemptions`, `reports`, `admin_logs`.
+    - Bảo vệ nghiêm ngặt: extractor `AdminUser` xác thực email người dùng với `admin_emails` (từ cấu hình / env `PIEM_ADMIN_EMAILS`), trả `403 Forbidden` đối với người dùng thông thường.
+    - API thống kê & quản trị: `GET /api/admin/stats` (tổng user, bài nhạc, đơn hàng, tổng doanh thu, user Pro active), `GET /api/admin/users` (tìm kiếm người dùng), `POST /api/admin/grant` (cấp trực tiếp Pro).
+    - ~~Mã khuyến mãi & Quà tặng: `GET/POST /api/admin/promos`, `DELETE /api/admin/promos/{code}`~~ — đã gỡ (2026-11-22), mã soạn trong Strapi (xem dưới).
+    - Đổi mã người dùng: `POST /api/license/redeem` (kiểm tra hạn dùng, lượt dùng tối đa, chống dùng lặp mỗi tài khoản).
+    - Báo cáo & Kiểm duyệt nội dung: `POST /api/s/{code}/report`, `GET /api/admin/reports`, `DELETE /api/admin/shares/{code}` (gỡ nội dung và đánh dấu đã xử lý).
+    - Nhật ký kiểm toán: `GET /api/admin/logs`, tự động ghi lại mọi thao tác của admin (cấp quyền, tạo/xoá mã, gỡ nội dung).
+    - 29/29 integration tests pass 100% (`tests/api.rs`).
+  - Frontend (`AccountModal.tsx`, `SharedView.tsx`; `AdminDashboard.tsx` đã gỡ 2026-11-22):
+    - `AccountModal.tsx`: ô đổi mã quà tặng / ưu đãi kích hoạt tức thì.
+    - `SharedView.tsx`: Hỗ trợ người dùng gửi báo cáo vi phạm nội dung chia sẻ.
+    - Bản dịch song ngữ Anh - Việt đầy đủ trong `en.ts`, typecheck `tsc --noEmit` và `npm run build` vượt qua 100%.
+
+**Chuyển quản trị sang Strapi (2026-11-22)**: bảng quản trị trong app đã gỡ (`web/src/ui/admin/`, các hàm `/api/admin/*`
+trong `account/api.ts`). **Chiến dịch** (loại `campaign`) và **mã khuyến mãi** (loại `promo-code`) soạn / xuất bản trong
+Strapi, tới máy chủ qua bản phát hành (`campaigns`, `promoCodes` trong `PUT /api/content/publish`); máy chủ không còn API
+sửa hai thứ này (`/api/admin/campaigns*`, `/api/admin/promos*` đã gỡ). Danh sách gửi lên là đầy đủ: gỡ xuất bản → chiến
+dịch tắt, mã hết hạn ngay (lịch sử đổi mã giữ lại để không đổi lại được); bản phát hành không kèm khoá → giữ nguyên. Mã
+khuyến mãi không ghi vào `content/` của repo (bí mật) — chỉ `cms.mjs release` (kéo thẳng từ Strapi) gửi lên. Webhook
+Phát hành bắt cả `campaign`, `promo-code`; vai trò Biên tập được xuất bản chiến dịch / mã, Giáo viên không thấy hai loại
+này. Sửa kèm: popup chiến dịch đọc `bannerUrl` trong khi máy chủ trả `imageUrl` → ảnh banner chưa từng hiện.
+
+**Trang "PiEm · Quản trị" trong Strapi (2026-11-22)** — phần quản trị còn lại cũng chuyển vào Strapi: plugin cục bộ
+`cms/strapi/src/plugins/piem-admin` (mục menu trái, 4 tab: Tổng quan · Người dùng + cấp / thu Pro · Báo cáo vi phạm
+(Không vi phạm / Gỡ link) · Nhật ký). Route admin của plugin (Strapi kiểm phiên quản trị + quyền) chuyển tiếp tới
+`/api/admin/*` của piem-server bằng token dịch vụ `PIEM_ADMIN_TOKEN` kèm `X-PiEm-Actor` (nhật ký ghi `cms:<email>`); lỗi
+xác thực phía PiEm trả 502 để trang Strapi không tự đăng xuất. Quyền theo vai trò Strapi: `read`, `moderate` (Biên tập có
+qua `cms:setup`), `grant` (mặc định chỉ Super Admin). Máy chủ thêm `POST /api/admin/reports/{id}/dismiss`; danh sách báo
+cáo lấy tên bài từ chính bài khi link không lưu tên (link "live"). Kiểm chứng: test tích hợp token dịch vụ; image
+Strapi build kèm plugin + PostgreSQL riêng + piem-server thật: `cms:setup` (vai trò, quyền plugin, loại `promo-code`),
+gọi route plugin (thống kê, tìm, cấp 90 ngày, chặn gói sai 400, bỏ qua báo cáo, 401 khi chưa đăng nhập), Edge headless:
+Super Admin thấy form cấp Pro và thu hồi được, Biên tập không thấy form cấp Pro nhưng có nút kiểm duyệt.
+
+### Rủi ro
+
+- **Pháp lý khi thu tiền ở Việt Nam**: cần đăng ký kinh doanh, kê khai thuế, hoá đơn điện tử; bán quốc tế qua Merchant of
+  Record giảm gánh thuế nước ngoài. Cần hỏi kế toán / luật sư trước L3.
+- **AGPL của Audiveris** khi bán OMR như dịch vụ: an toàn chừng nào chỉ gọi chương trình không sửa; mọi bản vá Audiveris
+  phải công bố. Có thể cân nhắc liên hệ tác giả Audiveris về giấy phép thương mại nếu cần.
+- **Bẻ khoá phía app**: không tránh được hoàn toàn; giá trị Pro nên nằm nhiều ở phần máy chủ (đồng bộ, OMR, chia sẻ) và
+  nội dung (bài học, bài hát).
+- **Máy chủ nhà** giữ dữ liệu thanh toán: không lưu số thẻ (nhà cung cấp giữ), chỉ lưu mã đơn; vẫn cần sao lưu, giám sát,
+  HTTPS; khi có người trả tiền thật nên chuyển VPS có SLA.
+- Chính sách cửa hàng (Play / App Store) thay đổi và thu phí 15–30 % → giá trên store có thể khác giá web.
+
+### Câu hỏi mở
+
+- Đăng ký kinh doanh / hoá đơn điện tử để nhận thanh toán ở Việt Nam (chặn L3).
+- Giá cụ thể (VND / USD) cho tháng / năm / mua đứt.
 
 ## Rủi ro
 

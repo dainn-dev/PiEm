@@ -6,3 +6,4 @@ apps/desktop/src-tauri/gen/schemas/
 *.blend1
 omr-out/
 release/
+.env.cms

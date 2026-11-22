@@ -1,0 +1,1146 @@
+{
+  "description": {
+    "en": "Learn chords and accompaniment styles: bass notes, block chords, bass–chord, waltz, pop, slow rock, Alberti. You play the left hand while the app sings the melody.",
+    "vi": "Học hợp âm và các điệu đệm: nốt trầm, hợp âm khối, trầm – hợp âm, Valse, Pop, Slow rock, Alberti. Bạn chơi tay trái, app phát giai điệu như người hát."
+  },
+  "id": "accomp",
+  "sequential": true,
+  "tagline": {
+    "en": "Read chords, accompany a singer",
+    "vi": "Đọc hợp âm, đệm cho người hát"
+  },
+  "title": {
+    "en": "Accompaniment",
+    "vi": "Đệm hát"
+  },
+  "units": [
+    {
+      "goal": {
+        "en": "Triads, the three primary chords C – F – G, bass-note accompaniment",
+        "vi": "Hợp âm ba, ba hợp âm chính C – F – G, đệm bằng nốt trầm"
+      },
+      "id": "acc-basics",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "chord-major"
+            }
+          ],
+          "id": "acc.triad",
+          "minutes": 7,
+          "objectives": [
+            {
+              "en": "Build a major chord from its root",
+              "vi": "Dựng hợp âm trưởng từ nốt gốc"
+            },
+            {
+              "en": "Read symbols: C = C major, F = F major…",
+              "vi": "Đọc ký hiệu: C = Đô trưởng, F = Fa trưởng…"
+            }
+          ],
+          "skill": {
+            "en": "Build a major chord from its symbol",
+            "vi": "Dựng hợp âm trưởng từ ký hiệu"
+          },
+          "summary": {
+            "en": "Three notes stacked in thirds, named with a letter.",
+            "vi": "Ba nốt cách nhau quãng 3, ký hiệu bằng chữ cái."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The singer carries the melody; the accompanist keeps time and harmony with chords. A lead sheet shows only lyrics and chord symbols like C, Am, G7.",
+                "vi": "Người hát lo giai điệu; người đệm giữ nhịp và hoà âm bằng hợp âm. Trên bản đệm chỉ có lời + ký hiệu hợp âm như C, Am, G7."
+              },
+              "title": {
+                "en": "What accompanying means",
+                "vi": "Đệm hát là gì"
+              }
+            },
+            {
+              "body": {
+                "en": "Major chord: the root, up 4 semitones, then 3 more. C = C – E – G. Left-hand fingers 5 – 3 – 1.",
+                "vi": "Hợp âm trưởng: nốt gốc, đếm lên 4 nửa cung, rồi 3 nửa cung. C = Đô – Mi – Sol. Ngón tay trái 5 – 3 – 1."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "C",
+                  "F",
+                  "G"
+                ]
+              },
+              "title": {
+                "en": "Root – 3 – 5",
+                "vi": "Gốc – 3 – 5"
+              }
+            }
+          ],
+          "title": {
+            "en": "The major triad",
+            "vi": "Hợp âm ba trưởng"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "acc-primary"
+            }
+          ],
+          "id": "acc.primary",
+          "minutes": 7,
+          "objectives": [
+            {
+              "en": "Play C, F, G quickly from their symbols",
+              "vi": "Bấm nhanh C, F, G theo ký hiệu"
+            },
+            {
+              "en": "Understand degrees I – IV – V in C",
+              "vi": "Hiểu bậc I – IV – V của giọng Đô"
+            }
+          ],
+          "skill": {
+            "en": "Play C – F – G from symbols",
+            "vi": "Bấm C – F – G theo ký hiệu"
+          },
+          "summary": {
+            "en": "Three chords that fit hundreds of songs.",
+            "vi": "Ba hợp âm đệm được hàng trăm bài."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "In C major the chords on degrees 1, 4 and 5 are C, F and G. Most children’s and folk songs need only these three.",
+                "vi": "Trong giọng Đô trưởng, hợp âm dựng trên bậc 1, 4, 5 là C, F, G. Hầu hết bài thiếu nhi và dân ca chỉ cần ba hợp âm này."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "C",
+                  "F",
+                  "G"
+                ]
+              },
+              "title": {
+                "en": "I – IV – V",
+                "vi": "I – IV – V"
+              }
+            }
+          ],
+          "title": {
+            "en": "The three primary chords: C – F – G",
+            "vi": "Ba hợp âm chính: C – F – G"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:mary~root"
+            },
+            {
+              "step": "song:twinkle~root"
+            }
+          ],
+          "id": "acc.roots",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Read chord symbols above the staff and change bass notes on time",
+              "vi": "Đọc ký hiệu hợp âm trên khuông và đổi nốt trầm đúng lúc"
+            },
+            {
+              "en": "Keep time while the app plays the melody like a singer",
+              "vi": "Giữ nhịp khi app phát giai điệu như người hát"
+            }
+          ],
+          "skill": {
+            "en": "Accompany with bass notes from chord symbols",
+            "vi": "Đệm nốt trầm theo ký hiệu hợp âm"
+          },
+          "summary": {
+            "en": "Left hand plays roots; the app sings the melody.",
+            "vi": "Tay trái bấm nốt gốc, app hát giai điệu."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The chord root in the left hand already gives the song a floor. Watch the symbols above the staff: a new letter means a new note.",
+                "vi": "Chỉ cần nốt gốc của hợp âm ở tay trái là bài đã có \"nền\". Nhìn ký hiệu phía trên khuông: đổi chữ là đổi nốt."
+              },
+              "diagram": {
+                "from": 45,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "C",
+                    "midi": 48,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "F",
+                    "midi": 53,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "G",
+                    "midi": 55,
+                    "tone": "left"
+                  }
+                ],
+                "to": 57
+              },
+              "title": {
+                "en": "The root is the floor",
+                "vi": "Nốt gốc là nền"
+              }
+            }
+          ],
+          "tip": {
+            "en": "In Wait mode the app waits only for your left hand — the melody keeps going like a singer waiting for you.",
+            "vi": "Ở bước Chờ phím, app chỉ đợi tay trái — giai điệu vẫn chạy như người hát chờ bạn."
+          },
+          "title": {
+            "en": "Bass-note accompaniment",
+            "vi": "Đệm nốt trầm"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Play C – F – G, read chord symbols on the sheet and accompany two songs with bass notes.",
+        "vi": "Bấm được C – F – G, đọc ký hiệu hợp âm trên bản nhạc và đệm nốt trầm cho hai bài hát."
+      },
+      "title": {
+        "en": "What is a chord",
+        "vi": "Hợp âm là gì"
+      }
+    },
+    {
+      "goal": {
+        "en": "Inversions, voice leading, changing key to G / F",
+        "vi": "Thế đảo, dẫn giọng, đổi giọng Sol / Fa"
+      },
+      "id": "acc-block",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "song:ex-cfg~block"
+            }
+          ],
+          "id": "acc.inversions",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Play root position, 1st and 2nd inversions",
+              "vi": "Bấm thế gốc, đảo 1, đảo 2"
+            },
+            {
+              "en": "Change C – F – G moving only one or two fingers",
+              "vi": "Đổi C – F – G chỉ dời 1–2 ngón"
+            }
+          ],
+          "skill": {
+            "en": "Change chords using close inversions",
+            "vi": "Đổi hợp âm bằng thế đảo gần"
+          },
+          "summary": {
+            "en": "Same chord, reordered so the hand stays put.",
+            "vi": "Cùng hợp âm, đổi thứ tự nốt để tay đứng yên."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "C major: C–E–G (root), E–G–C (1st inversion), G–C–E (2nd inversion). Still C — only the bottom note changes.",
+                "vi": "Đô trưởng: Đô–Mi–Sol (gốc), Mi–Sol–Đô (đảo 1), Sol–Đô–Mi (đảo 2). Vẫn là C, chỉ đổi nốt nằm dưới."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "C",
+                  "C/E",
+                  "C/G"
+                ]
+              },
+              "title": {
+                "en": "Three shapes of one chord",
+                "vi": "Ba thế của một hợp âm"
+              }
+            },
+            {
+              "body": {
+                "en": "C → F/C (C–F–A) → G/B (B–D–G): finger 5 barely moves. Fingers: 5-3-1, 5-2-1, 5-3-1. The app picks the nearest shape for you.",
+                "vi": "C → F/C (Đô–Fa–La) → G/B (Si–Rê–Sol): ngón 5 gần như đứng yên. Ngón: 5-3-1, 5-2-1, 5-3-1. App tự chọn thế gần nhất cho bạn."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "C",
+                  "F/C",
+                  "G/B"
+                ]
+              },
+              "title": {
+                "en": "Voice leading",
+                "vi": "Dẫn giọng"
+              }
+            }
+          ],
+          "title": {
+            "en": "Inversions: C – F/C – G/B",
+            "vi": "Thế đảo: C – F/C – G/B"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:ode-rh~block"
+            },
+            {
+              "step": "song:twinkle~block"
+            }
+          ],
+          "id": "acc.block-songs",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Accompany two songs with block chords at tempo",
+              "vi": "Đệm hợp âm khối cho hai bài đúng tốc độ"
+            }
+          ],
+          "skill": {
+            "en": "Accompany with block chords in time",
+            "vi": "Đệm hợp âm khối đúng nhịp"
+          },
+          "summary": {
+            "en": "One or two chords a bar, held for their full value.",
+            "vi": "Mỗi ô một hoặc hai hợp âm, giữ đủ phách."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "All three fingers land at exactly the same time. Change chord right on beat 1 — prepare during the last beat of the previous bar.",
+                "vi": "Ba ngón chạm phím cùng một lúc như một. Đổi hợp âm ngay ở phách 1 — chuẩn bị tay từ phách cuối ô trước."
+              },
+              "title": {
+                "en": "Press together",
+                "vi": "Bấm cùng lúc"
+              }
+            }
+          ],
+          "title": {
+            "en": "Block-chord accompaniment",
+            "vi": "Đệm hợp âm khối"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "acc-primary-g"
+            },
+            {
+              "step": "song:old-macdonald~block"
+            }
+          ],
+          "id": "acc.keys",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Play the primary chords of G and F",
+              "vi": "Bấm ba hợp âm chính của giọng Sol và Fa"
+            },
+            {
+              "en": "Accompany a song in G",
+              "vi": "Đệm một bài giọng Sol"
+            }
+          ],
+          "skill": {
+            "en": "Accompany in G and F",
+            "vi": "Đệm ở giọng Sol và Fa"
+          },
+          "summary": {
+            "en": "G – C – D and F – B♭ – C.",
+            "vi": "G – C – D và F – B♭ – C."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "In G: I = G, IV = C, V = D (with F♯). In F: F, B♭, C. Changing key fits the singer’s voice.",
+                "vi": "Giọng Sol: I = G, IV = C, V = D (có Fa♯). Giọng Fa: F, B♭, C. Đổi giọng để vừa giọng người hát."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "G",
+                  "C",
+                  "D"
+                ]
+              },
+              "title": {
+                "en": "Same formula, new root",
+                "vi": "Cùng công thức, gốc khác"
+              }
+            }
+          ],
+          "title": {
+            "en": "New keys: G and F",
+            "vi": "Đổi giọng: Sol và Fa"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Change chords with almost no hand movement using inversions, and accompany three songs in two keys with block chords.",
+        "vi": "Đổi hợp âm mà gần như không dời tay nhờ thế đảo, đệm hợp âm khối cho 3 bài ở 2 giọng."
+      },
+      "pro": true,
+      "title": {
+        "en": "Block chords and inversions",
+        "vi": "Hợp âm khối & thế đảo"
+      }
+    },
+    {
+      "goal": {
+        "en": "Bass–chord, 1 – 5 – 8 broken chords, pop",
+        "vi": "Trầm – hợp âm, rải 1 – 5 – 8, Pop"
+      },
+      "id": "acc-rhythm",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "song:mary~bass-chord"
+            },
+            {
+              "step": "song:jingle~bass-chord"
+            }
+          ],
+          "id": "acc.bass-chord",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Split bass and chord across the beats",
+              "vi": "Tách nốt trầm và hợp âm theo phách"
+            },
+            {
+              "en": "Accompany two lively songs",
+              "vi": "Đệm hai bài vui nhịp nhanh"
+            }
+          ],
+          "skill": {
+            "en": "Play bass–chord accompaniment",
+            "vi": "Đệm điệu trầm – hợp âm"
+          },
+          "summary": {
+            "en": "“Oom – pah – oom – pah”.",
+            "vi": "\"Bùm – chát – bùm – chát\"."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Beats 1 and 3 (strong): bass, using the fifth on beat 3 for variety. Beats 2 and 4 (weak): short, light chords.",
+                "vi": "Phách 1 và 3 (mạnh): nốt trầm, phách 3 dùng nốt quãng 5 cho đỡ đơn điệu. Phách 2 và 4 (nhẹ): hợp âm ngắn, nhẹ tay."
+              },
+              "diagram": {
+                "accents": [
+                  0,
+                  2
+                ],
+                "beats": [
+                  "bass",
+                  "chord",
+                  "5th",
+                  "chord"
+                ],
+                "kind": "count"
+              },
+              "title": {
+                "en": "Strong and weak beats",
+                "vi": "Phách mạnh, phách nhẹ"
+              }
+            }
+          ],
+          "title": {
+            "en": "Bass–chord style",
+            "vi": "Điệu trầm – hợp âm"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:lightly-row~broken"
+            },
+            {
+              "step": "song:yankee-doodle~broken"
+            }
+          ],
+          "id": "acc.broken",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Play root – 5 – 8 – 5 evenly",
+              "vi": "Rải gốc – 5 – 8 – 5 đều tay"
+            },
+            {
+              "en": "Change chords mid-pattern without a gap",
+              "vi": "Đổi hợp âm giữa chuỗi rải không ngắt"
+            }
+          ],
+          "skill": {
+            "en": "Play 1 – 5 – 8 broken chords",
+            "vi": "Đệm rải 1 – 5 – 8"
+          },
+          "summary": {
+            "en": "Open the hand to an octave.",
+            "vi": "Mở bàn tay một quãng tám."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Finger 5 on the root, 2 on the fifth, 1 on the octave. Let the wrist rotate gently; stay relaxed.",
+                "vi": "Ngón 5 bấm gốc, ngón 2 bấm quãng 5, ngón 1 bấm quãng 8. Cổ tay xoay nhẹ theo, không căng."
+              },
+              "diagram": {
+                "from": 46,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "5",
+                    "midi": 48,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 55,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "1",
+                    "midi": 60,
+                    "tone": "left"
+                  }
+                ],
+                "to": 62
+              },
+              "title": {
+                "en": "Fingers 5 – 2 – 1",
+                "vi": "Ngón 5 – 2 – 1"
+              }
+            }
+          ],
+          "title": {
+            "en": "Broken 1 – 5 – 8",
+            "vi": "Rải 1 – 5 – 8"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:ex-pop~pop"
+            }
+          ],
+          "id": "acc.pop",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Know the C – G – Am – F progression",
+              "vi": "Thuộc vòng C – G – Am – F"
+            },
+            {
+              "en": "Play pop style with off-beat chords",
+              "vi": "Chơi điệu Pop có hợp âm chen nửa phách"
+            }
+          ],
+          "skill": {
+            "en": "Play pop style over I – V – vi – IV",
+            "vi": "Đệm điệu Pop với vòng I – V – vi – IV"
+          },
+          "summary": {
+            "en": "I – V – vi – IV: the progression behind countless pop songs.",
+            "vi": "I – V – vi – IV: vòng hợp âm của vô số bài pop."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "C – G – Am – F on repeat underpins a huge number of pop songs. Learn it and you can accompany as soon as you find the key.",
+                "vi": "C – G – Am – F lặp lại là nền của rất nhiều bài pop. Thuộc vòng này, bạn đệm được ngay khi nghe ra giọng bài."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "C",
+                  "G",
+                  "Am",
+                  "F"
+                ]
+              },
+              "title": {
+                "en": "The four magic chords",
+                "vi": "Bốn hợp âm thần kỳ"
+              }
+            }
+          ],
+          "title": {
+            "en": "Pop style and progressions",
+            "vi": "Điệu Pop và vòng hợp âm"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Play three common 4/4 styles and the pop progression C – G – Am – F.",
+        "vi": "Đệm ba điệu 4/4 thông dụng và chơi vòng hợp âm pop C – G – Am – F."
+      },
+      "pro": true,
+      "title": {
+        "en": "4/4 accompaniment styles",
+        "vi": "Điệu đệm 4/4"
+      }
+    },
+    {
+      "goal": {
+        "en": "Am, Dm, Em and the Canon progression",
+        "vi": "Am, Dm, Em và vòng Canon"
+      },
+      "id": "acc-minor",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "acc-diatonic"
+            }
+          ],
+          "id": "acc.minor",
+          "minutes": 8,
+          "objectives": [
+            {
+              "en": "Play C – Dm – Em – F – G – Am from symbols",
+              "vi": "Bấm C – Dm – Em – F – G – Am theo ký hiệu"
+            }
+          ],
+          "skill": {
+            "en": "Play every chord of C major",
+            "vi": "Bấm đủ hợp âm của giọng Đô"
+          },
+          "summary": {
+            "en": "Add Dm, Em, Am.",
+            "vi": "Thêm Dm, Em, Am."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Minor chords (symbol “m”): root + 3 semitones + 4. In C major, Dm, Em and Am use only white keys.",
+                "vi": "Hợp âm thứ (ký hiệu chữ \"m\"): gốc + 3 nửa cung + 4 nửa cung. Trong giọng Đô, Dm, Em, Am đều chỉ dùng phím trắng."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "Dm",
+                  "Em",
+                  "Am"
+                ]
+              },
+              "title": {
+                "en": "Minor: 3 + 4",
+                "vi": "Thứ: 3 + 4"
+              }
+            }
+          ],
+          "title": {
+            "en": "Six chords of C major",
+            "vi": "Sáu hợp âm của giọng Đô"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:canon~block"
+            },
+            {
+              "step": "song:canon~arp"
+            }
+          ],
+          "id": "acc.canon",
+          "minutes": 14,
+          "objectives": [
+            {
+              "en": "Play the Canon progression in block chords, two per bar",
+              "vi": "Đệm khối vòng Canon, hai hợp âm mỗi ô"
+            },
+            {
+              "en": "Play the Canon in flowing ballad style",
+              "vi": "Đệm Canon kiểu ballad rải"
+            }
+          ],
+          "skill": {
+            "en": "Accompany the Canon progression",
+            "vi": "Đệm vòng Canon"
+          },
+          "summary": {
+            "en": "C – G – Am – Em – F – C – F – G.",
+            "vi": "C – G – Am – Em – F – C – F – G."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The Canon changes chord every two beats. The bass walks down: C – B – A – G – F… — voice leading keeps your hand almost still.",
+                "vi": "Vòng Canon đổi hợp âm mỗi 2 phách. Bass đi xuống từng bậc: Đô – Si – La – Sol – Fa… — dẫn giọng giúp tay gần như đứng yên."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "C",
+                  "G/B",
+                  "Am",
+                  "Em/G"
+                ]
+              },
+              "title": {
+                "en": "Changing mid-bar",
+                "vi": "Đổi hợp âm giữa ô"
+              }
+            }
+          ],
+          "title": {
+            "en": "The Canon progression",
+            "vi": "Vòng Canon"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Play all six chords of C major and accompany the Canon progression in two styles.",
+        "vi": "Bấm đủ 6 hợp âm của giọng Đô và đệm vòng Canon theo hai kiểu."
+      },
+      "pro": true,
+      "title": {
+        "en": "Minor chords",
+        "vi": "Hợp âm thứ"
+      }
+    },
+    {
+      "goal": {
+        "en": "Waltz style, accompanying Happy Birthday and holiday songs",
+        "vi": "Điệu Valse, đệm sinh nhật và bài lễ hội"
+      },
+      "id": "acc-waltz",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "rhythm-waltz"
+            },
+            {
+              "step": "song:ex-waltz~waltz"
+            }
+          ],
+          "id": "acc.waltz",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Play bass on beat 1, chord on beats 2 – 3",
+              "vi": "Chơi nốt trầm phách 1, hợp âm phách 2 – 3"
+            }
+          ],
+          "skill": {
+            "en": "Play waltz accompaniment",
+            "vi": "Đệm điệu Valse"
+          },
+          "summary": {
+            "en": "“Oom – pah – pah”.",
+            "vi": "\"Bùm – chát – chát\"."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "A clear bass on beat 1, two light, short chords after. G7 leads back to C at phrase ends.",
+                "vi": "Nốt trầm phách 1 rõ, hai hợp âm sau nhẹ và ngắn. Hợp âm bảy G7 dẫn về C ở cuối câu."
+              },
+              "diagram": {
+                "accents": [
+                  0
+                ],
+                "beats": [
+                  "bass",
+                  "chord",
+                  "chord"
+                ],
+                "kind": "count"
+              },
+              "title": {
+                "en": "Lean on beat 1",
+                "vi": "Nhấn phách 1"
+              }
+            }
+          ],
+          "title": {
+            "en": "Waltz style",
+            "vi": "Điệu Valse"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:happy-birthday~waltz"
+            }
+          ],
+          "id": "acc.birthday",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Start accompanying after the pick-up",
+              "vi": "Bắt đầu đệm sau nhịp lấy đà"
+            },
+            {
+              "en": "Change F – C7 – B♭ on time",
+              "vi": "Đổi F – C7 – B♭ đúng lúc"
+            }
+          ],
+          "skill": {
+            "en": "Accompany Happy Birthday in F",
+            "vi": "Đệm sinh nhật ở giọng Fa"
+          },
+          "summary": {
+            "en": "In F, with B♭ and C7.",
+            "vi": "Giọng Fa, có B♭ và C7."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "The singer starts on beat 3 (“Hap-py”); you come in on the next beat 1. The left hand rests in the first bar.",
+                "vi": "Người hát vào ở phách 3 (\"Happy\"), bạn vào ở phách 1 tiếp theo. Ô đầu tay trái nghỉ."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "F",
+                  "C7",
+                  "Bb"
+                ]
+              },
+              "title": {
+                "en": "The pick-up",
+                "vi": "Nhịp lấy đà"
+              }
+            }
+          ],
+          "title": {
+            "en": "Accompany “Happy Birthday”",
+            "vi": "Đệm \"Chúc mừng sinh nhật\""
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:silent-night~waltz"
+            },
+            {
+              "step": "song:we-wish~waltz"
+            }
+          ],
+          "id": "acc.holiday",
+          "minutes": 15,
+          "objectives": [
+            {
+              "en": "Accompany a 23-bar song in waltz style",
+              "vi": "Đệm Valse cho bài 23 ô nhịp"
+            },
+            {
+              "en": "Play chords with black keys (A7, B7)",
+              "vi": "Bấm hợp âm có phím đen (A7, B7)"
+            }
+          ],
+          "skill": {
+            "en": "Accompany 3/4 songs with seventh chords",
+            "vi": "Đệm bài 3/4 có hợp âm bảy"
+          },
+          "summary": {
+            "en": "Two 3/4 songs with sevenths, A7 and B7.",
+            "vi": "Hai bài 3/4 với hợp âm bảy và A7, B7."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "A7 and B7 aren’t in G major but pull strongly towards D and Em. Watch for C♯ and D♯.",
+                "vi": "A7 và B7 không thuộc giọng Sol nhưng tạo lực kéo mạnh về D và Em. Để ý Đô♯ và Rê♯."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "A7",
+                  "B7",
+                  "Em"
+                ]
+              },
+              "title": {
+                "en": "Borrowed chords",
+                "vi": "Hợp âm \"mượn\""
+              }
+            }
+          ],
+          "title": {
+            "en": "Accompany holiday songs",
+            "vi": "Đệm bài Giáng sinh"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Accompany three 3/4 songs in waltz style, including pick-up starts.",
+        "vi": "Đệm Valse cho ba bài 3/4, kể cả bài bắt đầu bằng nhịp lấy đà."
+      },
+      "pro": true,
+      "title": {
+        "en": "3/4 – the waltz",
+        "vi": "Nhịp 3/4 – Valse"
+      }
+    },
+    {
+      "goal": {
+        "en": "Dominant sevenths, Alberti bass, slow rock, ballad arpeggios",
+        "vi": "Hợp âm bảy át, bè Alberti, Slow rock, ballad rải"
+      },
+      "id": "acc-advanced",
+      "lessons": [
+        {
+          "activities": [
+            {
+              "step": "acc-dominant"
+            },
+            {
+              "step": "song:jingle~arp"
+            }
+          ],
+          "id": "acc.seventh",
+          "minutes": 10,
+          "objectives": [
+            {
+              "en": "Play four-note dominant sevenths",
+              "vi": "Bấm hợp âm bảy át 4 nốt"
+            },
+            {
+              "en": "Play ballad arpeggios with D7 and G7",
+              "vi": "Đệm ballad rải có D7, G7"
+            }
+          ],
+          "skill": {
+            "en": "Use dominant sevenths in accompaniment",
+            "vi": "Dùng hợp âm bảy át khi đệm"
+          },
+          "summary": {
+            "en": "G7, D7, C7 — the pull home.",
+            "vi": "G7, D7, C7 — lực kéo về chủ âm."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "G7 = G – B – D – F. B wants to rise to C, F wants to fall to E — so G7 pulls strongly to C.",
+                "vi": "G7 = Sol – Si – Rê – Fa. Si muốn lên Đô, Fa muốn xuống Mi — nên G7 kéo mạnh về C."
+              },
+              "diagram": {
+                "kind": "chords",
+                "symbols": [
+                  "G7",
+                  "C"
+                ]
+              },
+              "title": {
+                "en": "Tension and release",
+                "vi": "Căng rồi giải"
+              }
+            }
+          ],
+          "title": {
+            "en": "Dominant sevenths",
+            "vi": "Hợp âm bảy át"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:ode-rh~alberti"
+            },
+            {
+              "step": "song:minuet~alberti"
+            }
+          ],
+          "id": "acc.alberti",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Play even Alberti eighths",
+              "vi": "Chơi Alberti móc đơn đều"
+            },
+            {
+              "en": "Use Alberti in 4/4 and 3/4",
+              "vi": "Đệm Alberti cho nhịp 4/4 và 3/4"
+            }
+          ],
+          "skill": {
+            "en": "Play Alberti bass",
+            "vi": "Đệm bè Alberti"
+          },
+          "summary": {
+            "en": "Low – high – middle – high.",
+            "vi": "Thấp – cao – giữa – cao."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Alberti is a block chord spread out. Rotate the wrist gently instead of lifting each finger — much more even and light.",
+                "vi": "Alberti là hợp âm khối \"trải ra\". Xoay cổ tay nhẹ thay vì nhấc từng ngón — đều và nhẹ hơn nhiều."
+              },
+              "diagram": {
+                "from": 46,
+                "kind": "keys",
+                "marks": [
+                  {
+                    "label": "1",
+                    "midi": 48,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "2",
+                    "midi": 55,
+                    "tone": "left"
+                  },
+                  {
+                    "label": "3",
+                    "midi": 52,
+                    "tone": "left"
+                  }
+                ],
+                "to": 58
+              },
+              "title": {
+                "en": "Rotate the wrist",
+                "vi": "Cổ tay xoay"
+              }
+            }
+          ],
+          "title": {
+            "en": "Alberti bass",
+            "vi": "Bè Alberti"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:ex-slowrock~slowrock"
+            }
+          ],
+          "id": "acc.slowrock",
+          "minutes": 12,
+          "objectives": [
+            {
+              "en": "Count and play 12/8",
+              "vi": "Đếm và chơi nhịp 12/8"
+            },
+            {
+              "en": "Play C – Am – F – G in slow-rock style",
+              "vi": "Đệm vòng C – Am – F – G kiểu Slow rock"
+            }
+          ],
+          "skill": {
+            "en": "Play slow-rock accompaniment",
+            "vi": "Đệm điệu Slow rock"
+          },
+          "summary": {
+            "en": "Three eighths per beat — for ballads.",
+            "vi": "Ba móc đơn mỗi phách — nhạc trữ tình."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "12/8 = 4 big beats × 3 eighths. Play root – 5 – 8 on each beat, leaning lightly on the first.",
+                "vi": "12/8 = 4 phách lớn × 3 móc đơn. Rải gốc – 5 – 8 mỗi phách, nhấn nhẹ nốt đầu."
+              },
+              "diagram": {
+                "accents": [
+                  0,
+                  3,
+                  6,
+                  9
+                ],
+                "beats": [
+                  "1",
+                  "2",
+                  "3",
+                  "2",
+                  "2",
+                  "3",
+                  "3",
+                  "2",
+                  "3",
+                  "4",
+                  "2",
+                  "3"
+                ],
+                "kind": "count"
+              },
+              "title": {
+                "en": "Four beats of three",
+                "vi": "Bốn phách, mỗi phách ba"
+              }
+            }
+          ],
+          "title": {
+            "en": "Slow rock in 12/8",
+            "vi": "Slow rock 12/8"
+          }
+        },
+        {
+          "activities": [
+            {
+              "step": "song:silent-night~waltz-arp"
+            },
+            {
+              "step": "song:twinkle~arp"
+            }
+          ],
+          "id": "acc.final",
+          "minutes": 15,
+          "objectives": [
+            {
+              "en": "Play arpeggiated waltz for a 3/4 song",
+              "vi": "Đệm Valse rải cho bài 3/4"
+            },
+            {
+              "en": "Play ballad arpeggios for a 4/4 song",
+              "vi": "Đệm ballad rải cho bài 4/4"
+            }
+          ],
+          "skill": {
+            "en": "Choose and play a fitting style",
+            "vi": "Tự chọn và đệm điệu phù hợp"
+          },
+          "summary": {
+            "en": "One song, many accompaniments.",
+            "vi": "Cùng một bài, nhiều cách đệm."
+          },
+          "theory": [
+            {
+              "body": {
+                "en": "Fast, happy songs: bass–chord. Slow, tender songs: broken chords or ballad. 3/4: waltz. Try several styles on the same song from the Songs page.",
+                "vi": "Bài nhanh, vui: trầm – hợp âm. Bài chậm, trữ tình: rải hoặc ballad. Nhịp 3/4: Valse. Hãy thử nhiều điệu cho cùng một bài ở trang Bài hát."
+              },
+              "title": {
+                "en": "Choosing a style",
+                "vi": "Chọn điệu"
+              }
+            }
+          ],
+          "title": {
+            "en": "Final: choose the style",
+            "vi": "Tổng kết: chọn điệu cho bài"
+          }
+        }
+      ],
+      "outcome": {
+        "en": "Play four advanced styles and choose the right style for a song.",
+        "vi": "Đệm được 4 điệu nâng cao và tự chọn điệu hợp với bài."
+      },
+      "pro": true,
+      "title": {
+        "en": "Advanced accompaniment",
+        "vi": "Đệm nâng cao"
+      }
+    }
+  ]
+}

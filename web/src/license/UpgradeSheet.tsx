@@ -1,0 +1,338 @@
+// Bảng nâng cấp Pro: bảng so sánh Free / Pro, dùng thử 14 ngày, mua gói (PayOS / VietQR).
+import { useEffect, useState } from 'react';
+import { createCheckout, getOrder, redeemPromo, type CheckoutResponse } from '../account/api';
+import { t, type MsgKey } from '../i18n';
+import { IconCheck, IconCrown } from '../ui/library/icons';
+import { daysLeft, refreshLicense, startTrial, useLicense } from './entitlements';
+
+const PLAN_ROWS: { feature: MsgKey; free: MsgKey | true; pro: MsgKey | true }[] = [
+  { feature: 'Đàn 3D, bàn tay ảo, phát MIDI / MusicXML', free: true, pro: true },
+  { feature: 'Chấm điểm qua đàn MIDI và micro', free: true, pro: true },
+  { feature: 'Khoá Solo', free: '4 chương đầu', pro: 'Cả 8 chương' },
+  { feature: 'Khoá Đệm hát', free: 'Chương 1', pro: 'Cả 6 chương' },
+  { feature: 'Luyện kỹ năng', free: 'Tìm phím, luyện ngón', pro: 'Cả 7 nhóm' },
+  { feature: 'Tutor & bài hát', free: 'Bài Cơ bản', pro: 'Toàn bộ thư viện' },
+  { feature: 'PDF → bản nhạc (OMR)', free: '3 trang / tháng', pro: '200 trang / tháng' },
+  { feature: 'Sáng tác: nhiều bè, lời, xuất WAV / PDF', free: '—', pro: true },
+  { feature: 'Chia sẻ, mời sửa chung, đồng bộ bài sáng tác', free: '—', pro: true },
+  { feature: 'Đồng bộ tiến độ học', free: true, pro: true },
+];
+
+export type PlanOption = 'pro_month' | 'pro_year' | 'pro_lifetime';
+
+interface Props {
+  onClose: () => void;
+  /** Đang bị chặn vì nội dung này (null = mở từ thẻ gói). */
+  reason?: string | null;
+  /** Mã khuyến mãi điền sẵn (từ campaign hoặc link). */
+  initialPromoCode?: string | null;
+  /** Gọi sau khi bắt đầu dùng thử / mua Pro thành công. */
+  onUnlocked?: () => void;
+  /** Chưa đăng nhập → mở trang đăng nhập. */
+  onSignIn?: () => void;
+}
+
+export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, onSignIn }: Props) {
+  const lic = useLicense();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<PlanOption>('pro_year');
+  const [checkout, setCheckout] = useState<CheckoutResponse | null>(null);
+  const [paidSuccess, setPaidSuccess] = useState(false);
+  const [promoCode, setPromoCode] = useState(initialPromoCode ?? '');
+  const [promoSuccess, setPromoSuccess] = useState<string | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  // Polling trạng thái đơn hàng khi đang mở màn hình thanh toán
+  useEffect(() => {
+    if (!checkout || paidSuccess) return;
+    const interval = window.setInterval(async () => {
+      try {
+        const order = await getOrder(checkout.orderCode);
+        if (order.status === 'paid') {
+          setPaidSuccess(true);
+          await refreshLicense();
+          window.clearInterval(interval);
+          setTimeout(() => {
+            onClose();
+            onUnlocked?.();
+          }, 2000);
+        }
+      } catch {
+        // lỗi mạng thì bỏ qua, chờ lượt poll sau
+      }
+    }, 2500);
+
+    return () => window.clearInterval(interval);
+  }, [checkout, paidSuccess, onClose, onUnlocked]);
+
+  const cell = (v: MsgKey | true) => (v === true ? <IconCheck size={18} /> : t(v));
+
+  const trial = async () => {
+    if (!lic.signedIn) {
+      onClose();
+      onSignIn?.();
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await startTrial();
+      onClose();
+      onUnlocked?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startCheckout = async () => {
+    if (!lic.signedIn) {
+      onClose();
+      onSignIn?.();
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await createCheckout(selectedPlan);
+      setCheckout(res);
+      // Tự động mở trang PayOS trên tab mới nếu có checkoutUrl ngoài
+      if (res.checkoutUrl && !res.checkoutUrl.includes('mock_checkout')) {
+        window.open(res.checkoutUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRedeemPromo = async () => {
+    if (!promoCode.trim()) return;
+    if (!lic.signedIn) {
+      onSignIn?.();
+      return;
+    }
+    setPromoBusy(true);
+    setError(null);
+    try {
+      const res = await redeemPromo(promoCode.trim());
+      setPromoSuccess(res.message);
+      await refreshLicense();
+      setTimeout(() => {
+        onClose();
+        onUnlocked?.();
+      }, 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+
+  return (
+    <div className="lib-modal-back" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="lib-modal lib-pro-sheet" role="dialog" aria-label={t('PiEm Pro')} style={{ maxWidth: 640 }}>
+        <div className="lib-pro-hero">
+          <IconCrown size={28} />
+          <h2>PiEm Pro</h2>
+          <p>{reason ?? t('Mở toàn bộ khoá học, Tutor, thư viện bài hát và đồng bộ đám mây.')}</p>
+        </div>
+
+        {lic.plan === 'pro' && <p className="lib-plan-note ok">{t('Bạn đang dùng PiEm Pro. Cảm ơn bạn!')}</p>}
+        {lic.plan === 'trial' && <p className="lib-plan-note ok">{t('Đang dùng thử Pro · còn {n} ngày', { n: daysLeft(lic) })}</p>}
+        {error && <p className="lib-plan-note error">{error}</p>}
+
+        {checkout ? (
+          /* Màn hình hiển thị thanh toán PayOS / VietQR */
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, textAlign: 'center', padding: '10px 0' }}>
+            {paidSuccess ? (
+              <div style={{ padding: '24px 16px', background: 'rgba(34, 197, 94, 0.15)', borderRadius: 12, color: '#4ade80' }}>
+                <h3 style={{ margin: '0 0 8px', fontSize: 18 }}>✓ {t('Thanh toán thành công! Chúc mừng bạn đã nâng cấp PiEm Pro')}</h3>
+                <p style={{ margin: 0, fontSize: 14 }}>{t('Đang mở khoá các tính năng Pro…')}</p>
+              </div>
+            ) : (
+              <>
+                <div style={{ padding: '16px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: 12, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                  <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>{checkout.description}</h3>
+                  <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--lib-accent, #38bdf8)', margin: '8px 0' }}>
+                    {checkout.amount.toLocaleString('vi-VN')} đ
+                  </div>
+                  <p style={{ fontSize: 13, color: 'var(--muted, #94a3b8)', margin: 0 }}>
+                    {t('Quét mã QR ngân hàng hoặc chuyển khoản theo hướng dẫn')}
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, color: 'var(--muted, #94a3b8)' }}>
+                  <span style={{ animation: 'spin 1.5s linear infinite', display: 'inline-block' }}>⏳</span>
+                  {t('Đang chờ xác nhận thanh toán…')}
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+                  <a
+                    href={checkout.checkoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="lib-btn primary"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    💳 {t('Mở trang thanh toán PayOS')}
+                  </a>
+                  <button type="button" className="lib-btn" onClick={() => setCheckout(null)}>
+                    {t('Quay lại')}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          /* Màn hình chọn gói & bảng tính năng */
+          <>
+            {/* Chọn gói thanh toán */}
+            {lic.plan !== 'pro' && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, margin: '14px 0' }}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlan('pro_month')}
+                  style={{
+                    padding: '12px 8px',
+                    borderRadius: 10,
+                    border: `2px solid ${selectedPlan === 'pro_month' ? 'var(--lib-accent, #38bdf8)' : 'rgba(255,255,255,0.08)'}`,
+                    background: selectedPlan === 'pro_month' ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255,255,255,0.02)',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                  }}
+                >
+                  <div style={{ fontSize: 13, fontWeight: 600 }}>{t('Gói 1 tháng')}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, margin: '4px 0' }}>99.000 đ</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlan('pro_year')}
+                  style={{
+                    padding: '12px 8px',
+                    borderRadius: 10,
+                    border: `2px solid ${selectedPlan === 'pro_year' ? 'var(--lib-accent, #38bdf8)' : 'rgba(255,255,255,0.08)'}`,
+                    background: selectedPlan === 'pro_year' ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255,255,255,0.02)',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                    position: 'relative',
+                  }}
+                >
+                  <span style={{ position: 'absolute', top: -8, right: 6, background: '#ef4444', color: '#fff', fontSize: 10, padding: '1px 6px', borderRadius: 8, fontWeight: 700 }}>
+                    {t('Tiết kiệm 41%')}
+                  </span>
+                  <div style={{ fontSize: 13, fontWeight: 600 }}>{t('Gói 1 năm')}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, margin: '4px 0' }}>699.000 đ</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlan('pro_lifetime')}
+                  style={{
+                    padding: '12px 8px',
+                    borderRadius: 10,
+                    border: `2px solid ${selectedPlan === 'pro_lifetime' ? 'var(--lib-accent, #38bdf8)' : 'rgba(255,255,255,0.08)'}`,
+                    background: selectedPlan === 'pro_lifetime' ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255,255,255,0.02)',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                  }}
+                >
+                  <div style={{ fontSize: 13, fontWeight: 600 }}>{t('Trọn đời')}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, margin: '4px 0' }}>1.490.000 đ</div>
+                </button>
+              </div>
+            )}
+
+            {lic.plan !== 'pro' && (
+              <div style={{ display: 'flex', gap: 8, margin: '14px 0 10px 0' }}>
+                <input
+                  type="text"
+                  placeholder={t('Nhập mã ưu đãi / Gift code…')}
+                  value={promoCode}
+                  onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                  style={{
+                    flex: 1,
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    border: '1px solid rgba(255,255,255,0.15)',
+                    background: 'rgba(255,255,255,0.05)',
+                    color: '#fff',
+                    fontSize: 13,
+                    fontFamily: 'monospace',
+                  }}
+                />
+                <button
+                  type="button"
+                  className="lib-btn"
+                  disabled={promoBusy || !promoCode.trim()}
+                  onClick={() => void handleRedeemPromo()}
+                  style={{ fontSize: 13, padding: '8px 14px' }}
+                >
+                  {promoBusy ? '…' : t('Kích hoạt')}
+                </button>
+              </div>
+            )}
+            {promoSuccess && (
+              <div style={{ color: '#4ade80', fontSize: 13, marginBottom: 10, textAlign: 'center' }}>
+                ✓ {promoSuccess}
+              </div>
+            )}
+
+            <table className="lib-plan-table">
+              <thead>
+                <tr>
+                  <th />
+                  <th>{t('Miễn phí')}</th>
+                  <th className="pro">Pro</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PLAN_ROWS.map((r) => (
+                  <tr key={r.feature}>
+                    <td>{t(r.feature)}</td>
+                    <td>{cell(r.free)}</td>
+                    <td className="pro">{cell(r.pro)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="lib-modal-actions">
+              <button type="button" className="lib-btn" onClick={onClose}>
+                {t('Để sau')}
+              </button>
+              {lic.plan === 'free' && !lic.trialUsed && (
+                <button type="button" className="lib-btn" disabled={busy} onClick={() => void trial()}>
+                  {lic.signedIn ? t('Dùng thử {n} ngày miễn phí', { n: lic.trialDays }) : t('Đăng nhập để dùng thử {n} ngày', { n: lic.trialDays })}
+                </button>
+              )}
+              {lic.plan !== 'pro' && (
+                <button type="button" className="lib-btn pro" disabled={busy} onClick={() => void startCheckout()}>
+                  ⚡ {t('Thanh toán qua PayOS (VietQR / Chuyển khoản)')}
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Nhãn gói trên thẻ ở thanh bên. */
+export function planLabel(plan: 'free' | 'trial' | 'pro'): MsgKey {
+  return plan === 'pro' ? 'PiEm Pro' : plan === 'trial' ? 'Dùng thử Pro' : 'Gói miễn phí';
+}

@@ -1,0 +1,22 @@
+{
+  "chords": "C | C | G7 | G7 | C | C | G7 | C",
+  "genre": "exercise",
+  "id": "ex-waltz",
+  "level": "elementary",
+  "meter": [
+    3,
+    4
+  ],
+  "origin": {
+    "en": "PiEm",
+    "vi": "PiEm"
+  },
+  "pattern": "waltz",
+  "rh": "E4h. | G4h E4q | D4h. | F4h D4q | E4h. | G4h C5q | B4q A4q G4q | C5h.",
+  "sort": 240,
+  "tempo": 108,
+  "title": {
+    "en": "Exercise: waltz in C – G7",
+    "vi": "Bài tập: điệu Valse Đô – Sol7"
+  }
+}

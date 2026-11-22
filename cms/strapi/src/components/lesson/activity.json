@@ -1,0 +1,12 @@
+{
+  "collectionName": "components_lesson_activities",
+  "info": { "displayName": "Activity" },
+  "options": {},
+  "attributes": {
+    "step": { "type": "string", "required": true },
+    "mode": { "type": "enumeration", "enum": ["practice", "challenge"] },
+    "optional": { "type": "boolean", "default": false },
+    "note_vi": { "type": "string" },
+    "note_en": { "type": "string" }
+  }
+}

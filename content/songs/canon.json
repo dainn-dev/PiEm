@@ -1,0 +1,22 @@
+{
+  "chords": "C G | Am Em | F C | F G | C G | Am Em | F C | F G",
+  "genre": "classical",
+  "id": "canon",
+  "level": "elementary",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "Johann Pachelbel, c. 1700",
+    "vi": "Johann Pachelbel, khoảng 1700"
+  },
+  "pattern": "broken",
+  "rh": "E5h D5h | C5h B4h | A4h G4h | A4h B4h | C5h B4h | A4h G4h | F4h E4h | F4h G4h",
+  "sort": 180,
+  "tempo": 72,
+  "title": {
+    "en": "Canon (Pachelbel, theme)",
+    "vi": "Canon (Pachelbel, chủ đề)"
+  }
+}

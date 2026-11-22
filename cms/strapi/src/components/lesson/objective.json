@@ -1,0 +1,9 @@
+{
+  "collectionName": "components_lesson_objectives",
+  "info": { "displayName": "Objective" },
+  "options": {},
+  "attributes": {
+    "vi": { "type": "string", "required": true },
+    "en": { "type": "string" }
+  }
+}

@@ -1478,7 +1478,7 @@ kbd {
   color: #fca5a5;
 }
 
-@media (max-height: 600px) and (orientation: landscape) {
+@media (max-height: 600px) {
   .song-lesson {
     gap: 4px;
     padding: 5px 10px 6px;
@@ -2053,7 +2053,7 @@ kbd {
   margin-left: 4px;
 }
 
-@media (max-height: 600px) and (orientation: landscape) {
+@media (max-height: 600px) {
   .top-right .btn.mic-btn {
     width: 40px;
     height: 40px;
@@ -3596,7 +3596,7 @@ kbd {
 /* ------------------------------------------------------------ bố cục điện thoại ngang / cửa sổ thấp
    Giữ vùng đàn 3D lớn: minimap chỉ còn dải phím (Minimap tự tắt piano-roll khi <44 px),
    thanh tua nằm đè ở mép trên transport, và các nhãn phụ được thay bằng tooltip/aria-label. */
-@media (max-height: 600px) and (orientation: landscape) {
+@media (max-height: 600px) {
   :root {
     --edge: 6px;
   }
@@ -3970,199 +3970,58 @@ kbd {
   }
 }
 
-/* ------------------------------------------------------------ điện thoại dọc / cửa sổ hẹp
-   Nút phát sang phải hàng mở bài; tốc độ, lặp, tắt tay xuống hàng riêng; không gì tràn ngang. */
-@media (max-width: 640px) and (orientation: portrait) {
-  :root {
-    --edge: 10px;
-  }
+/* ------------------------------------------------------------ màn hình nhắc xoay ngang */
+.rotate-prompt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(10, 11, 14, 0.94);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
 
-  /* HUD gọn (bỏ nhãn "Phím") để không chạm nhóm chế độ luyện bên phải. */
-  .hud {
-    gap: 8px;
-    padding: 8px 12px;
-  }
+.rotate-prompt-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  max-width: 320px;
+}
 
-  /* Như bố cục ngang gọn: dòng trạng thái (đang tải…) làm HUD rộng ra, đẩy nút Cài đặt / chế độ tràn màn hình. */
-  .hud .label,
-  .hud .status {
-    display: none;
-  }
+.rotate-prompt-icon {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent, #38bdf8);
+  animation: rotatePhone 2s ease-in-out infinite;
+}
 
-  /* Bề ngang hẹp: chế độ luyện xuống dưới nút Cài đặt. */
-  .top-row {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-  }
+@keyframes rotatePhone {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-90deg); }
+}
 
-  .top-right .mode-switch .seg-btn {
-    height: 36px;
-    padding: 0 10px;
-  }
+.rotate-prompt-card h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  margin: 0;
+}
 
-  /* Màn hình dọc dư chiều cao → piano roll cao (note sắp tới rơi xuống phím, 3 s). Mở bản nhạc thì thấp lại
-     để đàn 3D vẫn đủ chỗ giữa bảng nhạc và dock. */
-  .minimap {
-    height: clamp(110px, 28vh, 320px);
-  }
-
-  .app.sheet-open .minimap {
-    height: clamp(72px, 11vh, 120px);
-  }
-
-  .practice-bar,
-  .practice-bar.active {
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 4px 6px;
-  }
-
-  .practice-bar .seg-row > .label,
-  .practice-bar:not(.active),
-  .practice-bar .score-counts {
-    display: none;
-  }
-
-  .practice-bar .seg-btn {
-    min-width: 0;
-    height: 36px;
-    padding: 0 10px;
-  }
-
-  /* Hàng 2 khi đang luyện: điểm · làm lại · đàn MIDI (chỉ biểu tượng, chữ nằm trong tooltip). */
-  .practice-bar.active .pb-status {
-    order: 3;
-    flex: 1 1 auto;
-    flex-basis: auto;
-  }
-
-  .practice-bar .pb-right {
-    order: 4;
-    margin-left: auto;
-    min-width: 0;
-  }
-
-  .practice-bar .btn.pb-reset,
-  .practice-bar .btn.midi-btn {
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .practice-bar .midi-btn-text,
-  .practice-bar .midi-out-tag {
-    display: none;
-  }
-
-  .practice-bar .btn.mic-btn {
-    margin-left: 0;
-  }
-
-  .transport {
-    padding: 8px 10px 10px;
-  }
-
-  .transport-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 10px;
-  }
-
-  .transport .group.song {
-    min-width: 0;
-  }
-
-  .transport .group.song > .btn {
-    height: 40px;
-  }
-
-  /* Ẩn chữ trên nút (giữ biểu tượng + tooltip) để mở bài / bản nhạc / tên bài vừa một hàng. */
-  .transport .group.song > .btn:has(svg) {
-    width: 40px;
-    padding: 0;
-    justify-content: center;
-    font-size: 0;
-  }
-
-  .transport .song-sub {
-    display: none;
-  }
-
-  .transport .btn.metro-btn {
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    justify-content: center;
-    font-size: 0;
-  }
-
-  /* Hàng 2 duy nhất: [−] 100% [+] · A B ✕ · ✋ ✋ (nhãn "Tốc độ" / "Lặp" và chữ trên nút tay nằm trong tooltip). */
-  .transport .group.controls {
-    grid-column: 1 / -1;
-    justify-content: space-between;
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-
-  .transport .tempo > .label,
-  .transport .segment > .label {
-    display: none;
-  }
-
-  .transport .tempo,
-  .transport .segment {
-    gap: 2px;
-  }
-
-  .transport .tempo .value {
-    min-width: 42px;
-    font-size: 13px;
-  }
-
-  .transport .btn.tempo-step,
-  .transport .segment .btn,
-  .transport .segment .btn:not(.hand),
-  .transport .btn.hand {
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .transport .btn.hand {
-    gap: 0;
-    font-size: 0;
-  }
-
-  .transport .btn.hand .hand-icon {
-    width: 20px;
-    height: 20px;
-  }
-
-  .sheet-panel {
-    left: calc(10px + var(--safe-left));
-  }
-
-  .sheet-legend,
-  .sheet-generated {
-    display: none;
-  }
-
-  .sheet-head {
-    height: 40px;
-  }
-
-  .sheet-head .btn.tiny {
-    min-width: 36px;
-    height: 34px;
-  }
+.rotate-prompt-card p {
+  font-size: 14px;
+  color: #94a3b8;
+  margin: 0 0 8px;
 }
 
 /* Điện thoại ngang rất thấp (≤ 440 px): minimap có piano roll cao hơn → bảng nhạc thấp lại chút cho đàn 3D. */
-@media (max-height: 440px) and (orientation: landscape) {
+@media (max-height: 440px) {
   .minimap {
     height: 48px;
   }
@@ -4176,25 +4035,10 @@ kbd {
   }
 }
 
-/* Điện thoại dọc rất hẹp (≤ 380 px): khi có cả nút đàn MIDI và micro, thu khoảng cách để thanh luyện tập vẫn một hàng. */
-@media (max-width: 380px) and (orientation: portrait) {
-  .practice-bar,
-  .practice-bar.active {
-    gap: 4px;
-  }
-
-  .practice-bar .seg-btn {
-    padding: 0 7px;
-  }
-
-  .practice-bar .pb-right {
-    gap: 4px;
-  }
-}
 
 /* ------------------------------------------------------------ học: Tìm phím (màn hình nhỏ) */
 
-@media (max-height: 600px) and (orientation: landscape) {
+@media (max-height: 600px) {
   .transport .btn.learn-btn {
     width: 40px;
     height: 40px;
@@ -4374,7 +4218,7 @@ kbd {
   }
 }
 
-@media (max-width: 640px) and (orientation: portrait) {
+@media (max-width: 640px) {
   .transport .btn.learn-btn {
     width: 40px;
     height: 40px;

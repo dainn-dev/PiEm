@@ -36,6 +36,11 @@ function remote(script, input) {
   return r.stdout?.toString().trim() ?? '';
 }
 
+// Giấy phép: chặn GPL / AGPL / CC-BY-SA / NC / không rõ trong phần đóng gói, sinh lại THIRD_PARTY_NOTICES (xem scripts/licenses.mjs).
+if (spawnSync(process.execPath, [join(ROOT, 'scripts/licenses.mjs'), '--check'], { cwd: ROOT, stdio: 'inherit' }).status !== 0) {
+  die('kiểm giấy phép thất bại (xem danh sách ở trên) — sửa rồi chạy lại');
+}
+
 if (!process.argv.includes('--skip-build')) {
   console.log('… build web');
   // Windows: npm là file .cmd → cần shell; lệnh cố định.

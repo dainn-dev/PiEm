@@ -1,0 +1,21 @@
+{
+  "chords": "C | F | G | C | C | F | G | C",
+  "genre": "exercise",
+  "id": "ex-cfg",
+  "level": "basic",
+  "meter": [
+    4,
+    4
+  ],
+  "origin": {
+    "en": "PiEm",
+    "vi": "PiEm"
+  },
+  "rh": "E4h G4h | F4h A4h | D4h G4h | E4w | C5h G4h | A4h F4h | B4h D5h | C5w",
+  "sort": 220,
+  "tempo": 80,
+  "title": {
+    "en": "Exercise: C – F – G progression",
+    "vi": "Bài tập: vòng Đô – Fa – Sol"
+  }
+}

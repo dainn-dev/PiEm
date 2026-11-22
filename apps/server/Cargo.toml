@@ -1,13 +1,42 @@
 [package]
 name = "piem-server"
-description = "Server OMR cho bản web PiEm (axum + Audiveris)"
+description = "Server cho bản web PiEm: OMR (axum + Audiveris), tài khoản, bài sáng tác, chia sẻ (SQLite)"
 version.workspace = true
 edition.workspace = true
+publish = false
+license = "LicenseRef-PiEm-Proprietary"
+
+[lib]
+name = "piem_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "piem-server"
+path = "src/main.rs"
 
 [dependencies]
 omr = { path = "../../crates/omr" }
 axum = { version = "0.8", features = ["multipart"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 uuid = { version = "1", features = ["v4"] }
+# Tài khoản / bài / chia sẻ
+rusqlite = { version = "0.43", features = ["bundled"] }
+flate2 = "1"
+sha2 = "0.10"
+ring = "0.17"
+ed25519-dalek = { version = "3", default-features = false }
+getrandom = "0.3"
+base64 = "0.22"
+tower-http = { version = "0.6", features = ["cors"] }
+jsonwebtoken = { version = "12", features = ["rust_crypto"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls", "hostname"] }
+# Đếm số trang PDF cho hạn mức OMR (MIT; tắt rayon / chrono mặc định).
+lopdf = { version = "0.47", default-features = false }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

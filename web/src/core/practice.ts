@@ -21,6 +21,8 @@ export interface PracticeOptions {
   hands: Record<Hand, boolean>; // tay nào được chấm (tay kia app tự phát)
   wait: boolean; // wait mode: không chấm thời gian, chờ bấm đủ nhóm note
   rate: number;
+  /** Tay trái khớp theo tên nốt, quãng tám bất kỳ (phần đệm sinh từ hợp âm). */
+  looseLeft?: boolean;
 }
 
 export interface PracticeStats {
