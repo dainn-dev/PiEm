@@ -354,6 +354,25 @@ pub fn apply_successful_payment(
     Ok(Some((Some(user_id), plan)))
 }
 
+/// Chuỗi ký của PayOS: các khoá của `data` theo thứ tự chữ cái, `khoá=giá trị` nối bằng `&`; null / "null" /
+/// "undefined" thành chuỗi rỗng (vẫn giữ khoá), mảng / object ghi dạng JSON — như SDK chính thức của PayOS.
+pub fn payos_signature_data(map: &serde_json::Map<String, Value>) -> String {
+    let mut keys: Vec<&String> = map.keys().collect();
+    keys.sort();
+    keys.into_iter()
+        .map(|k| {
+            let v = match &map[k] {
+                Value::Null => String::new(),
+                Value::String(s) if s == "null" || s == "undefined" => String::new(),
+                Value::String(s) => s.clone(),
+                other => other.to_string(),
+            };
+            format!("{k}={v}")
+        })
+        .collect::<Vec<_>>()
+        .join("&")
+}
+
 /// Webhook nhận thông báo từ PayOS (`POST /api/billing/webhook/payos`).
 pub async fn payos_webhook(
     State(state): State<AccountState>,
@@ -363,35 +382,25 @@ pub async fn payos_webhook(
     let data = &payload["data"];
     let signature = payload["signature"].as_str().ok_or_else(|| ApiError::bad_request("Thiếu chữ ký webhook"))?;
 
-    // Xác thực chữ ký nếu có cấu hình checksum key
-    if let Some(checksum_key) = &state.cfg.payos_checksum_key {
-        // Chuẩn PayOS: sắp xếp các khoá trong data theo thứ tự bảng chữ cái
-        if let Some(map) = data.as_object() {
-            let mut keys: Vec<&String> = map.keys().collect();
-            keys.sort();
-            let mut pairs = Vec::new();
-            for k in keys {
-                let v = &map[k];
-                if !v.is_null() {
-                    let v_str = if let Some(s) = v.as_str() {
-                        s.to_string()
-                    } else {
-                        v.to_string()
-                    };
-                    pairs.push(format!("{k}={v_str}"));
-                }
-            }
-            let sorted_str = pairs.join("&");
-            let expected_sig = hmac_sha256_hex(checksum_key, &sorted_str);
-            if signature != expected_sig {
-                return Err(ApiError::bad_request("Chữ ký webhook PayOS không hợp lệ"));
-            }
-        } else {
-            return Err(ApiError::bad_request("Dữ liệu webhook data không phải object"));
-        }
+    // Xác thực chữ ký. Không có checksum key (chưa bật PayOS) thì không nhận webhook nào — nếu không, ai cũng có thể
+    // gửi orderCode để tự đánh dấu đơn đã thanh toán.
+    let Some(checksum_key) = &state.cfg.payos_checksum_key else {
+        return Err(ApiError::new(StatusCode::FORBIDDEN, "Chưa cấu hình PayOS"));
+    };
+    let Some(map) = data.as_object() else {
+        return Err(ApiError::bad_request("Dữ liệu webhook data không phải object"));
+    };
+    if signature != hmac_sha256_hex(checksum_key, &payos_signature_data(map)) {
+        return Err(ApiError::bad_request("Chữ ký webhook PayOS không hợp lệ"));
     }
 
+    // Chỉ "00" là giao dịch thành công; trạng thái khác vẫn trả 200 để PayOS không gửi lại.
+    let ok = payload["code"].as_str() == Some("00") && data["code"].as_str().is_none_or(|c| c == "00");
     let order_code = data["orderCode"].as_i64().ok_or_else(|| ApiError::bad_request("Thiếu orderCode"))?;
+    if !ok {
+        eprintln!("PayOS webhook: đơn {order_code} không thành công (code {})", payload["code"]);
+        return Ok(Json(json!({ "success": true, "code": "00" })));
+    }
     let provider_order_id = data["paymentLinkId"].as_str().map(|s| s.to_string());
     let now = state.now();
 
@@ -400,8 +409,9 @@ pub async fn payos_webhook(
         .call(move |c| Ok(apply_successful_payment(c, order_code, provider_order_id.as_deref(), now)?))
         .await?;
 
+    // Đơn không có ở đây (vd. PayOS gửi dữ liệu mẫu khi xác nhận URL webhook): vẫn trả 200, chỉ ghi log.
     if res.is_none() {
-        return Err(ApiError::new(StatusCode::NOT_FOUND, "Không tìm thấy đơn hàng tương ứng"));
+        eprintln!("PayOS webhook: không có đơn {order_code} (bỏ qua)");
     }
 
     Ok(Json(json!({ "success": true, "code": "00" })))

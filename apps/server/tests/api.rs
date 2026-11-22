@@ -1167,6 +1167,26 @@ async fn payos_billing_checkout_and_webhook_idempotence() {
     let lic2 = t.get("/api/license", Some(&tok)).await;
     assert_eq!(lic2.body["expires"], lic.body["expires"]);
 
+    // 6b. PayOS gửi dữ liệu mẫu (đơn không tồn tại) khi xác nhận URL webhook → 200.
+    let sample = json!({ "orderCode": 123, "amount": 3000, "description": "VQRIO123", "counterAccountName": null, "paymentLinkId": "x" });
+    let sig = piem_server::account::billing::hmac_sha256_hex(
+        CHECKSUM_KEY,
+        "amount=3000&counterAccountName=&description=VQRIO123&orderCode=123&paymentLinkId=x",
+    );
+    let r = t.post("/api/billing/webhook/payos", None, json!({ "code": "00", "desc": "success", "data": sample, "signature": sig })).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+
+    // 6c. Trường null vẫn được ký (`khoá=`), giao dịch không thành công (code khác "00") không cấp Pro.
+    let fail_code = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_year" })).await.body["orderCode"].as_i64().unwrap();
+    let fail_data = json!({ "orderCode": fail_code, "amount": 699000, "code": "01", "counterAccountName": null });
+    let fail_sig = piem_server::account::billing::hmac_sha256_hex(
+        CHECKSUM_KEY,
+        &format!("amount=699000&code=01&counterAccountName=&orderCode={fail_code}"),
+    );
+    let r = t.post("/api/billing/webhook/payos", None, json!({ "code": "01", "desc": "fail", "data": fail_data, "signature": fail_sig })).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(t.get(&format!("/api/billing/orders/{fail_code}"), Some(&tok)).await.body["status"], "pending");
+
     // 7. Mock-pay: kiểm tra gói trọn đời
     let res_life = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_lifetime" })).await;
     let code_life = res_life.body["orderCode"].as_i64().unwrap();
@@ -1175,6 +1195,18 @@ async fn payos_billing_checkout_and_webhook_idempotence() {
     let lic_life = t.get("/api/license", Some(&tok)).await;
     assert_eq!(lic_life.body["plan"], "pro");
     assert_eq!(lic_life.body["expires"], Value::Null);
+}
+
+#[tokio::test]
+async fn payos_webhook_rejected_without_checksum_key() {
+    let t = setup();
+    let tok = t.login("forger@example.com").await;
+    let code = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_month" })).await.body["orderCode"].as_i64().unwrap();
+    let r = t
+        .post("/api/billing/webhook/payos", None, json!({ "code": "00", "data": { "orderCode": code, "amount": 99000 }, "signature": "x" }))
+        .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    assert_eq!(t.get(&format!("/api/billing/orders/{code}"), Some(&tok)).await.body["status"], "pending");
 }
 
 #[tokio::test]

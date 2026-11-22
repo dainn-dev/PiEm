@@ -15,6 +15,54 @@ export const LEGAL_PAGES: { doc: LegalDoc; path: string; label: MsgKey }[] = [
   { doc: 'eula', path: '/eula', label: 'Thoả thuận cấp phép (EULA)' },
 ];
 
+/**
+ * EULA.txt (kèm bộ cài, song ngữ, xuống dòng cứng ~110 cột) → markdown cho một ngôn ngữ: tiêu đề, dòng phiên bản,
+ * "1. MỤC" thành tiêu đề, các dòng liền nhau gộp thành đoạn.
+ */
+export function eulaToMarkdown(text: string, lang: 'vi' | 'en'): string {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const isRule = (l: string) => /^={10,}\s*$/.test(l);
+  const rules = lines.flatMap((l, i) => (isRule(l) ? [i] : []));
+  // Khối: [đầu] ==== TIẾNG VIỆT ==== [vi] ==== ENGLISH ==== [en]
+  if (rules.length < 4) return text;
+  const head = lines.slice(0, rules[0]);
+  const body = lang === 'en' ? lines.slice(rules[3] + 1) : lines.slice(rules[1] + 1, rules[2]);
+  const rawTitle = (lang === 'en' ? head[1] : head[0])?.trim() ?? '';
+  // "END USER LICENSE AGREEMENT — PIEM" → "End user license agreement — PiEm"
+  const title = rawTitle
+    .toLocaleLowerCase('vi')
+    .replace(/^\p{L}/u, (c) => c.toLocaleUpperCase('vi'))
+    .replace(/\bpiem\b/gi, 'PiEm');
+  const versionLine = head.find((l) => /Phiên bản|Version/.test(l)) ?? '';
+  const enAt = versionLine.indexOf('Version');
+  const version = (lang === 'en' ? versionLine.slice(enAt) : versionLine.slice(0, enAt).replace(/\s*·\s*$/, '')).trim();
+
+  const out = [`# ${title}`, '', version, ''];
+  let para: string[] = [];
+  const flush = () => {
+    if (para.length) out.push(para.join(' '), '');
+    para = [];
+  };
+  for (const raw of body) {
+    const l = raw.trim();
+    if (!l) {
+      flush();
+      continue;
+    }
+    if (/^\d+\.\s+\S/.test(l) && l === l.toLocaleUpperCase('vi') && !para.length) {
+      // "7. KHÔNG BẢO ĐẢM" → "7. Không bảo đảm" (giữ nguyên chữ viết tắt như EULA).
+      const heading = l.replace(/^(\d+\.\s+)(\S)(.*)$/, (_, n: string, c: string, rest: string) =>
+        n + c + rest.replace(/\p{L}+/gu, (w) => (w === 'EULA' || w === 'PIEM' ? w : w.toLocaleLowerCase('vi'))),
+      );
+      out.push(`## ${heading}`, '');
+      continue;
+    }
+    para.push(l);
+  }
+  flush();
+  return out.join('\n');
+}
+
 const fileOf = (doc: LegalDoc, lang: string) => (doc === 'eula' ? '/legal/EULA.txt' : `/legal/${doc}.${lang === 'en' ? 'en' : 'vi'}.md`);
 
 export function LegalPage({ doc }: { doc: LegalDoc }) {
@@ -55,7 +103,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
           ) : text === null ? (
             <p className="lp-muted">{t('Đang tải…')}</p>
           ) : doc === 'eula' ? (
-            <pre className="lp-legal-pre">{text}</pre>
+            <Markdown source={eulaToMarkdown(text, lang === 'en' ? 'en' : 'vi')} />
           ) : (
             <Markdown source={text} />
           )}

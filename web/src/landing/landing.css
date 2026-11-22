@@ -2115,18 +2115,6 @@ select.lp-input {
   text-transform: uppercase;
 }
 
-.lp-legal-pre {
-  margin: 0;
-  padding: 24px;
-  overflow-x: auto;
-  border-radius: var(--lp-radius);
-  background: var(--lp-surface);
-  color: var(--lp-soft);
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-}
 
 .lp-legal-note {
   margin: 16px 0 0;
