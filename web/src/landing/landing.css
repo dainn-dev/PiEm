@@ -359,6 +359,7 @@ body.lp-body {
 .lp-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
   margin-top: 28px;
 }
@@ -1239,12 +1240,67 @@ body.lp-body {
   margin-top: 20px;
 }
 
-.lp-checkout {
+.lp-pay {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  padding: 28px;
+  box-shadow: var(--lp-shadow);
+}
+
+.lp-pay.has-qr {
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: center;
+}
+
+.lp-pay-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.lp-pay-qr small {
+  color: var(--lp-muted);
+  font-size: 12px;
   text-align: center;
 }
 
-.lp-checkout .lp-actions {
-  justify-content: center;
+.lp-qr {
+  display: block;
+  width: 220px;
+  height: 220px;
+  border-radius: 12px;
+}
+
+.lp-pay-info .lp-eyebrow {
+  margin-bottom: 6px;
+}
+
+.lp-pay-info .lp-actions {
+  margin-top: 20px;
+}
+
+.lp-pay-info > .lp-tiny {
+  margin: 14px 0 0;
+}
+
+.lp-pay-steps {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding-left: 20px;
+  color: var(--lp-soft);
+  font-size: 15px;
+}
+
+.lp-pay-steps li::marker {
+  color: var(--lp-accent);
+  font-weight: 700;
+}
+
+.lp-pay .lp-notice + .lp-actions {
+  margin-top: 0;
 }
 
 .lp-waiting {
@@ -1252,6 +1308,9 @@ body.lp-body {
   align-items: center;
   gap: 10px;
   margin: 16px 0 0;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  background: var(--lp-surface-2);
   color: var(--lp-muted);
   font-size: 14px;
 }
@@ -1846,6 +1905,15 @@ select.lp-input {
 
   .lp-plan-badge {
     margin-left: 0;
+  }
+
+  .lp-pay.has-qr {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .lp-pay {
+    padding: 22px;
   }
 
   .lp-table {

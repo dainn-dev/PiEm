@@ -1808,4 +1808,14 @@ export const EN = {
   'Minh hoạ đàn piano với nốt rơi': 'Illustration of a piano with falling notes',
   '/ tháng': '/ month',
   '/ năm': '/ year',
+  // ── Landing page web (web/src/landing) ──
+  'Thanh toán online chưa được bật': "Online payment isn't available yet",
+  'Cổng thanh toán PayOS đang được thiết lập. Bạn có thể dùng thử Pro miễn phí hoặc nhập mã khuyến mãi trong lúc chờ.': 'The PayOS payment gateway is being set up. Meanwhile you can try Pro for free or redeem a promo code.',
+  'Quét bằng app ngân hàng (VietQR)': 'Scan with your banking app (VietQR)',
+  'Quét mã QR bằng app ngân hàng, hoặc mở trang PayOS để chuyển khoản.': 'Scan the QR code with your banking app, or open the PayOS page to transfer.',
+  'Mở trang PayOS và chuyển khoản theo hướng dẫn.': 'Open the PayOS page and transfer as instructed.',
+  'Giữ trang này mở — gói Pro được kích hoạt ngay khi thanh toán được xác nhận.': 'Keep this page open — Pro activates as soon as the payment is confirmed.',
+  'Chọn gói khác': 'Choose another plan',
+  'Mã đơn hàng: {code}': 'Order code: {code}',
+  'Mã QR thanh toán': 'Payment QR code',
 } as const satisfies Record<string, string>;

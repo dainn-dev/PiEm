@@ -186,7 +186,7 @@ PHẦN 1. TÀI NGUYÊN VÀ CHƯƠNG TRÌNH NGOÀI / ASSETS AND EXTERNAL PROGRAMS
     Source code: https://github.com/Audiveris/audiveris — License: https://www.gnu.org/licenses/agpl-3.0.html
 
 ====================================================================================================
-PHẦN 2. THÀNH PHẦN PHẦN MỀM / SOFTWARE COMPONENTS (385 Rust crates, 29 npm packages)
+PHẦN 2. THÀNH PHẦN PHẦN MỀM / SOFTWARE COMPONENTS (385 Rust crates, 30 npm packages)
 ====================================================================================================
 
 npm   @babel/runtime 7.29.15                           MIT                                  dùng theo / used under: MIT
@@ -243,6 +243,8 @@ npm   tslib 2.9.1                                      0BSD                     
       https://github.com/Microsoft/tslib  [#0e8d2550baea]
 npm   typescript-collections 1.3.3                     MIT                                  dùng theo / used under: MIT
       https://github.com/basarat/typescript-collections  [#54fc8e35a9cc]
+npm   uqr 0.1.3                                        MIT                                  dùng theo / used under: MIT
+      https://github.com/unjs/uqr  [#1d786ea25d67]
 npm   util-deprecate 1.0.2                             MIT                                  dùng theo / used under: MIT
       https://github.com/TooTallNate/util-deprecate  [#ff15562c1fef]
 npm   vexflow 1.2.93                                   MIT                                  dùng theo / used under: MIT
@@ -6144,6 +6146,34 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
+#1d786ea25d67  MIT
+Áp dụng cho / Applies to: uqr 0.1.3
+----------------------------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) Project Nayuki
+Copyright (c) 2023 Anthony Fu <https://github.com/antfu>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
 #21a2121221d2  MIT

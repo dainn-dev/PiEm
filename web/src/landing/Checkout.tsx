@@ -1,6 +1,7 @@
 // Chọn gói và thanh toán PiEm Pro trên web (PayOS / VietQR), nhập mã khuyến mãi, bắt đầu dùng thử.
 // Cùng luồng với UpgradeSheet trong app: tạo đơn → mở trang PayOS ở tab mới → hỏi trạng thái đơn mỗi 2,5 giây.
 import { useEffect, useState } from 'react';
+import { encode } from 'uqr';
 import { createCheckout, getOrder, redeemPromo, type CheckoutResponse } from '../account/api';
 import { t } from '../i18n';
 import { daysLeft, refreshLicense, startTrial, useLicense } from '../license/entitlements';
@@ -112,25 +113,7 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
       </div>
     );
 
-  if (checkout)
-    return (
-      <div className="lp-card lp-checkout">
-        <p className="lp-eyebrow">{checkout.description}</p>
-        <div className="lp-plan-price lp-plan-price-lg">{formatVnd(checkout.amount)}</div>
-        <p className="lp-muted">{t('Quét mã QR ngân hàng hoặc chuyển khoản theo hướng dẫn')}</p>
-        <p className="lp-waiting">
-          <span className="lp-spinner" aria-hidden /> {t('Đang chờ xác nhận thanh toán…')}
-        </p>
-        <div className="lp-actions">
-          <a className="lp-btn lp-btn-primary" href={checkout.checkoutUrl} target="_blank" rel="noopener noreferrer">
-            {t('Mở trang thanh toán PayOS')}
-          </a>
-          <button type="button" className="lp-btn lp-btn-ghost" onClick={() => setCheckout(null)}>
-            {t('Quay lại')}
-          </button>
-        </div>
-      </div>
-    );
+  if (checkout) return <PaymentView checkout={checkout} plan={plan} onBack={() => setCheckout(null)} />;
 
   return (
     <div className="lp-checkout-wrap">
@@ -176,6 +159,71 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
       {promoMsg && <p className="lp-msg ok">✓ {promoMsg}</p>}
       {error && <p className="lp-msg bad">{error}</p>}
     </div>
+  );
+}
+
+/** Màn hình chờ thanh toán: mã QR VietQR, các bước, trạng thái chờ; báo rõ khi máy chủ chưa bật PayOS. */
+export function PaymentView({ checkout, plan, onBack }: { checkout: CheckoutResponse; plan: PlanOption; onBack: () => void }) {
+  const info = PLANS.find((p) => p.id === plan);
+  // Máy chủ chưa cấu hình PayOS → đơn giả (?mock_checkout=…), không thanh toán được ngoài chế độ dev.
+  if (checkout.checkoutUrl.includes('mock_checkout'))
+    return (
+      <div className="lp-card lp-pay">
+        <div className="lp-notice">
+          <h3>{t('Thanh toán online chưa được bật')}</h3>
+          <p>{t('Cổng thanh toán PayOS đang được thiết lập. Bạn có thể dùng thử Pro miễn phí hoặc nhập mã khuyến mãi trong lúc chờ.')}</p>
+        </div>
+        <div className="lp-actions">
+          <button type="button" className="lp-btn lp-btn-outline" onClick={() => onBack()}>
+            {t('Quay lại')}
+          </button>
+        </div>
+      </div>
+    );
+  const qr = checkout.qrCode && !checkout.qrCode.startsWith('vietqr://mock') ? checkout.qrCode : null;
+  return (
+    <div className={`lp-card lp-pay${qr ? ' has-qr' : ''}`}>
+      {qr && (
+        <div className="lp-pay-qr">
+          <QrCode text={qr} />
+          <small>{t('Quét bằng app ngân hàng (VietQR)')}</small>
+        </div>
+      )}
+      <div className="lp-pay-info">
+        <p className="lp-eyebrow">{info ? `PiEm Pro · ${t(info.name)}` : 'PiEm Pro'}</p>
+        <div className="lp-plan-price lp-plan-price-lg">{formatVnd(checkout.amount)}</div>
+        <ol className="lp-pay-steps">
+          <li>{qr ? t('Quét mã QR bằng app ngân hàng, hoặc mở trang PayOS để chuyển khoản.') : t('Mở trang PayOS và chuyển khoản theo hướng dẫn.')}</li>
+          <li>{t('Giữ trang này mở — gói Pro được kích hoạt ngay khi thanh toán được xác nhận.')}</li>
+        </ol>
+        <p className="lp-waiting">
+          <span className="lp-spinner" aria-hidden /> {t('Đang chờ xác nhận thanh toán…')}
+        </p>
+        <div className="lp-actions">
+          <a className="lp-btn lp-btn-primary" href={checkout.checkoutUrl} target="_blank" rel="noopener noreferrer">
+            {t('Mở trang thanh toán PayOS')}
+          </a>
+          <button type="button" className="lp-btn lp-btn-ghost" onClick={() => onBack()}>
+            {t('Chọn gói khác')}
+          </button>
+        </div>
+        <p className="lp-muted lp-tiny">{t('Mã đơn hàng: {code}', { code: checkout.orderCode })}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Mã QR (VietQR do PayOS trả về) vẽ bằng SVG, không gửi dữ liệu thanh toán ra dịch vụ ngoài. */
+function QrCode({ text }: { text: string }) {
+  const { data } = encode(text, { border: 2, ecc: 'M' });
+  const n = data.length;
+  let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (data[y][x]) d += `M${x} ${y}h1v1h-1z`;
+  return (
+    <svg className="lp-qr" viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" role="img" aria-label={t('Mã QR thanh toán')}>
+      <rect width={n} height={n} fill="#fff" />
+      <path d={d} fill="#000" />
+    </svg>
   );
 }
 
