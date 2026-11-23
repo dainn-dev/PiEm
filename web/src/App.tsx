@@ -616,7 +616,7 @@ export function App() {
 
   // PDF / ảnh → OMR → màn hình kiểm tra.
   const omr = useOmr({ onReview: setReview, onError: showError });
-  const { start: startOmr, service: omrService } = omr;
+  const { start: startOmr } = omr;
 
   const openFile = useCallback(
     async (file: File) => {
@@ -668,11 +668,6 @@ export function App() {
       showError(t('Không dùng được bài: {e}', { e: err instanceof Error ? err.message : String(err) }));
     }
   }, [review, applySong, showError]);
-
-  const editReviewed = useCallback(async () => {
-    if (!review) return null;
-    return omrService().openForEditing(review.mxl, review.mxlName);
-  }, [review, omrService]);
 
   /** AI soát ô: thay bản nhận dạng đang kiểm tra bằng MusicXML đã sửa (lưu dạng .musicxml không nén). */
   const applyReviewXml = useCallback(
@@ -1731,7 +1726,6 @@ export function App() {
           isCurrent={review === score.omr && song === review.song}
           onUse={acceptReview}
           onClose={() => setReview(null)}
-          onEdit={editReviewed}
           onApplyXml={applyReviewXml}
           onCompose={engine ? composeReview : undefined}
         />

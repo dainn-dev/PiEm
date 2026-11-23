@@ -31,8 +31,6 @@ interface ReviewScreenProps {
   isCurrent: boolean;
   onUse: () => void;
   onClose: () => void;
-  /** Mở .mxl bằng MuseScore; trả về đường dẫn file đã ghi (desktop) hoặc null (web: đã tải về). */
-  onEdit: () => Promise<string | null>;
   /** Thay bản nhận dạng bằng MusicXML mới (sau khi nhận đề xuất của AI / hoàn tác). */
   onApplyXml?: (xml: string) => Promise<void>;
   /** Mở bản nhận dạng thành bài trong chế độ Sáng tác để sửa (kèm dấu ở các ô có cảnh báo). */
@@ -65,14 +63,11 @@ export const kindLabel = (k: SongWarning['kind']): string =>
 
 /**
  * Màn hình kiểm tra kết quả OMR, phủ cả cửa sổ: trái là bản gốc (pdf.js / ảnh), phải là bản nhận dạng (OSMD).
- * Thanh trên: tóm tắt bài, danh sách cảnh báo (bấm để tới ô nhịp), Dùng bài này / Mở bằng MuseScore / Huỷ.
+ * Thanh trên: tóm tắt bài, danh sách cảnh báo (bấm để tới ô nhịp), Sửa trong Sáng tác / Dùng bài này / Huỷ.
  */
-export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit, onApplyXml, onCompose }: ReviewScreenProps) {
+export function ReviewScreen({ data, isCurrent, onUse, onClose, onApplyXml, onCompose }: ReviewScreenProps) {
   const { song } = data;
   const [focus, setFocus] = useState<MeasureFocus | null>(null);
-  const [editing, setEditing] = useState<'idle' | 'opening' | 'opened'>('idle');
-  const [editPath, setEditPath] = useState<string | null>(null);
-  const [editError, setEditError] = useState<string | null>(null);
   const [showWarnings, setShowWarnings] = useState(true);
   // AI soát ô: chỉ khi máy chủ bật AI, có bản gốc để cắt ảnh và App cho thay bản nhận dạng.
   const [aiOn, setAiOn] = useState(false);
@@ -134,18 +129,6 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit, onApplyX
     setAi({ scoreIndex: ai.scoreIndex, phase: 'done', result: ai.result });
   };
 
-  const edit = async () => {
-    setEditing('opening');
-    setEditError(null);
-    try {
-      setEditPath(await onEdit());
-      setEditing('opened');
-    } catch (err) {
-      setEditing('idle');
-      setEditError(t('Không mở được MuseScore: {e}', { e: err instanceof Error ? err.message : String(err) }));
-    }
-  };
-
   return (
     <div className="review" role="dialog" aria-label={t('Kiểm tra bản nhận dạng')}>
       <header className="review-bar">
@@ -188,15 +171,6 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit, onApplyX
               {t('Sửa trong Sáng tác')}
             </button>
           )}
-          <button
-            type="button"
-            className="btn"
-            onClick={() => void edit()}
-            disabled={editing === 'opening'}
-            title={t('Sửa lỗi nhận dạng trong MuseScore, lưu lại rồi mở file .mxl bằng nút Mở bài')}
-          >
-            {editing === 'opening' ? t('Đang mở…') : t('Mở bằng MuseScore để sửa')}
-          </button>
           <button type="button" className="btn" onClick={onClose}>
             {isCurrent ? t('Đóng') : t('Huỷ')}
           </button>
@@ -207,24 +181,6 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit, onApplyX
           )}
         </div>
       </header>
-
-      {(editing === 'opened' || editError) && (
-        <div className={`review-note${editError ? ' error' : ''}`}>
-          {editError ?? (
-            <>
-              {t('Sửa xong, lưu và mở lại file .mxl bằng')} <b>{t('Mở bài')}</b>.
-              {editPath ? (
-                <>
-                  {' '}
-                  {t('File:')} <code>{editPath}</code>
-                </>
-              ) : (
-                t(' (File .mxl đã được tải về máy.)')
-              )}
-            </>
-          )}
-        </div>
-      )}
 
       {warnings.length > 0 ? (
         <div className={`review-warnings${showWarnings ? '' : ' collapsed'}`}>
