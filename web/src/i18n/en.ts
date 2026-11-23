@@ -1942,4 +1942,12 @@ export const EN = {
   "Mã không đúng. Hãy kiểm tra lại 6 số trong email mới nhất (còn {n} lần thử).": "That code isn't right. Check the 6 digits in the latest email ({n} tries left).",
   "Mã đã hết hạn hoặc không còn dùng được (mỗi mã chỉ dùng trong 15 phút). Bấm \"Gửi lại mã\" để nhận mã mới.": "This code has expired or is no longer valid (each code works for 15 minutes). Press \"Resend code\" to get a new one.",
   "Bạn đã nhập sai 5 lần nên mã này không dùng được nữa. Bấm \"Gửi lại mã\" để nhận mã mới.": "You entered a wrong code 5 times, so this code no longer works. Press \"Resend code\" to get a new one.",
+  // Mã khuyến mãi
+  "Đã kích hoạt PiEm Pro trọn đời.": "PiEm Pro is now active for life.",
+  "Đã kích hoạt PiEm Pro thêm {n} ngày.": "PiEm Pro activated for {n} more days.",
+  "Mã khuyến mãi không đúng. Hãy kiểm tra lại từng ký tự (không phân biệt chữ hoa / thường).": "That promo code isn't valid. Check each character (upper / lower case doesn't matter).",
+  "Mã khuyến mãi này đã hết hạn từ ngày {date}.": "This promo code expired on {date}.",
+  "Mã khuyến mãi này đã hết hạn.": "This promo code has expired.",
+  "Mã khuyến mãi này đã hết lượt sử dụng.": "This promo code has no uses left.",
+  "Tài khoản của bạn đã dùng mã này rồi — mỗi tài khoản chỉ dùng được một lần.": "Your account has already used this code — each account can use it only once.",
 } as const satisfies Record<string, string>;

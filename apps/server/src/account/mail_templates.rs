@@ -249,7 +249,7 @@ fn vnd(amount: i64) -> String {
 }
 
 /// Thời điểm (ms, UTC) → "23/11/2026 14:05" theo giờ Việt Nam (UTC+7). Không cần thư viện ngày giờ.
-fn vn_time(ms: i64, with_time: bool) -> String {
+pub(crate) fn vn_time(ms: i64, with_time: bool) -> String {
     let secs = ms.div_euclid(1000) + 7 * 3600;
     let days = secs.div_euclid(86_400);
     let sod = secs.rem_euclid(86_400);

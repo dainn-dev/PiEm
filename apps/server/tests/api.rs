@@ -1944,8 +1944,13 @@ async fn promo_codes_follow_cms_release() {
     let r = t.post("/api/license/redeem", Some(&c), json!({ "code": "TET" })).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert!(r.body["error"].as_str().unwrap().contains("hết hạn"), "{:?}", r.body);
+    assert_eq!(r.body["code"], "promo_expired");
+    assert!(r.body["expiredAt"].is_i64());
     let r = t.post("/api/license/redeem", Some(&c), json!({ "code": "VIP-1" })).await;
     assert!(r.body["error"].as_str().unwrap().contains("hết lượt"), "{:?}", r.body);
+    assert_eq!(r.body["code"], "promo_used_up");
+    let r = t.post("/api/license/redeem", Some(&c), json!({ "code": "KHONG-CO" })).await;
+    assert_eq!(r.body["code"], "promo_not_found");
 
     // Xuất bản lại TET → dùng lại được, nhưng tài khoản đã đổi vẫn không đổi lần hai
     let mut rel = release("v4");

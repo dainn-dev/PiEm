@@ -10,7 +10,7 @@
 // 409 của PUT bài / tiến độ KHÔNG ném: trả `{ ok: false, conflict }` để lớp đồng bộ gộp 3 chiều rồi PUT lại.
 
 import type { Composition } from '../compose/types';
-import { t } from '../i18n';
+import { getLang, t } from '../i18n';
 import { isTauri } from '../platform';
 import { clearSession, getState, getToken } from './store';
 import type {
@@ -512,8 +512,35 @@ export function listOrders(opts?: RequestOptions): Promise<OrderSummary[]> {
 // Chiến dịch và mã khuyến mãi soạn trong Strapi (CMS), tới máy chủ qua bản phát hành — app chỉ đọc / đổi mã.
 
 /** Đổi mã khuyến mãi / quà tặng (Người dùng). */
-export function redeemPromo(code: string, opts?: RequestOptions): Promise<{ success: boolean; message: string }> {
-  return json<{ success: boolean; message: string }>('POST', '/api/license/redeem', { ...opts, body: { code } });
+/** Đổi mã khuyến mãi. Lỗi đã có câu theo ngôn ngữ của app (`message` của ApiError); `message` khi thành công cũng vậy. */
+export async function redeemPromo(code: string, opts?: RequestOptions): Promise<{ success: boolean; message: string }> {
+  try {
+    const r = await json<{ success: boolean; message: string; days?: number | null }>('POST', '/api/license/redeem', { ...opts, body: { code } });
+    // Máy chủ cũ không có `days` → giữ câu máy chủ gửi.
+    if (!('days' in r)) return r;
+    const message = r.days == null ? t('Đã kích hoạt PiEm Pro trọn đời.') : t('Đã kích hoạt PiEm Pro thêm {n} ngày.', { n: r.days });
+    return { ...r, message };
+  } catch (e) {
+    throw localizePromoError(e);
+  }
+}
+
+function localizePromoError(e: unknown): unknown {
+  if (!(e instanceof ApiError) || typeof e.body?.code !== 'string') return e;
+  const at = typeof e.body.expiredAt === 'number' ? e.body.expiredAt : null;
+  const text: string | null =
+    e.body.code === 'promo_not_found'
+      ? t('Mã khuyến mãi không đúng. Hãy kiểm tra lại từng ký tự (không phân biệt chữ hoa / thường).')
+      : e.body.code === 'promo_expired'
+        ? at !== null
+          ? t('Mã khuyến mãi này đã hết hạn từ ngày {date}.', { date: new Date(at).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'vi-VN') })
+          : t('Mã khuyến mãi này đã hết hạn.')
+        : e.body.code === 'promo_used_up'
+          ? t('Mã khuyến mãi này đã hết lượt sử dụng.')
+          : e.body.code === 'promo_already_used'
+            ? t('Tài khoản của bạn đã dùng mã này rồi — mỗi tài khoản chỉ dùng được một lần.')
+            : null;
+  return text ? new ApiError(e.status, text, e.body, e.retryAfter) : e;
 }
 
 /** Báo cáo nội dung chia sẻ vi phạm. */

@@ -283,14 +283,14 @@ pub async fn redeem_promo(
                 .optional()?;
 
             let Some((days, max_uses, used_count, expires_at)) = promo else {
-                return Ok(Err("Mã khuyến mãi không tồn tại"));
+                return Ok(Err(PromoError::NotFound));
             };
 
-            if let Some(exp) = expires_at && now > exp {
-                return Ok(Err("Mã khuyến mãi này đã hết hạn"));
+            if let Some(exp) = expires_at && now >= exp {
+                return Ok(Err(PromoError::Expired(exp)));
             }
             if max_uses > 0 && used_count >= max_uses {
-                return Ok(Err("Mã khuyến mãi đã hết lượt sử dụng"));
+                return Ok(Err(PromoError::UsedUp));
             }
 
             // Kiểm tra user đã nhập mã này chưa
@@ -304,7 +304,7 @@ pub async fn redeem_promo(
                 .unwrap_or(false);
 
             if already {
-                return Ok(Err("Bạn đã sử dụng mã khuyến mãi này rồi"));
+                return Ok(Err(PromoError::AlreadyUsed));
             }
 
             // Cập nhật lượt dùng
@@ -346,14 +346,46 @@ pub async fn redeem_promo(
         .await?;
 
     match res {
+        // `days` = null → Pro trọn đời. `message` cho app cũ; app mới tự dựng câu theo ngôn ngữ từ `days`.
         Ok(days) => Ok(Json(json!({
             "success": true,
+            "days": days,
             "message": match days {
-                Some(d) => format!("Kích hoạt thành công {d} ngày PiEm Pro!"),
-                None => "Kích hoạt thành công PiEm Pro Trọn đời!".to_string(),
+                Some(d) => format!("Đã kích hoạt PiEm Pro thêm {d} ngày."),
+                None => "Đã kích hoạt PiEm Pro trọn đời.".to_string(),
             }
         }))),
-        Err(msg) => Err(ApiError::bad_request(msg)),
+        Err(e) => Err(promo_error(e)),
+    }
+}
+
+enum PromoError {
+    NotFound,
+    /// Hết hạn lúc (ms).
+    Expired(i64),
+    UsedUp,
+    AlreadyUsed,
+}
+
+/// Lỗi đổi mã khuyến mãi: có `code` (`promo_not_found` | `promo_expired` + `expiredAt` | `promo_used_up` |
+/// `promo_already_used`) để app hiện câu theo ngôn ngữ; câu tiếng Việt dành cho app cũ.
+fn promo_error(e: PromoError) -> ApiError {
+    match e {
+        PromoError::NotFound => {
+            ApiError::bad_request("Mã khuyến mãi không đúng. Hãy kiểm tra lại từng ký tự (không phân biệt chữ hoa / thường).")
+                .coded("promo_not_found")
+        }
+        PromoError::Expired(at) => ApiError::bad_request(format!(
+            "Mã khuyến mãi này đã hết hạn từ ngày {}.",
+            super::mail_templates::vn_time(at, false)
+        ))
+        .coded("promo_expired")
+        .with("expiredAt", json!(at)),
+        PromoError::UsedUp => {
+            ApiError::bad_request("Mã khuyến mãi này đã hết lượt sử dụng.").coded("promo_used_up")
+        }
+        PromoError::AlreadyUsed => ApiError::bad_request("Tài khoản của bạn đã dùng mã này rồi — mỗi tài khoản chỉ dùng được một lần.")
+            .coded("promo_already_used"),
     }
 }
 
