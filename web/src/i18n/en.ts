@@ -1950,4 +1950,6 @@ export const EN = {
   "Mã khuyến mãi này đã hết hạn.": "This promo code has expired.",
   "Mã khuyến mãi này đã hết lượt sử dụng.": "This promo code has no uses left.",
   "Tài khoản của bạn đã dùng mã này rồi — mỗi tài khoản chỉ dùng được một lần.": "Your account has already used this code — each account can use it only once.",
+  // Thẻ khoá học
+  "Bài tiếp theo": "Next lesson",
 } as const satisfies Record<string, string>;
