@@ -102,6 +102,11 @@ const DEMO_URL = '/songs/demo.mid';
 
 // Màu phím 3D khi làm bài tập (design-md/piem: màu tay chỉ dành cho tay). Đỏ dạ = nốt mốc / phím app chơi mẫu,
 // vàng sao = gợi ý / phím kế tiếp; *_TEXT là màu chữ nhãn trên phím trắng (đậm hơn để đọc được).
+/** Phần chiều cao màn đàn luôn chừa cho đàn 3D khi mở bản nhạc / nốt rơi (bảng không bao giờ che kín đàn). */
+const PIANO_MIN_SHARE = 0.3;
+/** Màn thấp (điện thoại ngang): chừa ít hơn để bản nhạc + nốt rơi còn đọc được. */
+const PIANO_MIN_SHARE_COMPACT = 0.24;
+const PIANO_MIN_SHARE_STACKED = 0.1;
 const TRAINER_MARK = 0xef5a5e;
 const TRAINER_HINT = 0xe0a800;
 const TRAINER_MARK_TEXT = '#b42318';
@@ -919,17 +924,20 @@ export function App() {
       const topBottom = Math.max(hud.getBoundingClientRect().bottom, tr.bottom) - s.top;
       // Thẻ Tìm phím nằm ngay dưới hàng trên cùng.
       app.style.setProperty('--top-bottom', `${Math.round(topBottom)}px`);
+      // Màn thấp mở cả bản nhạc lẫn nốt rơi: dải phím của nốt rơi thay cho đàn 3D → chừa ít cho đàn.
+      const pianoShare = s.height <= 600 ? (sheet && falling ? PIANO_MIN_SHARE_STACKED : PIANO_MIN_SHARE_COMPACT) : PIANO_MIN_SHARE;
       if (sheet) {
         // Bảng nằm ngay dưới hàng trên cùng, trải hết bề ngang (thẳng mép phải với nút Cài đặt).
         const gap = s.height <= 600 ? 4 : 8;
         app.style.setProperty('--sheet-top', `${Math.round(topBottom + gap)}px`);
         app.style.setProperty('--sheet-right', `${Math.round(Math.max(6, s.right - tr.right))}px`);
         // Vị trí mặc định không bao giờ tràn xuống dock (thanh ngữ cảnh, thanh các bước Tutor, minimap, transport):
-        // dock cao lên (bài học trên điện thoại ngang) thì bảng thấp lại. Bảng do người dùng tự đặt bỏ giới hạn này.
+        // dock cao lên (bài học trên điện thoại ngang) thì bảng thấp lại — kể cả bảng người dùng đã tự đổi cỡ.
         const dockTop = dock.getBoundingClientRect().top - s.top;
-        const room = dockTop - (topBottom + gap) - gap;
-        // Có cả nốt rơi bên dưới: bản nhạc nhường lại phần lớn chỗ (nốt rơi cần cao hơn để thấy nốt rơi xuống).
-        const sheetMax = falling ? Math.min(room * 0.42, room - 140) : room;
+        // Luôn chừa ~30% chiều cao cho đàn 3D; phần còn lại chia cho bản nhạc (và nốt rơi nếu đang mở, nốt rơi lấy
+        // phần lớn hơn để thấy nốt rơi xuống).
+        const avail = dockTop - (topBottom + gap) - gap - pianoShare * s.height;
+        const sheetMax = falling ? avail * 0.45 : avail;
         app.style.setProperty('--sheet-max-h', `${Math.max(56, Math.round(sheetMax))}px`);
       }
       if (falling) {
@@ -939,7 +947,7 @@ export function App() {
         const fTop = Math.round(above + gap);
         const dockTop = dock.getBoundingClientRect().top - s.top;
         app.style.setProperty('--falling-top', `${fTop}px`);
-        app.style.setProperty('--falling-max-h', `${Math.max(72, Math.round(dockTop - fTop - gap))}px`);
+        app.style.setProperty('--falling-max-h', `${Math.max(72, Math.round(dockTop - fTop - gap - pianoShare * s.height))}px`);
         if (!sheet) app.style.setProperty('--sheet-right', `${Math.round(Math.max(6, s.right - tr.right))}px`);
       }
       // Sáng tác + ẩn đàn 3D: màn hình Sáng tác kéo lên tới ngay dưới hàng trên cùng / bảng bản nhạc.

@@ -651,7 +651,6 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
         top: `max(${rect.y}px, var(--sheet-top, 0px))`,
         width: rect.w,
         right: 'auto',
-        maxHeight: 'none',
         ...(layout === 'turn' ? {} : { height: rect.h }),
       }
     : undefined;

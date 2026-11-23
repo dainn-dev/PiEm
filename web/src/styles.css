@@ -715,6 +715,7 @@ kbd {
   z-index: 3;
 }
 
+.dock:has(.transport-tools-wrap.open),
 .dock:has(.metro-pop) {
   z-index: 7;
 }
@@ -3421,7 +3422,8 @@ kbd {
 }
 
 .sheet-panel.floating {
-  max-height: none;
+  /* Bảng đã kéo / đổi cỡ vẫn chừa chỗ cho đàn 3D (App đặt --sheet-max-h). */
+  max-height: var(--sheet-max-h, none);
   z-index: 4;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
@@ -4895,5 +4897,193 @@ kbd {
 
   .minimap {
     height: clamp(50px, 9vh, 72px);
+  }
+}
+
+/* ============================================================
+   Điện thoại ngang / cửa sổ thấp: padding còn ~1/3 để dành chỗ cho khuông nhạc và đàn 3D.
+   (Đặt cuối file để ghi đè các khối @media (max-height: 600px) phía trên.)
+   ============================================================ */
+@media (max-height: 600px) {
+  :root {
+    --edge: 4px;
+  }
+
+  .hud {
+    min-height: 36px;
+    padding: 1px 6px 1px 1px;
+    gap: 4px;
+  }
+
+  .hud .hud-library {
+    height: 32px;
+    padding: 0 8px 0 6px;
+  }
+
+  .top-cluster {
+    min-height: 36px;
+    padding: 1px;
+  }
+
+  .top-right .top-cluster .btn.settings-btn,
+  .top-right .top-cluster .btn.mic-btn,
+  .top-right .top-cluster .btn.midi-btn {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+  }
+
+  .top-right .top-cluster .mode-switch .seg {
+    padding: 1px;
+  }
+
+  .top-right .top-cluster .mode-switch .seg-btn {
+    height: 30px;
+    padding: 0 8px;
+  }
+
+  .top-cluster > .mode-switch::before {
+    margin: 0 3px 0 2px;
+  }
+
+  .top-right .practice-bar {
+    height: 36px;
+    min-height: 36px;
+    padding: 1px 2px 1px 6px;
+  }
+
+  .dock {
+    gap: 2px;
+    bottom: calc(2px + var(--safe-bottom));
+  }
+
+  .minimap {
+    padding: 1px;
+  }
+
+  .transport {
+    min-height: 42px;
+    padding: 3px 3px 2px;
+    border-radius: 20px;
+  }
+
+  .transport-row {
+    min-height: 36px;
+    gap: 4px;
+  }
+
+  .transport .btn.play {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+  }
+
+  .transport .btn.tools-more {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+  }
+
+  .transport .tempo {
+    height: 32px;
+  }
+
+  .transport .btn.tempo-step,
+  .transport .btn.hand {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+  }
+
+  /* Bảng công cụ "⋯": 2 cột, mục thấp, nằm trên HUD (dock được nâng z-index khi mở). */
+  .transport-tools-wrap.open .transport-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px 2px;
+    width: min(360px, calc(100vw - 16px));
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    padding: 3px;
+    border-radius: 16px;
+  }
+
+  .transport-tools-wrap.open .transport-tools .btn,
+  .transport-tools-wrap.open .transport-tools .btn.metro-btn {
+    height: 34px;
+    padding: 0 10px;
+    gap: 8px;
+    font-size: 13px;
+    border-radius: 12px;
+  }
+
+  .transport-tools-wrap.open .transport-tools > .metro,
+  .transport-tools-wrap.open .transport-tools > div:not(.tools-loop) {
+    min-width: 0;
+  }
+
+  .transport-tools-wrap.open .transport-tools .tools-loop {
+    grid-column: 1 / -1;
+    margin-top: 2px;
+    padding: 3px 2px 0 10px;
+  }
+
+  .transport-tools-wrap.open .transport-tools .tools-loop > .label {
+    font-size: 13px;
+  }
+
+  .transport-tools-wrap.open .transport-tools .tools-loop .btn {
+    width: 40px;
+  }
+
+  /* Thanh ngữ cảnh + thanh các bước bài hát / Tutor */
+  .play-ribbon {
+    gap: 6px;
+    padding: 2px 4px 2px 2px;
+    border-radius: 16px;
+  }
+
+  .play-ribbon .btn {
+    height: 30px;
+  }
+
+  .song-lesson {
+    gap: 2px 6px;
+    padding: 2px 4px 3px 6px;
+    border-radius: 14px;
+  }
+
+  .song-steps button {
+    min-height: 26px;
+    padding: 0 8px;
+  }
+
+  .song-actions .btn {
+    min-height: 30px;
+  }
+
+  /* Đầu bảng bản nhạc / nốt rơi */
+  .sheet-head {
+    height: 30px;
+    padding: 0 2px 0 8px;
+  }
+
+  .sheet-head .btn.tiny {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+  }
+
+  .sheet-resize.e,
+  .sheet-resize.w {
+    top: 30px;
+  }
+
+  .sheet-panel {
+    border-radius: 14px;
+  }
+
+  /* Nốt rơi lấp hết phần chỗ App chia cho nó (giữa bản nhạc và phần chừa cho đàn). */
+  .sheet-panel.falling-panel {
+    height: var(--falling-max-h, 100px);
   }
 }
