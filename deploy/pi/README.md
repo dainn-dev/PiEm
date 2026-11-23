@@ -105,6 +105,12 @@ image mới rồi `docker compose up -d server` (migration DB chạy khi khởi 
   ```
   Image này tự build Audiveris từ tag chính thức, kèm OpenJDK 25, GTK và dữ liệu OCR tiếng Anh; kiểm tra bằng
   `GET /api/omr/health` (phải có `engine: "Audiveris 5.11.0 (server)"`).
+- **AI soát bản nhận dạng PDF** (`apps/server/src/ai.rs`, nút "AI xem ô" trong màn hình kiểm tra; chỉ Pro / dùng thử):
+  đặt trong `.env` (service đọc qua `env_file`) — `ANTHROPIC_API_KEY` (thiếu → tính năng tắt, app ẩn nút),
+  `ANTHROPIC_BASE_URL` (mặc định `https://api.anthropic.com`), `PIEM_AI_MODEL` (mặc định `claude-opus-5-5`),
+  `PIEM_AI_MONTHLY` (số ô mỗi tháng cho Pro, mặc định 300). Khoá chỉ nằm trên máy chủ, không bao giờ trong app.
+  Kiểm tra: `curl -s http://127.0.0.1:8090/api/ai/health` → `{ "ok": true, "model": "…" }`; log khi khởi động có dòng
+  `AI: <mô hình> qua <base url>`. Nên đặt giới hạn chi tiêu cho workspace trong Anthropic Console.
 - `PIEM_DEV=1` trả mã đăng nhập trong phản hồi — chỉ dùng khi thử nghiệm, không bao giờ khi chạy công khai.
 
 ## Nội dung học + CMS Strapi/PostgreSQL (tuỳ chọn)

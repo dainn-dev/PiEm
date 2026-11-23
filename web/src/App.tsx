@@ -674,6 +674,18 @@ export function App() {
     return omrService().openForEditing(review.mxl, review.mxlName);
   }, [review, omrService]);
 
+  /** AI soát ô: thay bản nhận dạng đang kiểm tra bằng MusicXML đã sửa (lưu dạng .musicxml không nén). */
+  const applyReviewXml = useCallback(
+    async (xml: string) => {
+      if (!review) return;
+      const bytes = new TextEncoder().encode(xml);
+      const mxlName = `${review.mxlName.replace(/\.(mxl|musicxml|xml)$/i, '')}.musicxml`;
+      const parsed = await parseMusicXml(bytes, mxlName);
+      setReview({ ...review, mxl: bytes, mxlName, song: parsed, xml });
+    },
+    [review],
+  );
+
   const reopenReview = useCallback(() => {
     if (score.omr) setReview(score.omr);
   }, [score.omr]);
@@ -1689,6 +1701,7 @@ export function App() {
           onUse={acceptReview}
           onClose={() => setReview(null)}
           onEdit={editReviewed}
+          onApplyXml={applyReviewXml}
         />
       )}
       <RotatePrompt active={!libraryOpen && !composing} />

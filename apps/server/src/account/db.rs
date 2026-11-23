@@ -403,6 +403,20 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX push_subscriptions_user ON push_subscriptions(user_id);
     "#,
+    // 16: AI soát bản nhận dạng PDF (`ai.rs`): lượt dùng theo tháng + cache kết quả theo hash (ảnh + XML + mô hình).
+    r#"
+    CREATE TABLE ai_usage (
+        id          TEXT PRIMARY KEY,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created     INTEGER NOT NULL
+    );
+    CREATE INDEX ai_usage_user_time ON ai_usage(user_id, created);
+    CREATE TABLE ai_cache (
+        key         TEXT PRIMARY KEY,
+        result      TEXT NOT NULL,
+        created     INTEGER NOT NULL
+    );
+    "#,
 ];
 
 #[derive(Clone)]

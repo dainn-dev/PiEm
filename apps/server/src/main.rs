@@ -117,7 +117,15 @@ async fn main() {
     );
     state.clone().spawn_expiry();
 
-    let app = piem_server::omr_router(state.clone()).merge(account::router(accounts));
+    // AI soát bản nhận dạng: điểm gọi / khoá / mô hình chỉ ở máy chủ (ANTHROPIC_BASE_URL, ANTHROPIC_API_KEY, PIEM_AI_MODEL).
+    let ai = piem_server::ai::AiConfig::from_env();
+    match &ai.api_key {
+        Some(_) => eprintln!("AI: {} qua {}", ai.model, ai.base_url),
+        None => eprintln!("AI: tắt (chưa đặt ANTHROPIC_API_KEY)"),
+    }
+    let app = piem_server::omr_router(state.clone())
+        .merge(piem_server::ai::router(piem_server::ai::AiState::new(ai, accounts.clone())))
+        .merge(account::router(accounts));
 
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap_or_else(|e| {
         eprintln!("Không mở được cổng {addr}: {e}");

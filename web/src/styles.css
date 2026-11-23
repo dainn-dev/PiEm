@@ -3877,6 +3877,106 @@ kbd {
   list-style: none;
 }
 
+/* Một dòng cảnh báo: nút tới ô + nút "AI xem ô" (score/ReviewScreen.tsx). */
+.review-warn-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.warn-ai {
+  flex: none;
+}
+
+/* Khung kết quả AI soát ô: ảnh ô trên bản gốc + giải thích + Nhận / Bỏ / Hoàn tác. */
+.review-ai {
+  padding: 8px 16px 10px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+
+.review-ai.error {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.review-ai-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-verdict {
+  padding: 1px 8px;
+  font-size: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.ai-verdict.ok {
+  color: #bbf7d0;
+  border-color: rgba(74, 222, 128, 0.4);
+}
+
+.ai-verdict.fix {
+  color: #fde68a;
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+.ai-verdict.unsure {
+  color: var(--muted);
+}
+
+.ai-cached,
+.review-ai-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.review-ai-msg {
+  margin-top: 6px;
+}
+
+.review-ai-body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+
+/* Ảnh ô trên nền trắng như bản in; không quá cao để bản nhạc bên dưới vẫn còn chỗ. */
+.review-ai-img {
+  flex: none;
+  max-width: min(46%, 520px);
+  max-height: 150px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 6px;
+}
+
+.review-ai-text p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+
+.review-ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .review-ai-body {
+    flex-direction: column;
+  }
+
+  .review-ai-img {
+    max-width: 100%;
+  }
+}
+
 .warn-item {
   display: flex;
   align-items: baseline;
@@ -5269,4 +5369,8 @@ kbd {
 
 .settings-note.warn {
   color: var(--warning);
+}
+
+.osmd-wrap.pickable {
+  cursor: pointer;
 }

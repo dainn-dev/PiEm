@@ -35,7 +35,7 @@ export function useUpgradeRequest(): UpgradeRequest | null {
 }
 
 /** Mã lỗi máy chủ nghĩa là "cần gói Pro / hết hạn mức" (trường `code` trong `{ error, code }`, xem apps/server). */
-const PRO_CODES = new Set(['pro_required', 'omr_quota']);
+const PRO_CODES = new Set(['pro_required', 'omr_quota', 'ai_quota']);
 
 /** Trường `code` của lỗi máy chủ (ApiError có `body.code`, hoặc Error gắn `code`); null nếu không có. */
 export function serverErrorCode(err: unknown): string | null {

@@ -10,8 +10,16 @@ export interface MeasureFocus {
   seq: number;
 }
 
+interface ScorePaneProps {
+  xml: string;
+  title: string;
+  focus: MeasureFocus | null;
+  /** Bấm vào một ô trên bản nhận dạng → chọn ô đó (vd để AI xem ô). */
+  onPick?: (scoreIndex: number) => void;
+}
+
 /** Bản nhạc OMR nhận dạng được, vẽ bằng OSMD trên nền giấy (để so với bản gốc bên trái). */
-export function ScorePane({ xml, title, focus }: { xml: string; title: string; focus: MeasureFocus | null }) {
+export function ScorePane({ xml, title, focus, onPick }: ScorePaneProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const osmdRef = useRef<OpenSheetMusicDisplay | null>(null);
@@ -114,7 +122,25 @@ export function ScorePane({ xml, title, focus }: { xml: string; title: string; f
         {state === 'loading' && <div className="pane-msg">{t('Đang vẽ bản nhạc…')}</div>}
         {state === 'error' && <div className="pane-msg error">{t('Không vẽ được bản nhạc: {e}', { e: error ?? '' })}</div>}
         {/* OSMD tự quản lý con của host → khung đánh dấu nằm ở lớp anh em, cùng gốc toạ độ. */}
-        <div className="osmd-wrap">
+        <div
+          className={`osmd-wrap${onPick ? ' pickable' : ''}`}
+          onClick={(e) => {
+            const osmd = osmdRef.current;
+            const host = hostRef.current;
+            if (!onPick || !osmd || !host) return;
+            const box = host.getBoundingClientRect();
+            const x = e.clientX - box.left;
+            const y = e.clientY - box.top;
+            const count = osmd.GraphicSheet?.MeasureList.length ?? 0;
+            for (let i = 0; i < count; i++) {
+              const r = measureRect(osmd, host, i);
+              if (r && x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height) {
+                onPick(i);
+                return;
+              }
+            }
+          }}
+        >
           <div ref={hostRef} className="osmd-host" />
           {mark && (
             <div

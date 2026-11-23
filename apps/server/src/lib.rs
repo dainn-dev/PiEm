@@ -3,6 +3,7 @@
 //! với DB tạm.
 
 pub mod account;
+pub mod ai;
 pub mod jobs;
 
 use axum::Router;

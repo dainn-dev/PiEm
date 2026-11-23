@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { aiHealth } from '../account/api';
 import type { Song, SongWarning } from '../core/song';
+import { upgradeFromError } from '../license/upgrade';
+import { applyNotes, reviewMeasure, type AiResult } from './aiReview';
 import { formatTime } from '../ui/format';
 import { OriginalView } from './OriginalView';
 import { ScorePane, type MeasureFocus } from './ScorePane';
@@ -30,7 +33,16 @@ interface ReviewScreenProps {
   onClose: () => void;
   /** Mở .mxl bằng MuseScore; trả về đường dẫn file đã ghi (desktop) hoặc null (web: đã tải về). */
   onEdit: () => Promise<string | null>;
+  /** Thay bản nhận dạng bằng MusicXML mới (sau khi nhận đề xuất của AI / hoàn tác). */
+  onApplyXml?: (xml: string) => Promise<void>;
 }
+
+/** Trạng thái AI soát một ô. */
+type AiState =
+  | { scoreIndex: number; phase: 'loading' }
+  | { scoreIndex: number; phase: 'done'; result: AiResult }
+  | { scoreIndex: number; phase: 'applied'; result: AiResult; before: string }
+  | { scoreIndex: number; phase: 'error'; message: string };
 
 const kindLabel = (k: SongWarning['kind']): string =>
   k === 'measure-count'
@@ -53,19 +65,72 @@ const kindLabel = (k: SongWarning['kind']): string =>
  * Màn hình kiểm tra kết quả OMR, phủ cả cửa sổ: trái là bản gốc (pdf.js / ảnh), phải là bản nhận dạng (OSMD).
  * Thanh trên: tóm tắt bài, danh sách cảnh báo (bấm để tới ô nhịp), Dùng bài này / Mở bằng MuseScore / Huỷ.
  */
-export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit }: ReviewScreenProps) {
+export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit, onApplyXml }: ReviewScreenProps) {
   const { song } = data;
   const [focus, setFocus] = useState<MeasureFocus | null>(null);
   const [editing, setEditing] = useState<'idle' | 'opening' | 'opened'>('idle');
   const [editPath, setEditPath] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [showWarnings, setShowWarnings] = useState(true);
+  // AI soát ô: chỉ khi máy chủ bật AI, có bản gốc để cắt ảnh và App cho thay bản nhận dạng.
+  const [aiOn, setAiOn] = useState(false);
+  const [ai, setAi] = useState<AiState | null>(null);
   useModalKeys(onClose);
+  useEffect(() => {
+    if (!data.original || !onApplyXml) return;
+    let alive = true;
+    aiHealth()
+      .then((h) => alive && setAiOn(h.ok))
+      .catch(() => alive && setAiOn(false));
+    return () => {
+      alive = false;
+    };
+  }, [data.original, onApplyXml]);
 
   const summary = useMemo(() => summarize(song), [song]);
+  const xmlKey = useMemo(() => hashText(data.xml), [data.xml]);
   const warnings = song.warnings ?? [];
   const labelOf = (scoreIndex: number) =>
     song.measures?.find((m) => m.scoreIndex === scoreIndex)?.number ?? String(scoreIndex + 1);
+
+  /** Part của cảnh báo ở ô này (bản OMR thường chỉ một part piano; không có thì part đầu). */
+  const partOf = (scoreIndex: number) => warnings.find((x) => x.scoreIndex === scoreIndex && x.part)?.part;
+
+  const askAi = async (scoreIndex: number, part?: string) => {
+    if (!data.original) return;
+    setFocus((f) => ({ scoreIndex, seq: (f?.seq ?? 0) + 1 }));
+    setAi({ scoreIndex, phase: 'loading' });
+    const related = warnings.filter((x) => x.scoreIndex === scoreIndex).map((x) => x.message);
+    try {
+      const result = await reviewMeasure(data.original, data.xml, part ?? partOf(scoreIndex), scoreIndex, related);
+      setAi((cur) => (cur && cur.scoreIndex === scoreIndex ? { scoreIndex, phase: 'done', result } : cur));
+    } catch (err) {
+      upgradeFromError(err);
+      setAi({ scoreIndex, phase: 'error', message: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
+  const acceptAi = async () => {
+    if (!ai || ai.phase !== 'done' || !onApplyXml) return;
+    try {
+      const before = data.xml;
+      await onApplyXml(applyNotes(data.xml, partOf(ai.scoreIndex), ai.scoreIndex, ai.result.review.notes));
+      setAi({ ...ai, phase: 'applied', before });
+      setFocus((f) => ({ scoreIndex: ai.scoreIndex, seq: (f?.seq ?? 0) + 1 }));
+    } catch (err) {
+      setAi({
+        scoreIndex: ai.scoreIndex,
+        phase: 'error',
+        message: t('Không áp dụng được đề xuất: {e}', { e: err instanceof Error ? err.message : String(err) }),
+      });
+    }
+  };
+
+  const undoAi = async () => {
+    if (!ai || ai.phase !== 'applied' || !onApplyXml) return;
+    await onApplyXml(ai.before);
+    setAi({ scoreIndex: ai.scoreIndex, phase: 'done', result: ai.result });
+  };
 
   const edit = async () => {
     setEditing('opening');
@@ -100,6 +165,17 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit }: Review
           </div>
         </div>
         <div className="review-actions">
+          {aiOn && focus && (
+            <button
+              type="button"
+              className="btn"
+              disabled={ai?.phase === 'loading'}
+              title={t('AI so ô này với bản gốc và đề xuất cách sửa (gói Pro)')}
+              onClick={() => void askAi(focus.scoreIndex)}
+            >
+              {t('AI xem ô {n}', { n: labelOf(focus.scoreIndex) })}
+            </button>
+          )}
           <button
             type="button"
             className="btn"
@@ -165,6 +241,17 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit }: Review
                       {w.part && <span className="warn-part">{w.part}</span>}
                       <span className="warn-msg">{w.message}</span>
                     </button>
+                    {aiOn && clickable && (
+                      <button
+                        type="button"
+                        className="btn tiny warn-ai"
+                        disabled={ai?.phase === 'loading'}
+                        title={t('AI so ô này với bản gốc và đề xuất cách sửa (gói Pro)')}
+                        onClick={() => void askAi(w.scoreIndex!, w.part)}
+                      >
+                        {t('AI xem ô')}
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -172,15 +259,101 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit }: Review
           )}
         </div>
       ) : (
-        <div className="review-note ok">{t('Không phát hiện lỗi rõ ràng. Vẫn nên so nhanh với bản gốc.')}</div>
+        <div className="review-note ok">
+          {t('Không phát hiện lỗi rõ ràng. Vẫn nên so nhanh với bản gốc.')}
+          {aiOn && <> {t('Bấm vào một ô trên bản nhận dạng rồi chọn "AI xem ô" để AI so ô đó với bản gốc.')}</>}
+        </div>
+      )}
+
+      {ai && (
+        <AiPanel
+          state={ai}
+          label={labelOf(ai.scoreIndex)}
+          onAccept={() => void acceptAi()}
+          onUndo={() => void undoAi()}
+          onClose={() => setAi(null)}
+        />
       )}
 
       <div className="review-body">
         <OriginalView file={data.original} />
-        <ScorePane xml={data.xml} title={data.mxlName} focus={focus} />
+        <ScorePane
+          // Đổi nội dung (nhận đề xuất AI / hoàn tác) → dựng lại khung: OSMD chỉ vẽ sạch khi tạo mới.
+          key={xmlKey}
+          xml={data.xml}
+          title={data.mxlName}
+          focus={focus}
+          onPick={(scoreIndex) => setFocus((f) => ({ scoreIndex, seq: (f?.seq ?? 0) + 1 }))}
+        />
       </div>
     </div>
   );
+}
+
+interface AiPanelProps {
+  state: AiState;
+  label: string;
+  onAccept: () => void;
+  onUndo: () => void;
+  onClose: () => void;
+}
+
+function AiPanel({ state, label, onAccept, onUndo, onClose }: AiPanelProps) {
+  const result = state.phase === 'done' || state.phase === 'applied' ? state.result : null;
+  const verdict = result?.review.verdict;
+  return (
+    <div className={`review-ai${state.phase === 'error' ? ' error' : ''}`} role="status">
+      <div className="review-ai-head">
+        <b>{t('AI xem ô {n}', { n: label })}</b>
+        {verdict && (
+          <span className={`ai-verdict ${verdict}`}>
+            {verdict === 'ok' ? t('Khớp bản gốc') : verdict === 'fix' ? t('Có đề xuất sửa') : t('Không chắc')}
+          </span>
+        )}
+        {result?.cached && <span className="ai-cached">{t('đã xem trước đó')}</span>}
+        <span className="sheet-spacer" />
+        <button type="button" className="btn tiny" title={t('Đóng')} onClick={onClose}>
+          ✕
+        </button>
+      </div>
+      {state.phase === 'loading' && <div className="review-ai-msg">{t('Đang cắt ảnh ô nhịp và hỏi AI… (thường 10–40 giây)')}</div>}
+      {state.phase === 'error' && <div className="review-ai-msg">{state.message}</div>}
+      {result && (
+        <div className="review-ai-body">
+          <img className="review-ai-img" src={result.image} alt={t('Ảnh ô {n} trên bản gốc', { n: label })} />
+          <div className="review-ai-text">
+            <p>{result.review.explanation}</p>
+            {verdict === 'fix' && state.phase === 'done' && (
+              <p className="review-ai-actions">
+                <button type="button" className="btn primary" onClick={onAccept}>
+                  {t('Nhận đề xuất')}
+                </button>
+                <button type="button" className="btn" onClick={onClose}>
+                  {t('Bỏ')}
+                </button>
+                <span className="review-ai-hint">{t('AI có thể sai — so lại với bản gốc sau khi nhận.')}</span>
+              </p>
+            )}
+            {state.phase === 'applied' && (
+              <p className="review-ai-actions">
+                <span>{t('Đã thay ô {n} bằng đề xuất của AI.', { n: label })}</span>
+                <button type="button" className="btn" onClick={onUndo}>
+                  {t('Hoàn tác')}
+                </button>
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Băm nhanh (djb2) để làm key React theo nội dung MusicXML. */
+function hashText(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return `${s.length}:${h >>> 0}`;
 }
 
 function Fact({ label, value, kind }: { label: string; value: string | number; kind?: string }) {

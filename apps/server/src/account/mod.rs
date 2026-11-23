@@ -76,9 +76,10 @@ use axum::http::{HeaderName, HeaderValue, Method, header};
 use axum::routing::{delete, get, patch, post, put};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
-pub use auth::AuthUser;
+pub use auth::{AuthUser, parse_json};
+pub(crate) use classes::new_id;
 pub use db::Db;
-pub use error::ApiError;
+pub use error::{ApiError, ApiResult};
 pub use google::GoogleVerifier;
 pub use limit::{Limits, Rate};
 pub use mail::{Mailer, SmtpConfig};
@@ -372,9 +373,10 @@ impl AccountState {
 }
 
 /// Router của mọi endpoint tài khoản / bài / chia sẻ / tiến độ (CORS, giới hạn body, giới hạn tần suất theo IP).
-pub fn router(state: AccountState) -> Router {
-    let origins: Vec<HeaderValue> = state.cfg.allowed_origins.iter().filter_map(|o| HeaderValue::from_str(o).ok()).collect();
-    let cors = CorsLayer::new()
+/// CORS cho API dùng phiên đăng nhập (web khác origin khi dev, app Tauri). Dùng chung cho router AI (`crate::ai`).
+pub fn cors_layer(cfg: &Config) -> CorsLayer {
+    let origins: Vec<HeaderValue> = cfg.allowed_origins.iter().filter_map(|o| HeaderValue::from_str(o).ok()).collect();
+    CorsLayer::new()
         .allow_origin(AllowOrigin::list(origins))
         .allow_methods([Method::GET, Method::POST, Method::PUT, Method::PATCH, Method::DELETE])
         // X-Device-Id: client gửi ở mọi request (giới hạn 3 thiết bị). Thiếu ở đây → WebView (app Tauri, khác origin)
@@ -382,7 +384,16 @@ pub fn router(state: AccountState) -> Router {
         .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE, HeaderName::from_static("x-device-id")])
         .expose_headers([header::RETRY_AFTER])
         .allow_credentials(true)
-        .max_age(Duration::from_secs(600));
+        .max_age(Duration::from_secs(600))
+}
+
+/// Giới hạn tần suất theo IP như các API tài khoản (dùng cho router AI).
+pub fn rate_limited(router: Router, state: AccountState) -> Router {
+    router.layer(axum::middleware::from_fn_with_state(state, limit::ip_middleware))
+}
+
+pub fn router(state: AccountState) -> Router {
+    let cors = cors_layer(&state.cfg);
     // Bài ≤ 5 MB nằm trong `{baseRev, data}` + khoảng trắng.
     let body_limit = state.cfg.max_piece_bytes + 512 * 1024;
 

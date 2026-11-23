@@ -464,6 +464,52 @@ export function getLicense(opts?: RequestOptions): Promise<LicenseInfo> {
 }
 
 /** Lấy khoá công khai Ed25519 dùng để xác thực token bản quyền offline. */
+/** Một nốt / dấu lặng AI đề xuất cho ô nhịp (xem apps/server/src/ai.rs → `Note`). */
+export interface AiNote {
+  staff: number;
+  voice: number;
+  rest: boolean;
+  chord: boolean;
+  step: string;
+  alter: number;
+  octave: number;
+  duration: number;
+  type: string;
+  dots: number;
+  tupletActual: number;
+  tupletNormal: number;
+  tieStart: boolean;
+  tieStop: boolean;
+}
+
+export interface AiReview {
+  verdict: 'ok' | 'fix' | 'unsure';
+  explanation: string;
+  notes: AiNote[];
+}
+
+export interface AiMeasureRequest {
+  image: string;
+  mediaType: string;
+  measureXml: string;
+  context: string;
+  divisions: number;
+  expectedDuration: number;
+  staves: number;
+  measure: string;
+  warnings: string[];
+}
+
+/** Máy chủ có bật AI soát bản nhạc không (có khoá API). */
+export function aiHealth(opts?: RequestOptions): Promise<{ ok: boolean; model?: string }> {
+  return json<{ ok: boolean; model?: string }>('GET', '/api/ai/health', { ...opts, auth: false });
+}
+
+/** AI soát một ô nhịp (Pro; lỗi có `code`: sign_in_required, pro_required, ai_quota, ai_unavailable, ai_busy, ai_failed). */
+export function aiReviewMeasure(body: AiMeasureRequest, opts?: RequestOptions): Promise<{ review: AiReview; cached: boolean }> {
+  return json<{ review: AiReview; cached: boolean }>('POST', '/api/ai/omr-measure', { ...opts, body });
+}
+
 export function getLicensePublicKey(opts?: RequestOptions): Promise<{ publicKey: string }> {
   return json<{ publicKey: string }>('GET', '/api/license/public-key', { ...opts, auth: false });
 }

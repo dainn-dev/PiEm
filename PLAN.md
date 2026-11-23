@@ -754,7 +754,25 @@ Thiết bị **tự vẽ**; app chỉ gửi sự kiện, không gửi khung hìn
 - Bán ở Việt Nam trước hay cả nước ngoài (ảnh hưởng chứng nhận)?
 - Tên sản phẩm?
 
-## Kế hoạch: AI soát bản nhận dạng PDF (OMR + Claude, chưa làm — lập 2026-11-23)
+## Kế hoạch: AI soát bản nhận dạng PDF (OMR + Claude, đã làm R1–R2 — lập 2026-11-23)
+
+### Trạng thái (2026-11-23)
+
+- **Đã làm**: máy chủ `apps/server/src/ai.rs` — `GET /api/ai/health`, `POST /api/ai/omr-measure` (đăng nhập, chỉ Pro /
+  dùng thử, hạn mức `PIEM_AI_MONTHLY` ô / tháng = 403 `ai_quota`, cache theo hash, trừ lượt trước khi gọi và hoàn khi
+  lỗi, structured output, kiểm đề xuất: schema, cao độ, bè liền, mỗi bè ≤ độ dài ô, bè dài nhất đủ ô — sai → `unsure`);
+  migration 16 (`ai_usage`, `ai_cache`). App: `web/src/score/aiReview.ts` — vị trí ô trên trang tính từ bố cục Audiveris
+  trong MusicXML (không cần `.omr`, nên chạy được cả khi desktop nhận dạng trên máy), cắt ảnh từ PDF (pdf.js) / ảnh,
+  dựng lại ô từ nốt khi Nhận; màn hình kiểm tra có nút "AI xem ô" ở mỗi cảnh báo và "AI xem ô N" cho ô bấm chọn trên bản
+  nhận dạng (cả bài không có cảnh báo), khung kết quả (ảnh ô, kết luận, giải thích, Nhận / Bỏ / Hoàn tác).
+- **Kiểm chứng**: `cargo test -p piem-server` (test tích hợp với dịch vụ AI giả: 401 / pro_required / gọi đúng khoá +
+  mô hình + ảnh + schema / cache / đề xuất sai → unsure / ai_quota / 529 → ai_busy hoàn lượt / refusal / đầu vào sai);
+  E2E Edge headless + Audiveris thật + dịch vụ AI giả trên "We Wish You a Merry Christmas": ảnh cắt đúng ô đã chọn (cả hai
+  khuông), Nhận → bản nhận dạng vẽ lại đúng ô mới, Hoàn tác trả lại.
+- **Chưa làm**: R0 với Claude thật (độ chính xác, chi phí thật) — cần chạy trên máy chủ sau khi triển khai. Lời bài hát
+  trong ô được thay bị bỏ (dựng lại từ nốt). Toạ độ ô dựa vào bố cục Audiveris ghi — file MusicXML khác (không có
+  page-layout) thì không có nút AI.
+
 
 ### Mục tiêu
 
