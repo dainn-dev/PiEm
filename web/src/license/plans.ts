@@ -16,8 +16,9 @@ export interface PlanInfo {
 
 export const PLANS: PlanInfo[] = [
   { id: 'pro_month', name: 'Gói 1 tháng', price: 99_000, per: '/ tháng' },
-  { id: 'pro_year', name: 'Gói 1 năm', price: 699_000, per: '/ năm', badge: 'Tiết kiệm 41%' },
-  { id: 'pro_lifetime', name: 'Trọn đời', price: 1_490_000, per: null },
+  // 399.000 so với 12 × 99.000 = 1.188.000 → tiết kiệm 66%.
+  { id: 'pro_year', name: 'Gói 1 năm', price: 399_000, per: '/ năm', badge: 'Tiết kiệm 66%' },
+  { id: 'pro_lifetime', name: 'Trọn đời', price: 999_000, per: null },
 ];
 
 /** Bảng so sánh Free / Pro (true = có). */

@@ -6,7 +6,7 @@ import { checkoutQr, QrCode, TransferDetails } from './PaymentQr';
 import { t, type MsgKey } from '../i18n';
 import { IconCheck, IconCrown } from '../ui/library/icons';
 import { daysLeft, refreshLicense, startTrial, useLicense } from './entitlements';
-import { PLAN_ROWS, type PlanOption } from './plans';
+import { PLAN_ROWS, PLANS, formatVnd, type PlanOption } from './plans';
 
 export type { PlanOption } from './plans';
 
@@ -207,13 +207,7 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
             {/* Chọn gói thanh toán */}
             {lic.plan !== 'pro' && (
               <div className="lib-plan-picks">
-                {(
-                  [
-                    ['pro_month', t('Gói 1 tháng'), '99.000 đ', null],
-                    ['pro_year', t('Gói 1 năm'), '699.000 đ', t('Tiết kiệm 41%')],
-                    ['pro_lifetime', t('Trọn đời'), '1.490.000 đ', null],
-                  ] as const
-                ).map(([id, name, price, badge]) => (
+                {PLANS.map((p) => [p.id, t(p.name), formatVnd(p.price), p.badge ? t(p.badge) : null] as const).map(([id, name, price, badge]) => (
                   <button key={id} type="button" className={`lib-plan-pick${selectedPlan === id ? ' on' : ''}`} aria-pressed={selectedPlan === id} onClick={() => setSelectedPlan(id)}>
                     {badge && <span className="lib-plan-save">{badge}</span>}
                     <span className="lib-plan-pick-name">{name}</span>

@@ -45,7 +45,7 @@ khoá tài khoản vi phạm nhiều lần.
 
 ## 6. Gói PiEm Pro
 
-- **Gói và giá** (đã gồm thuế, nếu có): 1 tháng 99.000 đ, 1 năm 699.000 đ, trọn đời 1.490.000 đ. Giá hiện hành là giá
+- **Gói và giá** (đã gồm thuế, nếu có): 1 tháng 99.000 đ, 1 năm 399.000 đ, trọn đời 999.000 đ. Giá hiện hành là giá
   hiển thị tại trang Bảng giá lúc bạn đặt mua.
 - **Thanh toán** bằng chuyển khoản ngân hàng / mã VietQR qua cổng PayOS. Gói Pro được kích hoạt cho tài khoản đã
   đăng nhập ngay khi thanh toán được xác nhận. Chi tiết: [Chính sách thanh toán](/payment).

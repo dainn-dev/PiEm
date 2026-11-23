@@ -10,8 +10,8 @@ This policy applies when you buy a PiEm Pro plan at https://piano.dainn.online. 
 | Plan | Price | Duration |
 |---|---|---|
 | PiEm Pro 1 month | 99,000 VND | 30 days from activation |
-| PiEm Pro 1 year | 699,000 VND | 365 days from activation |
-| PiEm Pro lifetime | 1,490,000 VND | Unlimited, for as long as PiEm provides the service |
+| PiEm Pro 1 year | 399,000 VND | 365 days from activation |
+| PiEm Pro lifetime | 999,000 VND | Unlimited, for as long as PiEm provides the service |
 
 - Prices are in Vietnamese dong, include taxes (if any), and carry no hidden fees. The price that applies is the one
   shown on the [Pricing](/pricing) page when you create the order.

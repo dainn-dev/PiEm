@@ -380,7 +380,7 @@ mod tests {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/mail-preview");
         std::fs::create_dir_all(&dir).unwrap();
         let receipt_mail = receipt(
-            &Receipt { name: Some("Minh"), plan: "pro_year", amount: 699_000, order_code: 1795417500, paid_at: 1_795_417_500_000, expires: Some(1_826_953_500_000) },
+            &Receipt { name: Some("Minh"), plan: "pro_year", amount: 399_000, order_code: 1795417500, paid_at: 1_795_417_500_000, expires: Some(1_826_953_500_000) },
             url,
         );
         for (name, m) in [

@@ -45,7 +45,7 @@ link and suspend repeat infringers.
 
 ## 6. PiEm Pro
 
-- **Plans and prices** (tax included, if any): 1 month 99,000 VND, 1 year 699,000 VND, lifetime 1,490,000 VND. The
+- **Plans and prices** (tax included, if any): 1 month 99,000 VND, 1 year 399,000 VND, lifetime 999,000 VND. The
   applicable price is the one shown on the Pricing page when you order.
 - **Payment** by bank transfer / VietQR via the PayOS gateway. Pro is activated on your signed-in account as soon as
   the payment is confirmed. Details: [Payment policy](/payment).

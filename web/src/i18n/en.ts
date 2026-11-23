@@ -1437,7 +1437,7 @@ export const EN = {
   'Gói 1 tháng': '1 Month',
   'Gói 1 năm': '1 Year',
   'Trọn đời': 'Lifetime',
-  'Tiết kiệm 41%': 'Save 41%',
+  'Tiết kiệm 66%': 'Save 66%',
   'Thanh toán qua PayOS (VietQR / Chuyển khoản)': 'Pay via PayOS (VietQR / Bank Transfer)',
   // ── Quản trị & Mã khuyến mãi (L5) ──
   'Lỗi khi cấp quyền Pro': 'Error granting Pro',

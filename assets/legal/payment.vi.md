@@ -10,8 +10,8 @@ Chính sách này áp dụng khi bạn mua gói PiEm Pro tại https://piano.dai
 | Gói | Giá | Thời hạn |
 |---|---|---|
 | PiEm Pro 1 tháng | 99.000 đ | 30 ngày kể từ lúc kích hoạt |
-| PiEm Pro 1 năm | 699.000 đ | 365 ngày kể từ lúc kích hoạt |
-| PiEm Pro trọn đời | 1.490.000 đ | Không giới hạn, trong suốt thời gian PiEm còn cung cấp dịch vụ |
+| PiEm Pro 1 năm | 399.000 đ | 365 ngày kể từ lúc kích hoạt |
+| PiEm Pro trọn đời | 999.000 đ | Không giới hạn, trong suốt thời gian PiEm còn cung cấp dịch vụ |
 
 - Giá tính bằng đồng Việt Nam, đã gồm thuế (nếu có), không có phí ẩn. Giá áp dụng là giá hiển thị tại trang
   [Bảng giá](/pricing) lúc bạn tạo đơn.

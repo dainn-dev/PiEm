@@ -64,8 +64,8 @@ pub struct OrderSummary {
 pub fn plan_details(plan: &str) -> Option<(i64, &'static str, Option<i64>)> {
     match plan {
         "pro_month" => Some((99_000, "PiEm Pro 1 thang", Some(30))),
-        "pro_year" => Some((699_000, "PiEm Pro 1 nam", Some(365))),
-        "pro_lifetime" => Some((1_490_000, "PiEm Pro Tron Doi", None)),
+        "pro_year" => Some((399_000, "PiEm Pro 1 nam", Some(365))),
+        "pro_lifetime" => Some((999_000, "PiEm Pro Tron Doi", None)),
         _ => None,
     }
 }
