@@ -610,6 +610,298 @@ Hỗ trợ BLE MIDI theo nền tảng:
 - Phát bài ra đàn qua BLE: băng thông thấp, đoạn nhạc dày có thể trễ → giới hạn mật độ / cảnh báo; ưu tiên chiều vào (chơi, chấm điểm).
 - Cần thiết bị thật để kiểm chứng; máy dev chưa có đàn BLE.
 
+## Kế hoạch: thiết bị nốt rơi (phần cứng, chưa làm — lập 2026-11-23)
+
+### Mục tiêu
+
+Sản phẩm **để bán**: một **thanh màn LED thấp đặt ngay sau bàn phím**, nốt **rơi xuống đúng phím** — hàng điểm ảnh dưới cùng
+nằm sát mép sau phím, nên nốt chạm đáy là chạm đúng phím cần bấm. (Màn đặt cao trên giá nhạc thì phải dóng mắt từ màn xuống
+phím, mất ý nghĩa — đã bỏ hướng đó.) Màu theo tay (phải / trái), độ dài thanh = trường độ, chớp xanh / đỏ ngay tại phím khi
+bấm đúng / sai. Không cần dải LED riêng: hàng dưới cùng của màn làm luôn việc "sáng phím cần bấm".
+
+Nối với app PiEm qua **Bluetooth MIDI**, chạy với app **desktop** (Windows / macOS) và **Android**. Đàn vẫn nối app như cũ
+(USB / BLE); thiết bị là thiết bị MIDI thứ hai, chỉ **nhận** lệnh từ app.
+
+### Phần cứng (bản mẫu → sản phẩm)
+
+| Khối | Chọn | Ghi chú |
+|---|---|---|
+| Vi điều khiển | **ESP32-S3** (module **ESP32-S3-WROOM-1**, có PSRAM) | BLE 5 (peripheral BLE MIDI), DMA cho màn HUB75, USB-OTG (USB-MIDI dự phòng + nạp firmware). Dùng **module đã chứng nhận RF** để giảm việc chứng nhận |
+| Màn | Tấm **HUB75 P2.5 64 × 32** (**160 × 80 mm**, quét 1/16, chip ICN2037 phổ biến) | Rộng 160 mm ≈ **đúng 1 quãng tám** (7 phím trắng × 23,5 mm = 164,5 mm) → phím trắng ≈ 9 px, phím đen ≈ 5 px. Cao 8 cm, 32 hàng. Không cắt được tấm HUB75 (mạch quét chung cả tấm) → chọn tấm thấp sẵn |
+| Nguồn | Adapter **5 V 10 A đã chứng nhận** (DC jack) | Mỗi tấm tối đa ~2,5–3,5 A khi trắng toàn bộ → 8 tấm > 20 A; nốt rơi thưa nên thực tế < 3 A. Firmware **giới hạn dòng** (độ sáng × số điểm sáng) là bắt buộc |
+| Vỏ / gá | Nhôm định hình thấp + tấm khuếch tán tối màu; **đặt trên gờ / nỉ sau phím, dưới nắp đàn**, nghiêng về phía người chơi ~15–30° | Đáy màn sát mép sau phím; chỉnh được nghiêng và lệch trái / phải; không chạm phím, không cản nắp đàn |
+
+**Bố cục 32 hàng**: 2 hàng dưới = **vạch phím** (sáng cột phím đúng lúc phải bấm, chớp xanh / đỏ khi bấm), 30 hàng trên =
+vùng rơi. Màn chỉ cao 8 cm nên dùng **thang thời gian phi tuyến**: gần đáy giãn (vd. 0,5 s cuối chiếm 12 hàng — canh nhịp
+chính xác), xa đáy nén (0,5–2,5 s chiếm 18 hàng — vẫn nhìn trước được ~2–3 s). Có tuỳ chọn thang tuyến tính.
+
+**Chỗ trống sau phím khác nhau theo đàn**: cần đo khoảng từ mặt phím tới nắp đàn / giá nhạc và độ sâu gờ sau phím (HP508 —
+xem Câu hỏi mở). Thiếu chỗ cho 8 cm → tìm tấm thấp hơn (~5–6 cm) hoặc nghiêng nhiều hơn.
+
+### Tháo lắp và đảo chiều trái ↔ phải
+
+Thanh **tháo rời được và lắp theo chiều nào cũng chạy** (dây nguồn ra trái hay phải tuỳ chỗ ổ cắm).
+
+- **Cơ khí**: gá đối xứng, các module nối bằng **đầu nối cắm rút có khoá** (xem "Module theo cỡ đàn"). Tín hiệu HUB75 có
+  chiều (vào → ra) nên đổi phía dây nguồn bằng cách **xoay cả thanh 180°**; firmware tự đảo hình. Mạch in H4 có thể làm bus
+  hai chiều nếu cần cắm bộ điều khiển ở đầu kia.
+- **Đảo hình**: **lật ngang** (trái ↔ phải), **xoay 180°** (đảo cả ngang lẫn dọc — không thì nốt rơi ngược lên), **lật
+  dọc** (gá treo ngược, hiếm). Firmware ánh xạ toạ độ khi vẽ.
+- **Tự nhận chiều**: **cảm biến gia tốc** nhỏ (LIS3DH) → biết đang xoay 180°; **căn chỉnh hai điểm trong app** (bấm phím
+  thấp nhất rồi cao nhất) tự suy ra chiều ngang. Vẫn có công tắc chỉnh tay trong Cài đặt.
+- Thiết bị nhớ cấu hình theo **mã đàn** (tên thiết bị MIDI đầu vào); đổi đàn / đổi chiều → app gợi ý căn chỉnh lại (30 s).
+
+### Module theo cỡ đàn (61 / 76 / 88 phím)
+
+**1 module = 2 tấm = 2 quãng tám** (320 mm, 128 × 32 px) + đầu nối; ghép nối tiếp, tháo lắp được.
+
+| Đàn | Âm vực thường gặp | Bề rộng phím | Module (tấm) | Chiều dài thanh | Điểm ảnh |
+|---|---|---|---|---|---|
+| 61 phím | C2–C7 (MIDI 36–96), 36 phím trắng | ≈ 846 mm | 3 (6) | 960 mm | 384 × 32 |
+| 76 phím | E1–G7 (MIDI 28–103), 45 phím trắng | ≈ 1058 mm | 4 (8) | 1280 mm | 512 × 32 |
+| 88 phím | A0–C8 (MIDI 21–108), 52 phím trắng | ≈ 1222 mm | 4 (8) | 1280 mm | 512 × 32 |
+
+- Thanh dài hơn bàn phím một chút → căn chỉnh hai điểm tính lại pixel / phím và độ lệch, phần thừa hai đầu để tối. Đàn 61
+  phím **mini** cũng chạy nhờ căn chỉnh.
+- **Ghép module**: thanh nhôm từng đoạn + bản nối (chốt + vít tay, không cần dụng cụ); đầu nối có khoá mang nguồn 5 V + dữ
+  liệu HUB75 + **chân nhận diện**; module cuối lắp **nắp chặn**.
+- **Tự đếm module**: HUB75 không đọc ngược được → chân nhận diện mỗi module; bộ điều khiển đếm khi bật / cắm / rút, đặt độ
+  dài chuỗi, báo app (SysEx thông tin) → gợi ý căn chỉnh lại.
+- **Bộ điều khiển** (ESP32-S3 + nguồn) nằm trong **module đầu**; module mở rộng chỉ có 2 tấm + đầu nối (rẻ).
+- **Âm vực bài vượt cỡ đàn**: nốt ngoài âm vực hiện **mũi tên ở mép**; app gợi ý **dịch quãng tám** khi bài không vừa 61 phím.
+- **Bán theo bộ**: **Bộ 61 phím** (3 module) + **Module mở rộng** (+1 → 76 / 88 phím).
+
+### Giao thức app ↔ thiết bị (trên MIDI, BLE hoặc USB)
+
+Thiết bị **tự vẽ**; app chỉ gửi sự kiện, không gửi khung hình (BLE MIDI băng thông thấp).
+
+- **Thời gian nhìn trước `L`** (vd. 2,5 s, đặt qua SysEx). App gửi **note-on lúc `t_bắt_đầu − L`**, **note-off lúc
+  `t_kết_thúc − L`**: thiết bị sinh thanh ở đỉnh màn, cho rơi theo thang thời gian (phi tuyến) → đầu thanh chạm vạch phím
+  đúng lúc phải bấm; note-off chốt chiều dài thanh. Lịch gửi dùng lại cách của `MidiOutSink` (gửi trước, rút lại khi tua /
+  dừng). Timestamp 13 bit của gói BLE MIDI dùng để khử dao động khoảng kết nối.
+- **Kênh**: 1 = tay phải, 2 = tay trái (màu riêng), 3 = bấm đúng (chớp xanh), 4 = bấm sai (chớp đỏ) — app biết đúng / sai từ
+  đầu vào của đàn.
+- **Dòng thời gian** (MIDI realtime): `Stop` (0xFC) đóng băng nốt đang rơi — chế độ **chờ phím**; `Continue` (0xFB) chạy
+  tiếp; tua / đổi tempo / đổi bài → `All Notes Off` (CC123) + gửi lại cửa sổ `L` giây kế tiếp.
+- **SysEx cấu hình** (lưu NVS): thời gian nhìn trước, thang thời gian, độ sáng, màu, phím thấp / cao nhất + độ lệch căn
+  chỉnh, **chiều lắp** (kèm cờ "tự nhận"), mẫu thử; thiết bị **báo lên** khi cảm biến thấy đổi chiều; **SysEx thông tin**:
+  phiên bản firmware, số module / kích thước màn. Bán sản phẩm cần **mã nhà sản xuất MIDI** riêng (MMA / AMEI, có phí);
+  bản mẫu dùng `0x7D`.
+- Không phụ thuộc app PiEm: nhận MIDI thường thì chỉ sáng vạch phím theo nốt đang kêu (chế độ "chỉ phím"), tiện thử với DAW.
+
+### Firmware
+
+- **ESP-IDF** + **NimBLE** (peripheral BLE MIDI chuẩn: service `03B80E5A-…`, characteristic `7772E5DB-…`), **TinyUSB**
+  USB-MIDI (cùng bộ giải mã). Vòng vẽ 60–120 fps, đồng hồ đơn điệu, giới hạn dòng, **độ sáng mặc định thấp** (màn sát tay /
+  mắt, tấm P2.5 rất sáng), tắt hết khi mất kết nối.
+- **Cập nhật firmware qua app** (OTA qua BLE, chữ ký + phân vùng A/B, tự quay về bản cũ nếu lỗi) — bắt buộc khi bán.
+- Firmware kiểm tra xuất xưởng: mẫu thử từng điểm ảnh, in mã thiết bị.
+- Giấy phép thư viện: chỉ MIT / BSD / Apache (ESP-IDF, NimBLE: Apache-2.0; thư viện DMA HUB75 cho ESP32 — **kiểm tra license
+  trước khi dùng**), như chính sách `scripts/licenses.mjs`.
+
+### Phía app
+
+- Cần trước: **W1–W3** của kế hoạch kết nối không dây (bộ mã hoá BLE MIDI, `btleplug` trên desktop, plugin Kotlin trên
+  Android) — dùng chung, không làm BLE riêng.
+- **`LightSink`** (cạnh `MidiOutSink`): gửi note-on/off sớm `L` giây theo tay, Stop / Continue theo chờ phím, phản hồi đúng /
+  sai từ `PracticeController`.
+- **Cài đặt → Thiết bị nốt rơi**: quét / kết nối / tự nối lại, thời gian nhìn trước, thang thời gian, độ sáng, màu theo tay,
+  **căn chỉnh** (bấm phím thấp nhất và cao nhất → vạch sáng ngay dưới phím đó, tự suy ra chiều; chỉnh lệch bằng mũi tên),
+  **chiều lắp** (tự nhận / chỉnh tay), mẫu thử (mũi tên chạy từ phím thấp → cao), cập nhật firmware.
+- `MidiService` hiện chỉ có **một** output → tách output "đèn" khỏi output "phát bài ra đàn".
+
+### Sản phẩm để bán — việc ngoài kỹ thuật
+
+- **Chứng nhận**: thiết bị vô tuyến bán ở Việt Nam cần chứng nhận / công bố hợp quy (Bộ TT&TT); nước ngoài: FCC / CE (RED)…
+  Module đã chứng nhận giảm phần RF nhưng **sản phẩm hoàn chỉnh vẫn phải thử** EMC / an toàn — hỏi đơn vị thử nghiệm.
+- **Bluetooth SIG**: khai báo sản phẩm (có phí, dùng lại chứng nhận của module). **MIDI**: mã nhà sản xuất SysEx.
+- Nguồn: adapter đã chứng nhận, cầu chì / bảo vệ ngược cực, tản nhiệt; hướng dẫn an toàn.
+- Giá: tấm P2.5 64 × 32 khoảng $6–14 / tấm (AliExpress) → 8 tấm ≈ 1,2–2,8 triệu đ; cộng ESP32-S3, nguồn, nhôm, đầu nối.
+  Tên sản phẩm, bảo hành, kênh bán, giá bán mục tiêu: chưa chốt.
+
+### Lộ trình
+
+| Giai đoạn | Nội dung | Kiểm chứng |
+|---|---|---|
+| **H0. Bản mẫu 1 module** | ESP32-S3 + **2 tấm P2.5 64 × 32** (2 quãng tám) đặt ngay sau phím HP508; firmware nhận **USB-MIDI** trước (app desktop / Chrome đã gửi được MIDI); vẽ nốt rơi + vạch phím, thang thời gian phi tuyến; đảo hình | Đo chỗ trống sau phím HP508; nốt chạm vạch đúng lúc nghe tiếng (lệch ≤ 1 khung hình); **từ chỗ ngồi nhìn được cả vùng rơi** (tay không che, không chói); thử thang phi tuyến vs tuyến tính; đo fps, dòng; xoay 180° → nốt vẫn rơi xuống phím |
+| **H1. App: `LightSink` + cài đặt** | Gửi sớm `L` giây, chờ phím (Stop / Continue), phản hồi đúng / sai, căn chỉnh, tách output đèn / đàn | E2E với bản mẫu qua USB: chờ phím đóng băng nốt, tua không kẹt nốt, đổi tempo |
+| **H2. Bluetooth** | Firmware BLE MIDI peripheral; app **W1–W3** (desktop + Android) | Desktop và Android nối BLE; đo độ trễ / dao động BLE so với USB; rớt sóng → tắt hết đèn, tự nối lại |
+| **H3. Bản mẫu đủ kích thước** | 4 module (8 tấm) + nguồn 10 A + gá nhôm đối xứng, đầu nối có chân nhận diện, cảm biến gia tốc, trên HP508; thử thêm đàn 61 phím | Tập trọn một bài; người mới thử 2–3 buổi; nhiệt / dòng sau 1 giờ; xoay 180° → tự nhận chiều hoặc căn chỉnh lại ≤ 30 s; **rút 1 module** lắp lên đàn 61 phím → tự đếm 3 module, căn chỉnh lại, mũi tên mép + gợi ý dịch quãng tám |
+| **H4. Kỹ thuật sản phẩm** | Mạch in riêng (module S3, nguồn, ESD, đầu nối), vỏ thấp, OTA ký số, firmware xuất xưởng | Lô 5–10 bộ chạy ổn định; OTA thành công + quay về khi lỗi |
+| **H5. Chứng nhận + lô đầu** | Thử nghiệm hợp quy / EMC, khai báo Bluetooth SIG, mã SysEx MIDI | Có giấy chứng nhận; bán thử |
+
+### Rủi ro
+
+- **Chỗ trống sau phím**: đàn nào cũng khác (nắp đàn, gờ, giá nhạc); 8 cm có thể không vừa → đo nhiều đàn, gá chỉnh nghiêng,
+  tìm tấm thấp hơn nếu cần.
+- **Góc nhìn / tay che**: màn sát phím nhìn từ trên xuống, tay đặt trên phím có thể che đáy màn → kiểm ở H0; nghiêng màn về
+  phía người chơi.
+- **Màn 8 cm nhìn trước được ít**: thang phi tuyến bù một phần; người chơi nhanh có thể cần `L` dài hơn → thử với người thật.
+- **Độ trễ BLE trên Windows** (15–30 ms): timestamp BLE MIDI + bù độ trễ theo thiết bị; ở ngay vạch phím, lệch nhỏ dễ thấy
+  hơn → đo kỹ ở H2.
+- **Băng thông HUB75 trên ESP32-S3** ở 512 × 32 (quét 1/16): nhẹ hơn 512 × 64, vẫn chốt độ sâu màu ở H0.
+- **Nguồn / nhiệt** sát đàn: giới hạn dòng bắt buộc; độ sáng mặc định thấp.
+- **Lắp sai chiều**: mẫu thử chạy từ phím thấp → cao sau mỗi lần căn chỉnh; đầu nối chịu tháo lắp nhiều lần.
+- **Chi phí chứng nhận** có thể lớn so với lô nhỏ → hỏi báo giá trước H4.
+
+### Câu hỏi mở
+
+- **Chỗ trống sau phím HP508**: cao từ mặt phím tới mép nắp đàn (khi mở) / giá nhạc, và độ sâu gờ sau phím — quyết định
+  dùng tấm 8 cm hay phải tìm loại thấp hơn.
+- Giá bán mục tiêu và số lượng lô đầu (mạch in riêng hay board có sẵn)?
+- Bán sẵn bộ 88 phím (4 module) hay chỉ bộ 61 + module mở rộng?
+- Bán ở Việt Nam trước hay cả nước ngoài (ảnh hưởng chứng nhận)?
+- Tên sản phẩm?
+
+## Kế hoạch: tạo bản nhạc từ âm thanh (mp3 → bản nhạc, chưa làm — lập 2026-11-23)
+
+### Mục tiêu
+
+Người dùng chọn một tệp **mp3** (hoặc wav / m4a / ogg / flac), chọn đoạn cần chép, app trả về **bản nhạc piano 2 khuông** mở
+thẳng trong **Sáng tác** để nghe, sửa, luyện, xuất MusicXML / PDF như bài OMR. Hai chế độ, vì hai loại tệp người dùng có:
+
+| Chế độ | Đầu vào | Ra | Độ khó |
+|---|---|---|---|
+| **A. Chép bản piano** | Bản thu piano độc tấu (cover YouTube, bản tự thu) | Nốt đúng như đàn, 2 tay, pedal | Đã giải được khá tốt bằng mô hình học máy (note F1 ~0,9 trên bản thu sạch) |
+| **B. Soạn từ bài hát** | Bài hát đủ ban nhạc (giọng hát + nhạc cụ) | **Bản piano đơn giản**: giai điệu tay phải + hợp âm tay trái theo mẫu đệm | Khó hơn nhiều: cần tách nguồn / bắt giai điệu, đoán hợp âm; kết quả là *bản soạn*, không phải bản chép |
+
+Không làm: chép từng nhạc cụ ra tổng phổ nhiều bè, chép trống, nhận lời hát. Nhận micro trực tiếp (`listen`) giữ nguyên — đó là
+bộ nghe thời gian thực có gợi ý bản nhạc, không dùng cho chép offline.
+
+Tiêu chí: bản piano 3 phút → bản nhạc trong ≤ 2 phút (máy chủ) / ≤ 1 phút (desktop); chế độ A đạt note F1 (đầu nốt ±50 ms)
+≥ 0,85 trên bộ thử; khuông đọc được (đúng nhịp độ ±2 %, đúng vạch nhịp, đúng giọng) mà không cần sửa nhiều; nghe so sánh bản
+gốc ↔ bản chép ngay trong app.
+
+### Đường xử lý
+
+```
+tệp âm thanh ─ giải mã + cắt đoạn (Web Audio decodeAudioData) ─ mono 16 kHz PCM
+  ├─ [B] tách nguồn (Demucs: lấy "piano/other" + "vocals")        chỉ máy chủ / desktop, tuỳ chọn
+  ├─ mô hình chép nốt → nốt {onset, offset, midi, velocity} + pedal  (A: mô hình piano; B: giai điệu + bass/hợp âm)
+  ├─ dò phách từ âm thanh (độ mạnh khởi âm) + nốt → tempo map, phách mạnh, đoán nhịp 4/4 · 3/4 · 6/8
+  ├─ đoán giọng (`notation::key::estimate_key`), tách tay (`hands::split_hands`), lượng tử hoá theo phách
+  ├─ [B] giai điệu → tay phải; `harmony.detectChord` theo phách → `chordPattern` → tay trái
+  └─ Composition (tick) → `engrave` → MusicXML; kiểm tra chất lượng như OMR → mở trong Sáng tác
+```
+
+- **Giải mã ở frontend** bằng `decodeAudioData` (mọi nền tảng đều có, không cần thư viện mp3) → gửi PCM 16 kHz mono đã cắt
+  (3 phút ≈ 5,8 MB float32 / 2,9 MB int16) thay vì tệp gốc. Lợi: một đường cho desktop / web / Android, máy chủ không phải
+  giải mã định dạng lạ.
+- Từ bước "dò phách" trở đi dùng lại gần hết những gì Sáng tác đã có (`tempoEstimate.ts`, `quantize`, `engrave`, `harmony.ts`,
+  `estimate_key`, `split_hands`, gán ngón Viterbi). Việc mới thật sự là **mô hình chép nốt** và **dò phách từ âm thanh**.
+
+### Chọn mô hình (chốt ở T0 sau khi đo)
+
+| Ứng viên | Dùng cho | Giấy phép (kiểm lại trước khi dùng) | Ghi chú |
+|---|---|---|---|
+| **Transkun 2.0** (Yan & Duan) | A, và nhạc đệm của B | MIT, trọng số đi kèm gói PyPI | Piano nhiều nốt cùng lúc, có velocity + pedal; ứng viên chính |
+| **Basic Pitch** (Spotify) | B (giai điệu / bass), dự phòng cho A | Apache-2.0 | Rất nhẹ (vài MB), mọi nhạc cụ, có ONNX / TF.js → chạy được **trong trình duyệt / điện thoại** |
+| **Demucs (htdemucs, htdemucs_6s)** | B: tách giọng / nhạc đệm | MIT | Nặng (CPU ~0,5–2× thời lượng bài trên máy tốt); chỉ máy chủ / desktop |
+| **beat-this** (CPJKU) | Dò phách + phách mạnh từ âm thanh | MIT (kiểm giấy phép trọng số) | Thay cho tự viết dò phách ở T1 nếu đạt; dự phòng: tự viết (xem dưới) |
+| ~~Kong et al. (ByteDance) `piano_transcription_inference`~~ | — | **không có tệp LICENSE** | Loại: không rõ giấy phép |
+| ~~SheetSage2 (+ MERT-v2)~~ | — | **CC-BY-NC-4.0** | Loại: phi thương mại (app có gói Pro) |
+| ~~YourMT3~~ | — | GPL-3.0 | Loại: copyleft |
+
+**Tham khảo: [music_to_playable_piano_score](https://github.com/MoveBricksWorker/music_to_playable_piano_score)** (MIT,
+Python, 10/2026) — đúng chế độ B: Demucs → Transkun → SheetSage2 (phách / giọng / hợp âm / giai điệu) → lượng tử hoá → tách tay
+→ sửa cho đánh được → MusicXML. Không dùng làm phụ thuộc (Python + gói 16 GB, cần GPU NVIDIA, chặng giai điệu dùng
+SheetSage2 phi thương mại), nhưng lấy các bài học đã đo được (chuyển sang Rust / TS, ghi nguồn MIT nếu chép mã):
+- **Tách nguồn**: cộng `piano` của `htdemucs_6s` với `other` của `htdemucs` — riêng mô hình 6 nguồn hay đẩy nhạc đệm điệp
+  khúc sang `other` (piano tụt ~6 dB).
+- **Lượng tử hoá hai lưới** (chẵn 1/16 và liên ba): chọn lưới theo cửa sổ trượt + trễ chuyển, liên ba chỉ nhận khi đủ nhóm
+  3 / 6; so chi phí bám lưới phải **chia theo mật độ điểm lưới** (không thì nhiễu bị đọc thành liên ba). **Đã áp
+  cho `notation::quantize`** (2026-11-23): Viterbi nhị phân / liên ba theo phách; móc kép lệch ±25 ms: 22 % → 4 % note
+  thành liên ba nhầm.
+- **Sửa cho đánh được**: một tay ≤ 19 nửa cung (gập quãng 8 / bỏ nốt ngoài), ≤ 5 nốt cùng lúc, bỏ nốt trùng quãng 8; nốt giai
+  điệu được giữ, nhưng khi không sửa được thì **phải cảnh báo**, không lặng lẽ bỏ qua. Bản OMR đã có
+  cảnh báo "Hợp âm" (một tay > quãng 10 / > 5 nốt cùng lúc, 2026-11-23).
+- **Bỏ tiếng giọng lọt vào nhạc đệm** (nốt đệm trùng giai điệu cùng lúc) — chỉ khi giai điệu lấy từ nguồn giọng đã tách, không
+  áp cho bài không lời.
+- Ô nhịp lấy đà chỉ tạo khi thật có nốt; hoá biểu chọn cách viết đồng âm ≤ 7 dấu; đổi giọng giữa bài phải ghi hoá biểu mới;
+  kiểm tra chất lượng trên **MusicXML cuối cùng** (nốt bị vạch nhịp cắt đôi chỉ thấy ở đó).
+- Giai điệu (không có SheetSage2): nguồn `vocals` → bắt cao độ một bè (Basic Pitch / pYIN); giọng, hợp âm dùng
+  `estimate_key` / `detectChord` sẵn có.
+
+- Chạy mô hình trong Rust bằng **`ort`** (ONNX Runtime, MIT) — cùng một crate cho máy chủ và desktop như `crates/omr`.
+  Chuyển mô hình PyTorch → ONNX một lần (script trong `scripts/amt/`), tệp `.onnx` tải về khi cần, không nhét vào bộ cài.
+- Không dùng **madmom** (trọng số phi thương mại) hay mô hình CC-BY-NC.
+- Thêm giấy phép mô hình vào `scripts/licenses.mjs` + Cài đặt → Thông tin như Salamander.
+
+### Dò phách từ âm thanh
+
+`tempoEstimate.ts` hiện đoán từ thời điểm nốt chơi vào — dùng lại được, nhưng âm thanh cho thêm tín hiệu tốt hơn:
+- **Đường cong khởi âm** (spectral flux, đã có FFT trong `listen/fft.rs`) → tự tương quan → ứng viên BPM; kết hợp với
+  onset nốt từ mô hình; dò phách động (dynamic programming kiểu Ellis) chịu nhanh / chậm dần.
+- **Phách mạnh / nhịp**: đầu ô nhịp nơi có bass / hợp âm đổi + nốt dài; so điểm 4/4 vs 3/4 vs 6/8. Sai là cả khuông lệch
+  → dải "Nhịp độ / nhịp đoán được" như Thu tự do: ÷2 / ×2 / gõ BPM / chọn nhịp / **kéo vạch nhịp đầu tiên** (anacrusis).
+- Nhạc thu có tempo thả (rubato) → tempo map nhiều đoạn, không ép một BPM.
+
+### Kiểm tra chất lượng (như OMR)
+
+Cảnh báo trong hộp kết quả, bấm vào là nhảy tới ô nhịp: đoạn quá dày (> N nốt / giây, có thể nhận nhầm bồi âm), nốt ngoài
+âm vực thường gặp, ô nhịp thiếu / thừa phách sau lượng tử hoá, độ tin của nhịp độ thấp, phần lớn bài không có piano (chế độ
+A nhưng tệp là bài hát → gợi ý chuyển chế độ B). Thông báo rõ: "Bản tự chép — nên nghe so sánh và sửa".
+
+### Trong app
+
+- **Mở bài → "Từ âm thanh (mp3)"** cạnh "Từ PDF". Hộp thoại: chọn tệp → dạng sóng + nghe thử + **chọn đoạn** (mặc định cả
+  bài, tối đa 10 phút) → chọn chế độ A / B (app đoán sẵn: tỉ lệ năng lượng giọng hát / nhạc cụ) → tiến trình (giai đoạn +
+  phần trăm, huỷ được) → kết quả + cảnh báo → **Mở trong Sáng tác** / Luyện ngay / Tải MusicXML.
+- Trong Sáng tác, bài tạo từ âm thanh có **bè "Bản gốc"** (âm thanh, chỉ nghe, không sửa): bật / tắt, âm lượng, **nghe bản
+  gốc ↔ bản chép** (phím tắt), phát cùng đồng hồ Player theo tempo map → nghe chồng để thấy chỗ sai. Âm thanh gốc chỉ lưu
+  **trên máy** (IndexedDB / thư mục app), không đồng bộ, không đi theo link chia sẻ.
+- Chỉnh sau khi chép: độ nhạy (bỏ nốt yếu dưới ngưỡng velocity), đơn giản hoá (bỏ nốt trùng quãng 8, gộp nốt rời),
+  lượng tử hoá lại theo lưới khác — chạy lại từ kết quả thô đã lưu, không chạy lại mô hình.
+
+### Kiến trúc
+
+```
+crates/amt/                     tương tự crates/omr: nạp mô hình ONNX (ort), chia khung có chồng lấp, giải mã đầu ra
+                                (ngưỡng onset/frame/offset → nốt, pedal), tách nguồn (B), cache theo hash PCM + phiên bản mô hình
+crates/piano-core/src/audio_beat.rs   đường cong khởi âm, ứng viên BPM, dò phách DP, phách mạnh (thuần Rust → test + WASM)
+crates/piano-core/src/arrange.rs      [B] giai điệu + hợp âm theo phách → hai tay; dùng chung luật với harmony.ts (hoặc chuyển sang Rust)
+apps/server/src/amt_jobs.rs     POST /api/amt (PCM + chế độ) → jobId; GET tiến trình / kết quả / DELETE huỷ — dùng lại khung jobs.rs
+apps/desktop/src-tauri          lệnh amt_* chạy cục bộ (tải mô hình lần đầu)
+web/src/platform/amt*.ts        AmtService (Tauri / Web) như OmrService
+web/src/score/AudioImportDialog.tsx, web/src/compose/fromAudio.ts (nốt thô → Composition), bè "Bản gốc" trong InstrumentRack
+```
+
+- Máy chủ nhà là **arm64**: ONNX Runtime có bản arm64; đo tốc độ thật ở T0 (mô hình piano lớn trên CPU ARM có thể chậm hơn
+  thời lượng bài). Hàng đợi 1 job chạy cùng lúc, giới hạn độ dài.
+- Hạn mức: tính theo **phút âm thanh / tháng** (bảng `amt_usage`, migration mới), Free ít phút, Pro nhiều; cache trúng thì
+  không trừ. Hiện ở `GET /api/license` như `omrPages*`.
+
+### Lộ trình
+
+| Giai đoạn | Nội dung | Kiểm chứng |
+|---|---|---|
+| **T0. Thử mô hình** | Bộ thử: MIDI MAESTRO dựng thành âm thanh bằng mẫu Salamander (+ vang, nhiễu, nén mp3 — có nốt chuẩn), 10 cover piano thật từ mp3, 10 bài hát Việt / pop; chạy Transkun / Basic Pitch / Demucs / beat-this bằng Python ngoài app; đo F1, thời gian trên máy dev (GPU + CPU giới hạn 4 luồng) / máy chủ nhà / điện thoại (Basic Pitch web); kiểm giấy phép trọng số; thử xuất ONNX | Chốt mô hình cho A và B; biết A có chạy kịp trên máy chủ nhà không |
+| **T1. Lõi chép A (desktop)** | `crates/amt` + ONNX, giải mã nốt + pedal, `audio_beat`, Composition, lệnh Tauri, hộp thoại tối giản | 10 cover piano: F1 ≥ 0,85, nhịp độ đúng ±2 % ở ≥ 8/10 bài, MusicXML mở đúng trong MuseScore |
+| **T2. Máy chủ + web / Android** | `/api/amt`, hàng đợi, cache, hạn mức phút, `AmtService` web; triển khai lên máy chủ nhà | Tải mp3 trên điện thoại → mở được trong Sáng tác; huỷ giữa chừng giết job; vượt hạn mức → 403 + nút nâng cấp |
+| **T3. Trải nghiệm** | Chọn đoạn, dạng sóng, bè "Bản gốc" nghe chồng, dải nhịp độ / vạch nhịp đầu, cảnh báo chất lượng, chỉnh độ nhạy / đơn giản hoá | Người dùng thử sửa một bài 2 phút thành bản luyện được trong < 15 phút |
+| **T4. Chế độ B** | Demucs (máy chủ / desktop) + giai điệu (Basic Pitch hoặc mô hình giai điệu) + hợp âm theo phách + mẫu đệm | 10 bài hát: giai điệu nhận ra được khi nghe lại (đánh giá bằng tai, 2–3 người), hợp âm đúng ≥ 70 % phách |
+| T5. Hoàn thiện | Đa ngôn ngữ, chạy Basic Pitch trong trình duyệt khi máy chủ bận / ngoại tuyến (chất lượng thấp hơn, có ghi rõ), phát hành | Quét chữ tiếng Anh; web ngoại tuyến vẫn ra bản nháp |
+
+T1 làm trên desktop trước vì không phụ thuộc máy chủ và dễ đo; T4 là phần rủi ro nhất nên tách riêng, có thể dừng ở T3.
+
+### Rủi ro
+
+- **Chất lượng bài hát đủ ban nhạc (B)** thấp hơn hẳn bản piano — ghi rõ là "bản soạn đơn giản", không hứa chép đúng.
+- **Dò phách / vạch nhịp sai** làm cả khuông khó đọc dù nốt đúng → dải chỉnh tay là bắt buộc, không phải tuỳ chọn.
+- **Máy chủ nhà arm64 chậm** với mô hình piano lớn / Demucs → đo ở T0; chậm quá thì giới hạn độ dài, ưu tiên desktop chạy
+  cục bộ, hoặc chuyển phần này sang VPS có GPU khi người dùng tăng.
+- **Dung lượng mô hình** (tới ~170 MB + Demucs ~80 MB) → tải khi cần, có thanh tiến trình, không vào bộ cài; Android dùng máy chủ.
+- **Bản quyền**: người dùng chép bài hát thương mại → bản chép chỉ để dùng cá nhân; ẩn bè "Bản gốc" khỏi đồng bộ / chia sẻ;
+  điều khoản sử dụng ghi người dùng chịu trách nhiệm về tệp tải lên; máy chủ không giữ PCM sau khi xong job (chỉ cache kết quả nốt).
+- **Giấy phép trọng số mô hình** có thể khác giấy phép mã → kiểm ở T0, không đạt thì tự huấn luyện lại trên MAESTRO (CC BY-NC-SA
+  — cũng không dùng thương mại được → khi đó chọn mô hình khác).
+
+### Câu hỏi mở
+
+- Ưu tiên chế độ nào trước: **A (bản piano)** như đề xuất, hay người dùng chủ yếu có mp3 bài hát nên cần **B** sớm?
+- Tính năng Free có giới hạn (vd. 3 bài / tháng, ≤ 3 phút) hay chỉ Pro?
+- Có chấp nhận chạy trên VPS / dịch vụ có GPU (tốn phí hằng tháng) nếu máy chủ nhà quá chậm?
+
 ## Kế hoạch: chế độ Sáng tác cho nhạc sĩ (đã làm E0–E7, chưa phát hành)
 
 ### Trạng thái (2026-11-22)
