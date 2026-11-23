@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { createCheckout, getOrder, redeemPromo, type CheckoutResponse } from '../account/api';
 import { formatMmSs, useCountdown } from './orderTimer';
+import { checkoutQr, QrCode } from './PaymentQr';
 import { t, type MsgKey } from '../i18n';
 import { IconCheck, IconCrown } from '../ui/library/icons';
 import { daysLeft, refreshLicense, startTrial, useLicense } from './entitlements';
@@ -31,6 +32,7 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
   const [expired, setExpired] = useState(false);
   const left = useCountdown(checkout?.expiresAt);
   const isExpired = expired || left === 0;
+  const qr = checkout ? checkoutQr(checkout) : null;
   const [promoCode, setPromoCode] = useState(initialPromoCode ?? '');
   const [promoSuccess, setPromoSuccess] = useState<string | null>(null);
   const [promoBusy, setPromoBusy] = useState(false);
@@ -100,10 +102,6 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
       const res = await createCheckout(selectedPlan);
       setExpired(false);
       setCheckout(res);
-      // Tự động mở trang PayOS trên tab mới nếu có checkoutUrl ngoài
-      if (res.checkoutUrl && !res.checkoutUrl.includes('mock_checkout')) {
-        window.open(res.checkoutUrl, '_blank', 'noopener,noreferrer');
-      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -155,11 +153,13 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                 <h3 style={{ margin: '0 0 8px', fontSize: 18 }}>✓ {t('Thanh toán thành công! Chúc mừng bạn đã nâng cấp PiEm Pro')}</h3>
                 <p style={{ margin: 0, fontSize: 14 }}>{t('Đang mở khoá các tính năng Pro…')}</p>
               </div>
-            ) : isExpired ? (
+            ) : isExpired || !qr ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: 12, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                <h3 style={{ margin: 0, fontSize: 16 }}>{t('Mã thanh toán đã hết hạn')}</h3>
+                <h3 style={{ margin: 0, fontSize: 16 }}>{isExpired ? t('Mã thanh toán đã hết hạn') : t('Không tạo được mã QR thanh toán')}</h3>
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--muted, #94a3b8)' }}>
-                  {t('Đơn {code} chưa được thanh toán trong 10 phút nên đã bị huỷ. Nếu bạn vừa chuyển khoản, gói Pro vẫn được kích hoạt khi tiền về — không cần trả lại.', { code: checkout.orderCode })}
+                  {isExpired
+                    ? t('Đơn {code} chưa được thanh toán trong 10 phút nên đã bị huỷ. Nếu bạn vừa chuyển khoản, gói Pro vẫn được kích hoạt khi tiền về — không cần trả lại.', { code: checkout.orderCode })
+                    : t('Vui lòng tạo lại mã. Nếu vẫn lỗi, hãy liên hệ hỗ trợ kèm mã đơn {code}.', { code: checkout.orderCode })}
                 </p>
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
                   <button type="button" className="lib-btn primary" disabled={busy} onClick={() => void startCheckout()}>
@@ -177,9 +177,13 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                   <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--lib-accent, #38bdf8)', margin: '8px 0' }}>
                     {checkout.amount.toLocaleString('vi-VN')} đ
                   </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', margin: '12px 0' }}>
+                    <QrCode text={qr} size={220} />
+                  </div>
                   <p style={{ fontSize: 13, color: 'var(--muted, #94a3b8)', margin: 0 }}>
-                    {t('Quét mã QR ngân hàng hoặc chuyển khoản theo hướng dẫn')}
+                    {t('Quét mã QR bằng app ngân hàng. Đang dùng điện thoại? Chụp màn hình rồi chọn ảnh QR trong app ngân hàng.')}
                   </p>
+                  <p style={{ fontSize: 12, color: 'var(--muted, #94a3b8)', margin: '6px 0 0' }}>{t('Mã đơn hàng: {code}', { code: checkout.orderCode })}</p>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, color: 'var(--muted, #94a3b8)' }}>
@@ -189,15 +193,6 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                 </div>
 
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-                  <a
-                    href={checkout.checkoutUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="lib-btn primary"
-                    style={{ textDecoration: 'none' }}
-                  >
-                    💳 {t('Mở trang thanh toán PayOS')}
-                  </a>
                   <button type="button" className="lib-btn" onClick={() => setCheckout(null)}>
                     {t('Quay lại')}
                   </button>

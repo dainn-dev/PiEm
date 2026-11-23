@@ -22,7 +22,8 @@ This policy applies when you buy a PiEm Pro plan at https://piano.dainn.online. 
 ## 2. Payment method
 
 Payment is made by **bank transfer using a VietQR code**, processed by the PayOS payment gateway.
-Scan the code with any banking app that supports VietQR, or open the PayOS checkout page. We do not currently
+Scan the code with any banking app that supports VietQR (on a phone: take a screenshot and pick the QR image in your
+banking app). We do not currently
 accept credit cards or e-wallets.
 
 We **never receive or store** your bank account number, card number or banking password. PayOS only tells us the order

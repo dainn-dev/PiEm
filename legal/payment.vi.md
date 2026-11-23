@@ -22,7 +22,8 @@ Chính sách này áp dụng khi bạn mua gói PiEm Pro tại https://piano.dai
 ## 2. Phương thức thanh toán
 
 Thanh toán bằng **chuyển khoản ngân hàng qua mã VietQR**, xử lý bởi cổng thanh toán PayOS.
-Bạn quét mã bằng ứng dụng ngân hàng bất kỳ hỗ trợ VietQR, hoặc mở trang thanh toán PayOS. Hiện chúng tôi chưa nhận
+Bạn quét mã bằng ứng dụng ngân hàng bất kỳ hỗ trợ VietQR (trên điện thoại: chụp màn hình rồi chọn ảnh mã QR trong
+ứng dụng ngân hàng). Hiện chúng tôi chưa nhận
 thẻ tín dụng / ví điện tử.
 
 Chúng tôi **không nhận và không lưu** số tài khoản ngân hàng, số thẻ hay mật khẩu ngân hàng của bạn. PayOS chỉ báo cho
