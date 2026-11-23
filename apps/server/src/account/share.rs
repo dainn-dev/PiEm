@@ -299,14 +299,8 @@ pub async fn add_collaborator(
         let st = state.clone();
         let to = email.clone();
         tokio::spawn(async move {
-            let subject = format!("{owner_email} mời bạn cùng sửa bài “{title}” trên PiEm");
-            let body = format!(
-                "{owner_email} mời bạn cùng sửa bài “{title}” trên PiEm.\n\n\
-                 Mở {url} và đăng nhập bằng địa chỉ email này ({to}) — bài sẽ hiện trong “Bài của tôi”.\n\n\
-                 ---\n{owner_email} invited you to edit “{title}” on PiEm. Open {url} and sign in with this email address.\n",
-                url = st.cfg.public_url
-            );
-            if let Err(e) = st.mailer.send(&to, &subject, body).await {
+            let mail = super::mail_templates::invite(&owner_email, &title, &to, &st.cfg.public_url);
+            if let Err(e) = st.mailer.send_mail(&to, &mail).await {
                 eprintln!("gửi thư mời sửa lỗi: {e}");
             }
         });

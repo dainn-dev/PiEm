@@ -3,11 +3,13 @@
 use std::time::Duration;
 
 use lettre::message::header::ContentType;
-use lettre::message::Mailbox;
+use lettre::message::{Mailbox, MultiPart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use reqwest::{Client, ClientBuilder};
 use serde_json::json;
+
+use super::mail_templates::Mail;
 
 /// Cấu hình email. Resend (PIEM_RESEND_API_KEY + PIEM_RESEND_FROM) được ưu tiên;
 /// nếu Resend lỗi khi gửi, SMTP (PIEM_SMTP_*) được dùng làm fallback.
@@ -124,10 +126,21 @@ impl Mailer {
         }
     }
 
-    /// Gửi thư văn bản thuần. Ưu tiên Resend; khi lỗi thì thử SMTP nếu đã cấu hình.
+    /// Gửi thư theo mẫu (HTML + bản chữ thuần, xem `mail_templates`).
+    pub async fn send_mail(&self, to: &str, mail: &Mail) -> Result<(), String> {
+        self.deliver(to, &mail.subject, mail.text.clone(), Some(&mail.html)).await
+    }
+
+    /// Gửi thư văn bản thuần.
+    #[allow(dead_code)]
     pub async fn send(&self, to: &str, subject: &str, body: String) -> Result<(), String> {
+        self.deliver(to, subject, body, None).await
+    }
+
+    /// Ưu tiên Resend; khi lỗi thì thử SMTP nếu đã cấu hình.
+    async fn deliver(&self, to: &str, subject: &str, body: String, html: Option<&str>) -> Result<(), String> {
         let resend_result = if let ResendSender::Configured { client, api_key, from } = &self.resend {
-            Some(send_resend(client, api_key, from, to, subject, &body).await)
+            Some(send_resend(client, api_key, from, to, subject, &body, html).await)
         } else {
             None
         };
@@ -138,7 +151,7 @@ impl Mailer {
         let resend_error = resend_result.and_then(Result::err);
 
         if let SmtpSender::Configured { transport, from } = &self.smtp {
-            match send_smtp(transport, from, to, subject, body).await {
+            match send_smtp(transport, from, to, subject, body, html).await {
                 Ok(()) => {
                     if resend_error.is_some() {
                         eprintln!("Resend gửi lỗi, đã gửi thư bằng SMTP fallback");
@@ -161,11 +174,23 @@ impl Mailer {
     }
 }
 
-async fn send_resend(client: &Client, api_key: &str, from: &str, to: &str, subject: &str, text: &str) -> Result<(), String> {
+async fn send_resend(
+    client: &Client,
+    api_key: &str,
+    from: &str,
+    to: &str,
+    subject: &str,
+    text: &str,
+    html: Option<&str>,
+) -> Result<(), String> {
+    let mut payload = json!({ "from": from, "to": [to], "subject": subject, "text": text });
+    if let Some(html) = html {
+        payload["html"] = json!(html);
+    }
     let response = client
         .post("https://api.resend.com/emails")
         .bearer_auth(api_key)
-        .json(&json!({ "from": from, "to": [to], "subject": subject, "text": text }))
+        .json(&payload)
         .send()
         .await
         .map_err(|e| format!("request lỗi: {e}"))?;
@@ -185,14 +210,14 @@ async fn send_smtp(
     to: &str,
     subject: &str,
     body: String,
+    html: Option<&str>,
 ) -> Result<(), String> {
     let to: Mailbox = to.parse().map_err(|e| format!("địa chỉ nhận không hợp lệ: {e}"))?;
-    let msg = Message::builder()
-        .from(from.clone())
-        .to(to)
-        .subject(subject)
-        .header(ContentType::TEXT_PLAIN)
-        .body(body)
-        .map_err(|e| format!("dựng thư lỗi: {e}"))?;
+    let builder = Message::builder().from(from.clone()).to(to).subject(subject);
+    let msg = match html {
+        Some(html) => builder.multipart(MultiPart::alternative_plain_html(body, html.to_string())),
+        None => builder.header(ContentType::TEXT_PLAIN).body(body),
+    }
+    .map_err(|e| format!("dựng thư lỗi: {e}"))?;
     transport.send(msg).await.map(|_| ()).map_err(|e| format!("SMTP: {e}"))
 }

@@ -298,13 +298,15 @@ pub async fn list_orders(
 }
 
 /// Hàm áp dụng thanh toán thành công vào đơn hàng và cấp quyền Pro (Idempotent).
-/// Trả `None` nếu không có đơn; `Some((None, plan))` nếu đơn thuộc tài khoản đã xoá (ghi nhận tiền, không cấp Pro).
+/// Trả `None` nếu không có đơn; `Some((None, plan, _))` nếu đơn thuộc tài khoản đã xoá (ghi nhận tiền, không cấp Pro).
+/// Phần tử thứ ba = lần này mới chuyển sang đã thanh toán (webhook gửi lại / đã ghi nhận trước đó → `false`), để chỉ
+/// gửi biên nhận một lần.
 pub fn apply_successful_payment(
     c: &Connection,
     order_code: i64,
     provider_order_id: Option<&str>,
     now: i64,
-) -> rusqlite::Result<Option<(Option<String>, String)>> {
+) -> rusqlite::Result<Option<(Option<String>, String, bool)>> {
     let row: Option<(Option<String>, String, String, Option<i64>)> = c
         .query_row(
             "SELECT user_id, plan, status, paid_at FROM orders WHERE order_code = ?1",
@@ -324,12 +326,12 @@ pub fn apply_successful_payment(
                 params![provider_order_id, now, order_code],
             )?;
         }
-        return Ok(Some((None, plan)));
+        return Ok(Some((None, plan, false)));
     };
 
     // Idempotent: nếu đã thanh toán rồi thì không làm gì thêm
     if status == "paid" {
-        return Ok(Some((Some(user_id), plan)));
+        return Ok(Some((Some(user_id), plan, false)));
     }
 
     // Cập nhật trạng thái đơn hàng
@@ -366,7 +368,49 @@ pub fn apply_successful_payment(
         params![user_id, new_expires, now],
     )?;
 
-    Ok(Some((Some(user_id), plan)))
+    Ok(Some((Some(user_id), plan, true)))
+}
+
+/// Email, tên, gói, số tiền, lúc thanh toán, hạn Pro — dữ liệu cho thư biên nhận của một đơn đã thanh toán.
+type ReceiptRow = (String, Option<String>, String, i64, Option<i64>, Option<i64>);
+
+fn receipt_row(c: &Connection, order_code: i64) -> rusqlite::Result<Option<ReceiptRow>> {
+    c.query_row(
+        "SELECT u.email, u.name, o.plan, o.amount, o.paid_at, e.expires
+         FROM orders o JOIN users u ON u.id = o.user_id
+         LEFT JOIN entitlements e ON e.user_id = o.user_id
+         WHERE o.order_code = ?1 AND o.status = 'paid'",
+        [order_code],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+    )
+    .optional()
+}
+
+/// Gửi biên nhận cho đơn vừa thanh toán (chạy nền; lỗi chỉ ghi log).
+pub(crate) fn send_receipt(state: &AccountState, order_code: i64) {
+    if !state.mailer.delivers() {
+        return;
+    }
+    let st = state.clone();
+    tokio::spawn(async move {
+        let row = st.db.call(move |c| Ok(receipt_row(c, order_code)?)).await;
+        let Ok(Some((email, name, plan, amount, paid_at, expires))) = row else {
+            eprintln!("biên nhận đơn {order_code}: không đọc được đơn / người dùng");
+            return;
+        };
+        let receipt = super::mail_templates::Receipt {
+            name: name.as_deref(),
+            plan: &plan,
+            amount,
+            order_code,
+            paid_at: paid_at.unwrap_or_else(|| st.now()),
+            expires,
+        };
+        let mail = super::mail_templates::receipt(&receipt, &st.cfg.public_url);
+        if let Err(e) = st.mailer.send_mail(&email, &mail).await {
+            eprintln!("gửi biên nhận đơn {order_code} lỗi: {e}");
+        }
+    });
 }
 
 /// Chuỗi ký của PayOS: các khoá của `data` theo thứ tự chữ cái, `khoá=giá trị` nối bằng `&`; null / "null" /
@@ -425,8 +469,10 @@ pub async fn payos_webhook(
         .await?;
 
     // Đơn không có ở đây (vd. PayOS gửi dữ liệu mẫu khi xác nhận URL webhook): vẫn trả 200, chỉ ghi log.
-    if res.is_none() {
-        eprintln!("PayOS webhook: không có đơn {order_code} (bỏ qua)");
+    match res {
+        None => eprintln!("PayOS webhook: không có đơn {order_code} (bỏ qua)"),
+        Some((Some(_), _, true)) => send_receipt(&state, order_code),
+        Some(_) => {}
     }
 
     Ok(Json(json!({ "success": true, "code": "00" })))
@@ -446,8 +492,10 @@ pub async fn mock_pay(
         .call(move |c| Ok(apply_successful_payment(c, order_code, Some("mock-payos-id"), now)?))
         .await?;
 
-    if res.is_none() {
-        return Err(ApiError::new(StatusCode::NOT_FOUND, "Không tìm thấy đơn hàng"));
+    match res {
+        None => return Err(ApiError::new(StatusCode::NOT_FOUND, "Không tìm thấy đơn hàng")),
+        Some((Some(_), _, true)) => send_receipt(&state, order_code),
+        Some(_) => {}
     }
 
     Ok(Json(json!({ "success": true, "orderCode": order_code, "status": "paid" })))
@@ -613,8 +661,11 @@ impl AccountState {
                         match payos_status(cl, cid, key, code).await.as_ref().map(|s| s.as_deref()) {
                             Ok(Some("PAID")) => {
                                 let now = self.now();
-                                let _ = self.db.call(move |c| Ok(apply_successful_payment(c, code, None, now)?)).await;
+                                let res = self.db.call(move |c| Ok(apply_successful_payment(c, code, None, now)?)).await;
                                 eprintln!("Đơn {code}: PayOS báo đã thanh toán (lỡ webhook) → ghi nhận");
+                                if let Ok(Some((Some(_), _, true))) = res {
+                                    send_receipt(&self, code);
+                                }
                                 continue;
                             }
                             Ok(Some("PENDING")) | Ok(Some("PROCESSING")) => payos_cancel(cl, cid, key, code).await,
@@ -661,8 +712,13 @@ mod expiry_tests {
             assert_eq!(stale, vec![(1, true), (2, false)]);
             assert!(cancel_order(c, 2, now).unwrap());
             assert!(!cancel_order(c, 3, now).unwrap(), "đơn đã thanh toán không bị huỷ");
-            // Tiền về sau khi huỷ vẫn được ghi nhận.
-            assert!(apply_successful_payment(c, 2, None, now).unwrap().is_some());
+            // Tiền về sau khi huỷ vẫn được ghi nhận — lần đầu mới gửi biên nhận, webhook lặp lại thì không.
+            assert!(matches!(apply_successful_payment(c, 2, None, now).unwrap(), Some((Some(_), _, true))));
+            assert!(matches!(apply_successful_payment(c, 2, None, now).unwrap(), Some((Some(_), _, false))));
+            let (email, _, plan, amount, paid_at, expires) = receipt_row(c, 2).unwrap().expect("đơn đã thanh toán");
+            assert_eq!((email.as_str(), plan.as_str(), amount, paid_at), ("u@example.com", "pro_month", 99000, Some(now)));
+            assert!(expires.is_some_and(|e| e > now), "đã cấp Pro");
+            assert!(receipt_row(c, 1).unwrap().is_none(), "đơn chưa thanh toán không có biên nhận");
             let st: String = c.query_row("SELECT status FROM orders WHERE order_code = 2", [], |r| r.get(0)).unwrap();
             assert_eq!(st, "paid");
         });

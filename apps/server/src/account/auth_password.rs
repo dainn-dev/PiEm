@@ -31,8 +31,7 @@ async fn issue_code(
     purpose: &'static str,
     password_hash: Option<String>,
     name: Option<String>,
-    subject: impl Fn(&str) -> String,
-    body: impl Fn(&str, &str) -> String,
+    mail_of: impl Fn(&str, &str) -> super::mail_templates::Mail,
     link_of: impl Fn(&str) -> String,
 ) -> ApiResult<String> {
     let code = random_code();
@@ -56,7 +55,7 @@ async fn issue_code(
     }
     let link = link_of(&link_token);
     if state.mailer.delivers() {
-        if let Err(e) = state.mailer.send(email, &subject(&code), body(&code, &link)).await {
+        if let Err(e) = state.mailer.send_mail(email, &mail_of(&code, &link)).await {
             eprintln!("gửi thư ({purpose}) lỗi: {e}");
             let em = email.to_string();
             let _ = state
@@ -135,16 +134,7 @@ pub async fn signup(
         "signup",
         Some(hash),
         clean_name(body.name),
-        |code| format!("Mã xác nhận đăng ký PiEm: {code}"),
-        |code, link| {
-            format!(
-                "Chào mừng bạn đến với PiEm!\n\nMã xác nhận đăng ký: {code}\n\n\
-                 Hoặc bấm vào link sau để hoàn tất đăng ký trên trình duyệt này:\n{link}\n\n\
-                 Mã và link hết hạn sau 15 phút. Nếu bạn không đăng ký PiEm, hãy bỏ qua thư này.\n\n---\n\
-                 Welcome to PiEm! Your sign-up confirmation code: {code}\n\
-                 Or open the link above. The code and link expire in 15 minutes. If you didn't sign up, ignore this email.\n"
-            )
-        },
+        |code, link| super::mail_templates::signup_code(code, link, &public),
         |token| format!("{public}/api/auth/email/link?token={}", percent_encode(token)),
     )
     .await?;
@@ -244,16 +234,7 @@ pub async fn forgot_password(
         "reset",
         None,
         None,
-        |code| format!("Đặt lại mật khẩu PiEm: {code}"),
-        |code, link| {
-            format!(
-                "Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản PiEm.\n\nMã đặt lại mật khẩu: {code}\n\n\
-                 Hoặc mở link sau để đặt mật khẩu mới:\n{link}\n\n\
-                 Mã và link hết hạn sau 15 phút. Nếu bạn không yêu cầu, hãy bỏ qua thư này — mật khẩu không đổi.\n\n---\n\
-                 Your PiEm password reset code: {code}\n\
-                 Or open the link above to choose a new password. It expires in 15 minutes. If you didn't ask, ignore this email.\n"
-            )
-        },
+        |code, link| super::mail_templates::reset_code(code, link, &public),
         |token| format!("{public}/account/reset?email={}&token={}", percent_encode(&em), percent_encode(token)),
     )
     .await?;
@@ -327,7 +308,7 @@ pub async fn reset_password(
                             tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
                             let user = load_user(&tx, &uid)?;
                             match create_session(&tx, &uid, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), force)? {
-                                Ok(token) => VerifyOutcome::Ok(token, user),
+                                Ok(token) => VerifyOutcome::Ok(token, user, false),
                                 Err(count) => VerifyOutcome::DeviceLimit(count),
                             }
                         }
@@ -342,7 +323,7 @@ pub async fn reset_password(
         })
         .await?;
     match outcome {
-        VerifyOutcome::Ok(token, user) => {
+        VerifyOutcome::Ok(token, user, _) => {
             eprintln!("đặt lại mật khẩu: user {}", user.id);
             Ok(login_response(&state, token, user))
         }

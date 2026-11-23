@@ -147,6 +147,22 @@ fn upsert_user_by_email(c: &Connection, email: &str, now: i64) -> rusqlite::Resu
     load_user(c, &id)
 }
 
+/// Tài khoản vừa được tạo (đăng ký, hoặc đăng nhập lần đầu bằng mã email / Google) → gửi thư chào mừng (chạy nền,
+/// lỗi chỉ ghi log — không chặn đăng nhập).
+pub(crate) fn send_welcome(state: &AccountState, user: &User) {
+    if !state.mailer.delivers() {
+        return;
+    }
+    let st = state.clone();
+    let (to, name) = (user.email.clone(), user.name.clone());
+    tokio::spawn(async move {
+        let mail = super::mail_templates::welcome(name.as_deref(), &st.cfg.public_url);
+        if let Err(e) = st.mailer.send_mail(&to, &mail).await {
+            eprintln!("gửi thư chào mừng lỗi: {e}");
+        }
+    });
+}
+
 /// Giới hạn số thiết bị đăng nhập đồng thời tối đa cho một tài khoản.
 pub const MAX_ACTIVE_DEVICES: usize = 3;
 
@@ -259,17 +275,9 @@ pub async fn request_email_code(
             .await?;
     }
     let link = format!("{}/api/auth/email/link?token={}", state.cfg.public_url, percent_encode(&link_token));
-    let subject = format!("Mã đăng nhập PiEm: {code}");
-    let text = format!(
-        "Mã đăng nhập PiEm của bạn: {code}\n\n\
-         Hoặc bấm vào link sau để đăng nhập trên trình duyệt này:\n{link}\n\n\
-         Mã và link hết hạn sau 15 phút. Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua thư này.\n\n\
-         ---\n\
-         Your PiEm sign-in code: {code}\n\
-         Or open the link above. The code and link expire in 15 minutes. If you didn't ask to sign in, ignore this email.\n"
-    );
+    let mail = super::mail_templates::login_code(&code, &link, &state.cfg.public_url);
     if state.mailer.delivers() {
-        if let Err(e) = state.mailer.send(&email, &subject, text).await {
+        if let Err(e) = state.mailer.send_mail(&email, &mail).await {
             eprintln!("gửi mã đăng nhập lỗi: {e}");
             let em = email.clone();
             let _ = state
@@ -304,7 +312,8 @@ pub struct VerifyBody {
 }
 
 pub(crate) enum VerifyOutcome {
-    Ok(String, User),
+    /// token, người dùng, tài khoản vừa được tạo
+    Ok(String, User, bool),
     Wrong(i64),
     Expired,
     TooMany,
@@ -339,12 +348,13 @@ pub async fn verify_email_code(
             let out = match check_code(&tx, &email, purpose, &code, now)? {
                 CodeCheck::Ok { password_hash, name } => {
                     let user = upsert_user_by_email(&tx, &email, now)?;
+                    let is_new = user.created == now;
                     apply_signup(&tx, &user.id, password_hash.as_deref(), name.as_deref())?;
                     let user = load_user(&tx, &user.id)?;
                     match create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), force)? {
                         Ok(token) => {
                             tx.execute("DELETE FROM login_codes WHERE email = ?1 AND purpose = ?2", params![email, purpose])?;
-                            VerifyOutcome::Ok(token, user)
+                            VerifyOutcome::Ok(token, user, is_new)
                         }
                         Err(count) => VerifyOutcome::DeviceLimit(count),
                     }
@@ -358,8 +368,11 @@ pub async fn verify_email_code(
         })
         .await?;
     match outcome {
-        VerifyOutcome::Ok(token, user) => {
+        VerifyOutcome::Ok(token, user, is_new) => {
             eprintln!("đăng nhập bằng mã email: user {}", user.id);
+            if is_new {
+                send_welcome(&state, &user);
+            }
             Ok(login_response(&state, token, user))
         }
         VerifyOutcome::Wrong(left) => {
@@ -410,16 +423,21 @@ pub async fn email_link(
             let Some((email, purpose, pw, name)) = row else { return Ok(None) };
             tx.execute("DELETE FROM login_codes WHERE email = ?1 AND purpose = ?2", params![email, purpose])?;
             let user = upsert_user_by_email(&tx, &email, now)?;
+            let is_new = user.created == now;
             apply_signup(&tx, &user.id, pw.as_deref(), name.as_deref())?;
+            let user = load_user(&tx, &user.id)?;
             let session_res = create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), true)?;
             let token = session_res.expect("force=true always succeeds");
             tx.commit()?;
-            Ok(Some((token, user)))
+            Ok(Some((token, user, is_new)))
         })
         .await;
     match res {
-        Ok(Some((token, user))) => {
+        Ok(Some((token, user, is_new))) => {
             eprintln!("đăng nhập bằng link email: user {}", user.id);
+            if is_new {
+                send_welcome(&state, &user);
+            }
             let mut r = Redirect::to(&format!("{}/?login=ok", state.cfg.public_url)).into_response();
             r.headers_mut().insert(header::SET_COOKIE, session_cookie(&state, &token));
             r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -474,7 +492,9 @@ pub async fn google(
             match session_res {
                 Ok(token) => {
                     tx.commit()?;
-                    Ok(Ok((token, user)))
+                    // Tài khoản vừa tạo trong giao dịch này (đăng nhập Google lần đầu).
+                    let is_new = user.created == now;
+                    Ok(Ok((token, user, is_new)))
                 }
                 Err(count) => Ok(Err(count)),
             }
@@ -482,8 +502,11 @@ pub async fn google(
         .await?;
 
     match res {
-        Ok((token, user)) => {
+        Ok((token, user, is_new)) => {
             eprintln!("đăng nhập Google: user {}", user.id);
+            if is_new {
+                send_welcome(&state, &user);
+            }
             Ok(login_response(&state, token, user))
         }
         Err(count) => Err(device_limit_error(count)),

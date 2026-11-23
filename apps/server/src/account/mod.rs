@@ -49,6 +49,7 @@ mod google;
 pub mod license;
 mod limit;
 mod mail;
+pub mod mail_templates;
 mod pieces;
 pub mod profile;
 mod progress;
