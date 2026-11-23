@@ -3351,6 +3351,41 @@ kbd {
   max-height: var(--falling-max-h, none);
 }
 
+/* Kéo mép dưới để đổi chiều cao (ui/FallingNotes.tsx), chạm hai lần để về mặc định; vạch nhỏ ở giữa cho biết kéo được. */
+.falling-resize {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  z-index: 3;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.falling-resize::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  /* Nằm trên dải phím trắng (sáng) ở đáy bảng → vạch tối. */
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.falling-resize:hover::after {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+@media (pointer: coarse) {
+  .falling-resize {
+    height: 18px;
+  }
+}
+
 .sheet-head {
   display: flex;
   align-items: center;

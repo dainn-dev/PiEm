@@ -1,7 +1,7 @@
 // Kiểu xem "nốt rơi": nốt sắp tới rơi xuống một dải phím 2D (màu theo tay, số ngón trên thanh nốt), đặt cùng chỗ với bảng
 // bản nhạc. Dải phím thu theo vùng nốt của bài (tối thiểu 2 quãng tám) nên phím to, dễ nhìn trên điện thoại. Vẽ bằng
-// requestAnimationFrame thẳng lên canvas.
-import { useEffect, useRef, type Ref } from 'react';
+// requestAnimationFrame thẳng lên canvas. Kéo mép dưới để đổi chiều cao (nhớ giữa các lần mở; nhấp đúp để về mặc định).
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
 import type { PlaybackEngine } from '../audio/types';
 import type { Hand, SongNote } from '../core/song';
 import { HAND_COLOR, USER_COLOR } from '../scene/PlaybackVisualizer';
@@ -15,6 +15,28 @@ const USER_CSS = css(USER_COLOR);
 /** Giây (thời gian bài) hiện phía trên vạch "bây giờ". */
 const LOOKAHEAD = 3.2;
 const MIN_SPAN = 24;
+/** Chiều cao người dùng tự kéo (px), lưu giữa các lần mở. */
+const HEIGHT_KEY = 'piem.falling.h';
+const MIN_H = 96;
+const DOUBLE_TAP_MS = 350;
+
+function loadHeight(): number | null {
+  try {
+    const h = Number(localStorage.getItem(HEIGHT_KEY));
+    return Number.isFinite(h) && h >= MIN_H ? h : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveHeight(h: number | null) {
+  try {
+    if (h === null) localStorage.removeItem(HEIGHT_KEY);
+    else localStorage.setItem(HEIGHT_KEY, String(Math.round(h)));
+  } catch {
+    // không lưu được (chế độ riêng tư…) thì chỉ giữ trong phiên
+  }
+}
 
 interface Lane {
   midi: number;
@@ -67,6 +89,73 @@ interface Props {
 
 export function FallingNotes({ player, userKeys, practiceHands, onClose, panelRef }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const panelEl = useRef<HTMLDivElement | null>(null);
+  const setPanel = useCallback(
+    (el: HTMLDivElement | null) => {
+      panelEl.current = el;
+      if (typeof panelRef === 'function') panelRef(el);
+      else if (panelRef) (panelRef as { current: HTMLDivElement | null }).current = el;
+    },
+    [panelRef],
+  );
+  const [height, setHeight] = useState<number | null>(loadHeight);
+  const drag = useRef<{ id: number; sy: number; h: number; moved: boolean } | null>(null);
+  /** Lúc thả tay lần bấm trước (không kéo) — bấm lần nữa trong DOUBLE_TAP_MS = về mặc định. Tự nhận vì `dblclick`
+   *  không chắc có trên màn cảm ứng. */
+  const lastTap = useRef(0);
+
+  // App đo lại bố cục (giới hạn chiều cao, vùng che đàn 3D): bảng đã tự kéo được cao hơn mức mặc định, nên App cần biết
+  // ngay cả khi chiều cao chưa đổi (ResizeObserver không báo).
+  const announce = () => {
+    panelEl.current?.dispatchEvent(new Event('fallinggeometry'));
+  };
+  useEffect(announce, [height]);
+
+  const resetHeight = () => {
+    setHeight(null);
+    saveHeight(null);
+    if (panelEl.current) delete panelEl.current.dataset.resized;
+  };
+
+  const onResizeDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const el = panelEl.current;
+    if (e.button !== 0 || !el) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (performance.now() - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0;
+      resetHeight();
+      return;
+    }
+    el.dataset.resized = '1';
+    announce();
+    drag.current = { id: e.pointerId, sy: e.clientY, h: el.offsetHeight, moved: false };
+  };
+  const onResizeMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const el = panelEl.current;
+    if (!d || !el || e.pointerId !== d.id) return;
+    if (!d.moved && Math.abs(e.clientY - d.sy) < 4) return;
+    d.moved = true;
+    const max = parseFloat(getComputedStyle(el).maxHeight);
+    const h = Math.max(MIN_H, d.h + e.clientY - d.sy);
+    setHeight(Number.isFinite(max) ? Math.min(h, Math.max(MIN_H, max)) : h);
+  };
+  const onResizeEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    drag.current = null;
+    lastTap.current = d.moved ? 0 : performance.now();
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    setHeight((h) => {
+      saveHeight(h);
+      // Chỉ bấm, không kéo: bỏ cờ đã đặt lúc bấm xuống.
+      if (h === null && panelEl.current) delete panelEl.current.dataset.resized;
+      return h;
+    });
+    announce();
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -208,7 +297,14 @@ export function FallingNotes({ player, userKeys, practiceHands, onClose, panelRe
   }, [player, userKeys, practiceHands]);
 
   return (
-    <div ref={panelRef} className="sheet-panel falling-panel large" role="region" aria-label={t('Nốt rơi')}>
+    <div
+      ref={setPanel}
+      className="sheet-panel falling-panel large"
+      role="region"
+      aria-label={t('Nốt rơi')}
+      data-resized={height !== null ? '1' : undefined}
+      style={height !== null ? { height } : undefined}
+    >
       <div className="sheet-head">
         <span className="sheet-title">{t('Nốt rơi')}</span>
         <span className="falling-legend">
@@ -220,6 +316,15 @@ export function FallingNotes({ player, userKeys, practiceHands, onClose, panelRe
         </button>
       </div>
       <canvas ref={canvasRef} className="falling-canvas" />
+      <div
+        className="falling-resize"
+        title={t('Kéo để đổi chiều cao · nhấp đúp để về mặc định')}
+        aria-hidden="true"
+        onPointerDown={onResizeDown}
+        onPointerMove={onResizeMove}
+        onPointerUp={onResizeEnd}
+        onPointerCancel={onResizeEnd}
+      />
     </div>
   );
 }

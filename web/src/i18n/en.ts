@@ -337,6 +337,7 @@ export const EN = {
   'Không phát hiện lỗi rõ ràng. Vẫn nên so nhanh với bản gốc.': 'No obvious errors found. Still worth a quick comparison with the original.',
   '{n} (phát {p} do lặp)': '{n} ({p} played, with repeats)',
   'Kéo để di chuyển · nhấp đúp để về vị trí mặc định': 'Drag to move · double-click to reset the position',
+  'Kéo để đổi chiều cao · nhấp đúp để về mặc định': 'Drag to resize · double-click to reset',
   'Bài MIDI không kèm bản nhạc: khuông nhạc được dựng tự động từ note (làm tròn theo phách), có thể khác bản in gốc': 'MIDI files have no sheet music: the staff is generated from the notes (rounded to the beat) and may differ from the printed score',
   'Bản nhạc dựng tự động từ MIDI': 'Sheet music generated from MIDI',
   'phải': 'right',

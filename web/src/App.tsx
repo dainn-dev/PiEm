@@ -992,7 +992,9 @@ export function App() {
         const dockTop = dock.getBoundingClientRect().top - s.top;
         app.style.setProperty('--falling-top', `${fTop}px`);
         const fallingRoom = dockTop - fTop - gap - pianoShare * s.height;
-        const fallingMax = pianoHidden ? fallingRoom : Math.min(fallingRoom, FALLING_MAX_SHARE * s.height);
+        // Người dùng đã kéo đổi chiều cao: cho cao tới hết phần chỗ (vẫn chừa phần cho đàn 3D), không giới hạn ở mặc định.
+        const resized = falling.dataset.resized === '1';
+        const fallingMax = pianoHidden || resized ? fallingRoom : Math.min(fallingRoom, FALLING_MAX_SHARE * s.height);
         app.style.setProperty('--falling-max-h', `${Math.max(72, Math.round(fallingMax))}px`);
         if (!sheet) app.style.setProperty('--sheet-right', `${Math.round(Math.max(6, s.right - tr.right))}px`);
       }
@@ -1026,10 +1028,12 @@ export function App() {
     for (const el of [stage, hud, dock, topRight, sheet, falling, card]) if (el) ro.observe(el);
     // Kéo bảng chỉ đổi vị trí (ResizeObserver không báo) → SheetView phát sự kiện riêng.
     sheet?.addEventListener('sheetgeometry', update);
+    falling?.addEventListener('fallinggeometry', update);
     update();
     return () => {
       ro.disconnect();
       sheet?.removeEventListener('sheetgeometry', update);
+      falling?.removeEventListener('fallinggeometry', update);
     };
   }, [engine, sheetOpen, fallingOpen, trainerActive, composeView, composeSheetOpen, composePianoHiddenEff, composeLayout, pianoHidden]);
 
