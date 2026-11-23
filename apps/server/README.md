@@ -24,6 +24,7 @@ Thử đăng nhập khi dev: `PIEM_DEV=1 npm run server` (mã đăng nhập in r
 | `PIEM_SMTP_HOST` / `_PORT` / `_USER` / `_PASS` / `_FROM` | | gửi mã đăng nhập (465 = TLS, khác = STARTTLS; `PIEM_SMTP_TLS=none` chỉ để thử). Không có → in mã ra log |
 | `PIEM_RESEND_API_KEY` / `PIEM_RESEND_FROM` | | gửi mã bằng Resend (ưu tiên); `PIEM_RESEND_FROM` phải là địa chỉ đã verify domain (ví dụ: PiEm <you@resend.com>). Bỏ trống = dùng SMTP hoặc log. |
 | `PIEM_GOOGLE_CLIENT_ID` | | bật đăng nhập Google (kiểm `aud` của ID token) |
+| `PIEM_RECAPTCHA_SITE_KEY` / `PIEM_RECAPTCHA_SECRET` | | bật Google reCAPTCHA v2 (cần cả hai) cho đăng ký, gửi mã đăng nhập, quên mật khẩu, đăng nhập mật khẩu. Trong trang quản trị reCAPTCHA thêm tên miền web + `tauri.localhost` + `localhost` (app máy tính / Android). App cũ không gửi captcha → nhận lỗi `captcha_required` (nhắc cập nhật) |
 | `PIEM_TRUST_PROXY` | `0` | `1`: lấy IP khách từ `X-Real-IP` (sau nginx) để giới hạn tần suất |
 | `PIEM_DEV` | `0` | `1`: trả `devCode` khi xin mã — **không** dùng khi chạy công khai |
 | `PIEM_CONTENT_OPEN` | `0` | `1`: bản xem trước, mở hết — phát gói nội dung Pro cho mọi người **và tắt mọi giới hạn Free / Pro** (Free được lưu bài, tạo link chia sẻ, mời sửa chung; OMR không cần đăng nhập, không giới hạn trang) |

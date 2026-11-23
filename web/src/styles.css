@@ -3246,6 +3246,12 @@ kbd {
   border-color: transparent;
 }
 
+/* Ô reCAPTCHA (iframe của Google, 304×78 — bản gọn 164×144 trên màn hẹp) */
+.signin-form .recaptcha-box {
+  min-height: 78px;
+  color-scheme: normal;
+}
+
 .signin-form .btn.active[type='submit'] {
   color: var(--on-primary);
   background: var(--primary);

@@ -97,6 +97,8 @@ pub struct SignupBody {
     password: String,
     #[serde(default)]
     name: Option<String>,
+    #[serde(default)]
+    captcha: Option<String>,
 }
 
 /// `POST /api/auth/signup` — đăng ký bằng email + mật khẩu: gửi mã xác nhận; nhập mã ở
@@ -113,6 +115,7 @@ pub async fn signup(
     password::validate(&body.password)?;
     state.limiter.check_api(&format!("esend-ip:{ip}"), state.cfg.limits.email_send_ip)?;
     state.limiter.check_api(&format!("esend-addr:{email}"), state.cfg.limits.email_send_addr)?;
+    super::recaptcha::check(&state, body.captcha.as_deref(), &ip).await?;
     let em = email.clone();
     let has_password: bool = state
         .db
@@ -147,6 +150,8 @@ pub struct PasswordLoginBody {
     password: String,
     #[serde(default)]
     force: bool,
+    #[serde(default)]
+    captcha: Option<String>,
 }
 
 /// `POST /api/auth/password` — đăng nhập bằng email + mật khẩu.
@@ -160,6 +165,7 @@ pub async fn password_login(
     let email = normalize_email(&body.email).ok_or_else(|| ApiError::bad_request("Địa chỉ email không hợp lệ"))?;
     state.limiter.check_api(&format!("pw-ip:{ip}"), state.cfg.limits.password_ip)?;
     state.limiter.check_api(&format!("pw-addr:{email}"), state.cfg.limits.password_addr)?;
+    super::recaptcha::check(&state, body.captcha.as_deref(), &ip).await?;
     let em = email.clone();
     let row: Option<(String, Option<String>)> = state
         .db
@@ -218,6 +224,7 @@ pub async fn forgot_password(
     let email = normalize_email(&body.email).ok_or_else(|| ApiError::bad_request("Địa chỉ email không hợp lệ"))?;
     state.limiter.check_api(&format!("esend-ip:{ip}"), state.cfg.limits.email_send_ip)?;
     state.limiter.check_api(&format!("esend-addr:{email}"), state.cfg.limits.email_send_addr)?;
+    super::recaptcha::check(&state, body.captcha.as_deref(), &ip).await?;
     let em = email.clone();
     let exists: bool = state
         .db

@@ -16,6 +16,7 @@ import {
 } from '../account/session';
 import { t } from '../i18n';
 import { isTauri } from '../platform';
+import { Recaptcha, type RecaptchaHandle } from './Recaptcha';
 
 /** Ô nhập chữ cùng kiểu với ô dán mã tiến độ (styles.css chưa có lớp riêng cho ô nhập). */
 /** Ô nhập theo token giao diện (theme.css): nền surface-2, không viền, bo 12px, cao 42px; viền ngà khi focus (CSS). */
@@ -262,8 +263,13 @@ export function SignInForm({
   const [msg, setMsg] = useState<Msg>(null);
   const [hint, setHint] = useState<'no_password' | 'account_exists' | null>(null);
   /** Lần thử lại với `force` (đăng xuất thiết bị cũ nhất) khi vượt giới hạn 3 thiết bị. */
-  const [retry, setRetry] = useState<(() => Promise<void>) | null>(null);
+  const [retry, setRetry] = useState<{ fn: () => Promise<void>; captcha: boolean } | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
+  /** Token reCAPTCHA hiện tại (ref để các lần thử lại đọc được token mới nhất). */
+  const captchaTok = useRef<string | null>(null);
+  const captchaRef = useRef<RecaptchaHandle>(null);
+  /** Ở bước nhập mã: hiện ô xác nhận khi người dùng bấm "Gửi lại mã". */
+  const [resendCaptcha, setResendCaptcha] = useState(false);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -273,9 +279,12 @@ export function SignInForm({
     return () => ctl.abort();
   }, []);
 
+  const siteKey = cfg?.recaptchaSiteKey || null;
+
   const go = (m: Mode) => {
     setMode(m);
     setCodeStep(false);
+    setResendCaptcha(false);
     setCode('');
     setMsg(null);
     setHint(null);
@@ -295,8 +304,17 @@ export function SignInForm({
     onSuccess?.();
   };
 
-  /** Chạy một thao tác: khoá nút, xử lý lỗi; `again` = cùng thao tác với force (giới hạn thiết bị). */
-  const run = async (fn: () => Promise<void>, again?: () => Promise<void>) => {
+  /**
+   * Chạy một thao tác: khoá nút, xử lý lỗi; `again` = cùng thao tác với force (giới hạn thiết bị).
+   * `captcha`: thao tác cần token reCAPTCHA (khi máy chủ bật) — chưa tích ô thì nhắc, không gửi; đã gửi thì token
+   * hết dùng được, nên ô được làm mới.
+   */
+  const run = async (fn: () => Promise<void>, again?: () => Promise<void>, captcha = false) => {
+    const useCaptcha = captcha && !!siteKey;
+    if (useCaptcha && !captchaTok.current) {
+      setMsg({ text: t('Hãy bấm ô "Tôi không phải người máy" trước.'), ok: false });
+      return;
+    }
     setBusy(true);
     setMsg(null);
     setHint(null);
@@ -306,12 +324,14 @@ export function SignInForm({
     } catch (err) {
       const d = describeError(err);
       setMsg({ text: d.text, ok: false });
-      if (d.deviceLimit && again) setRetry(() => again);
+      if (d.deviceLimit && again) setRetry({ fn: again, captcha });
       if (d.code === 'no_password' || d.code === 'account_exists') setHint(d.code);
     } finally {
+      if (useCaptcha) captchaRef.current?.reset();
       setBusy(false);
     }
   };
+  const tok = () => captchaTok.current ?? undefined;
 
   const checkEmail = () => {
     if (EMAIL_RE.test(email.trim())) return true;
@@ -332,6 +352,7 @@ export function SignInForm({
   /** Đã gửi mã: sang bước nhập mã (chế độ dev điền sẵn mã). */
   const codeSent = (devCode: string | undefined, text: string) => {
     setCodeStep(true);
+    setResendCaptcha(false);
     if (devCode) setCode(devCode);
     setMsg({ text: devCode ? t('Máy chủ đang chạy chế độ thử: mã là {code}', { code: devCode }) : text, ok: true });
     setTimeout(() => codeRef.current?.focus(), 0);
@@ -342,20 +363,20 @@ export function SignInForm({
     if (mode === 'signup') {
       if (!checkNewPassword()) return;
       void run(async () => {
-        const r = await signUp(email, password, name);
+        const r = await signUp(email, password, name, tok());
         codeSent(r.devCode, t('Đã gửi mã xác nhận tới {email} (hết hạn sau 15 phút). Trên trình duyệt có thể bấm luôn link trong thư.', { email: email.trim() }));
-      });
+      }, undefined, true);
     } else if (mode === 'forgot') {
       void run(async () => {
-        const r = await forgotPassword(email);
+        const r = await forgotPassword(email, tok());
         setPassword('');
         codeSent(r.devCode, t('Nếu {email} có tài khoản PiEm, mã đặt lại mật khẩu đã được gửi (hết hạn sau 15 phút).', { email: email.trim() }));
-      });
+      }, undefined, true);
     } else {
       void run(async () => {
-        const r = await requestCode(email);
+        const r = await requestCode(email, tok());
         codeSent(r.devCode, t('Đã gửi mã 6 số tới {email} (hết hạn sau 15 phút). Trên trình duyệt có thể bấm luôn link trong thư.', { email: email.trim() }));
-      });
+      }, undefined, true);
     }
   };
 
@@ -407,13 +428,14 @@ export function SignInForm({
     }
     void run(
       async () => {
-        await signInWithPassword(email, password);
+        await signInWithPassword(email, password, false, tok());
         done();
       },
       async () => {
-        await signInWithPassword(email, password, true);
+        await signInWithPassword(email, password, true, tok());
         done();
       },
+      true,
     );
   };
 
@@ -490,6 +512,7 @@ export function SignInForm({
               <ShowPassword show={showPw} onChange={setShowPw} />
             </>
           )}
+          {siteKey && <Recaptcha ref={captchaRef} siteKey={siteKey} onToken={(v) => (captchaTok.current = v)} />}
           <div style={linksStyle}>
             <button type="submit" className="btn active" disabled={busy || !email.trim()}>
               {busy
@@ -549,11 +572,25 @@ export function SignInForm({
               <ShowPassword show={showPw} onChange={setShowPw} />
             </>
           )}
+          {siteKey && resendCaptcha && <Recaptcha ref={captchaRef} siteKey={siteKey} onToken={(v) => (captchaTok.current = v)} />}
           <div style={linksStyle}>
             <button type="submit" className="btn active" disabled={busy || code.length !== 6}>
               {mode === 'signup' ? t('Xác nhận') : mode === 'forgot' ? t('Đặt mật khẩu mới') : t('Đăng nhập')}
             </button>
-            <button type="button" className="btn tiny" disabled={busy} onClick={sendCode}>
+            <button
+              type="button"
+              className="btn tiny"
+              disabled={busy}
+              onClick={() => {
+                // Gửi lại cũng cần xác nhận: lần bấm đầu chỉ hiện ô, tích xong bấm lại.
+                if (siteKey && !resendCaptcha) {
+                  setResendCaptcha(true);
+                  setMsg({ text: t('Bấm ô "Tôi không phải người máy" rồi bấm Gửi lại mã.'), ok: true });
+                  return;
+                }
+                sendCode();
+              }}
+            >
               {t('Gửi lại mã')}
             </button>
             <button
@@ -562,6 +599,7 @@ export function SignInForm({
               disabled={busy}
               onClick={() => {
                 setCodeStep(false);
+                setResendCaptcha(false);
                 setCode('');
                 setMsg(null);
               }}
@@ -579,9 +617,12 @@ export function SignInForm({
           onError={(text, tok) => {
             setMsg({ text, ok: false });
             if (tok) {
-              setRetry(() => async () => {
-                await signInWithGoogle(tok, true);
-                done();
+              setRetry({
+                fn: async () => {
+                  await signInWithGoogle(tok, true);
+                  done();
+                },
+                captcha: false,
               });
             }
           }}
@@ -599,6 +640,8 @@ export function SignInForm({
             className="btn tiny"
             disabled={busy}
             onClick={() => {
+              // Có captcha: token đã dùng cho lần đăng nhập mật khẩu → sang form mã email để tích ô rồi gửi.
+              if (siteKey) return go('otp');
               setMode('otp');
               setHint(null);
               void run(async () => {
@@ -631,7 +674,7 @@ export function SignInForm({
             className="lib-btn small"
             style={{ color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)' }}
             disabled={busy}
-            onClick={() => void run(retry)}
+            onClick={() => void run(retry.fn, undefined, retry.captcha)}
           >
             {t('Đăng xuất thiết bị cũ nhất và tiếp tục')}
           </button>

@@ -2003,3 +2003,38 @@ async fn admin_api_via_strapi_service_token() {
     assert!(logs.iter().any(|l| l["action"] == "grant" && l["adminEmail"] == "cms:editor@piem.vn"), "{logs:?}");
     assert!(logs.iter().any(|l| l["action"] == "dismiss_report"));
 }
+
+#[tokio::test]
+async fn recaptcha_required_when_configured() {
+    let t = setup_with(|c| {
+        c.recaptcha_site_key = Some("site-key".into());
+        c.recaptcha_secret = Some("secret".into());
+    });
+    let r = t.get("/api/auth/config", None).await;
+    assert_eq!(r.body["recaptchaSiteKey"], "site-key");
+    // Thiếu token (app cũ) → 400 captcha_required, chưa gửi mã / chưa kiểm mật khẩu.
+    for (uri, body) in [
+        ("/api/auth/email", json!({ "email": "a1@example.com" })),
+        ("/api/auth/signup", json!({ "email": "a2@example.com", "password": "mat-khau-dai" })),
+        ("/api/auth/password", json!({ "email": "a3@example.com", "password": "mat-khau-dai" })),
+        ("/api/auth/password/forgot", json!({ "email": "a4@example.com" })),
+        ("/api/auth/email", json!({ "email": "a5@example.com", "captcha": "  " })),
+    ] {
+        let r = t.post(uri, None, body).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{uri}");
+        assert_eq!(r.body["code"], "captcha_required", "{uri}");
+        assert!(r.body.get("devCode").is_none(), "{uri}");
+    }
+    // Nhập mã 6 số không cần captcha (đã giới hạn số lần thử).
+    let r = t.post("/api/auth/email/verify", None, json!({ "email": "a@example.com", "code": "000000" })).await;
+    assert_ne!(r.body["code"], "captcha_required");
+}
+
+#[tokio::test]
+async fn recaptcha_off_by_default() {
+    let t = setup();
+    let r = t.get("/api/auth/config", None).await;
+    assert!(r.body["recaptchaSiteKey"].is_null());
+    let r = t.post("/api/auth/email", None, json!({ "email": "a@example.com" })).await;
+    assert_eq!(r.status, StatusCode::OK);
+}

@@ -124,8 +124,8 @@ export async function refreshUser(): Promise<User | null> {
 }
 
 /** Xin mã đăng nhập gửi qua email. `devCode` chỉ có khi máy chủ chạy chế độ dev. */
-export function requestCode(email: string): Promise<EmailCodeResult> {
-  return api.requestEmailCode(email.trim());
+export function requestCode(email: string, captcha?: string): Promise<EmailCodeResult> {
+  return api.requestEmailCode(email.trim(), captcha);
 }
 
 function finishLogin(r: LoginResult): User {
@@ -139,8 +139,8 @@ export async function signInWithCode(email: string, code: string, force = false)
 }
 
 /** Đăng ký email + mật khẩu → máy chủ gửi mã xác nhận. */
-export function signUp(email: string, password: string, name?: string): Promise<EmailCodeResult> {
-  return api.signUp(email.trim(), password, name?.trim());
+export function signUp(email: string, password: string, name?: string, captcha?: string): Promise<EmailCodeResult> {
+  return api.signUp(email.trim(), password, name?.trim(), captcha);
 }
 
 /** Nhập mã xác nhận đăng ký → tài khoản được tạo (hoặc đặt mật khẩu cho tài khoản cũ) và đăng nhập. */
@@ -148,12 +148,12 @@ export async function confirmSignUp(email: string, code: string, force = false):
   return finishLogin(await api.verifyEmailCode(email.trim(), code.trim(), force, { purpose: 'signup' }));
 }
 
-export async function signInWithPassword(email: string, password: string, force = false): Promise<User> {
-  return finishLogin(await api.loginWithPassword(email.trim(), password, force));
+export async function signInWithPassword(email: string, password: string, force = false, captcha?: string): Promise<User> {
+  return finishLogin(await api.loginWithPassword(email.trim(), password, force, captcha));
 }
 
-export function forgotPassword(email: string): Promise<EmailCodeResult> {
-  return api.forgotPassword(email.trim());
+export function forgotPassword(email: string, captcha?: string): Promise<EmailCodeResult> {
+  return api.forgotPassword(email.trim(), captcha);
 }
 
 export async function resetPassword(body: { email: string; code?: string; token?: string; password: string; force?: boolean }): Promise<User> {

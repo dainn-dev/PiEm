@@ -232,6 +232,7 @@ pub(crate) fn login_response(state: &AccountState, token: String, user: User) ->
 pub async fn config(State(state): State<AccountState>) -> Response {
     Json(json!({
         "googleClientId": state.google.client_id(),
+        "recaptchaSiteKey": state.cfg.recaptcha_site_key,
         "emailDelivery": state.mailer.provider(),
         "dev": state.cfg.dev,
     }))
@@ -241,6 +242,9 @@ pub async fn config(State(state): State<AccountState>) -> Response {
 #[derive(Deserialize)]
 pub struct EmailBody {
     pub(crate) email: String,
+    /// Token reCAPTCHA v2 (xem `recaptcha.rs`).
+    #[serde(default)]
+    pub(crate) captcha: Option<String>,
 }
 
 pub(crate) fn code_hash(email: &str, code: &str) -> Vec<u8> {
@@ -256,6 +260,7 @@ pub async fn request_email_code(
     let email = normalize_email(&body.email).ok_or_else(|| ApiError::bad_request("Địa chỉ email không hợp lệ"))?;
     state.limiter.check_api(&format!("esend-ip:{ip}"), state.cfg.limits.email_send_ip)?;
     state.limiter.check_api(&format!("esend-addr:{email}"), state.cfg.limits.email_send_addr)?;
+    super::recaptcha::check(&state, body.captcha.as_deref(), &ip).await?;
 
     let code = random_code();
     let link_token = random_token();

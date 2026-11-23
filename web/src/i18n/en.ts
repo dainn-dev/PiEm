@@ -1934,4 +1934,8 @@ export const EN = {
   "Đang nghe qua micro — bấm để dùng đàn MIDI": "Listening through the microphone — click to use a MIDI keyboard",
   "Đang dùng đàn MIDI — bấm để nghe qua micro": "Using a MIDI keyboard — click to listen through the microphone",
   "Hiện/ẩn đàn 3D": "Show/hide the 3D piano",
+  // reCAPTCHA ở biểu mẫu đăng nhập
+  "Hãy bấm ô \"Tôi không phải người máy\" trước.": "Please tick \"I'm not a robot\" first.",
+  "Bấm ô \"Tôi không phải người máy\" rồi bấm Gửi lại mã.": "Tick \"I'm not a robot\", then press Resend code.",
+  "Không tải được ô xác nhận của Google. Kiểm tra kết nối mạng rồi mở lại.": "Couldn't load Google's verification box. Check your connection and reopen this screen.",
 } as const satisfies Record<string, string>;

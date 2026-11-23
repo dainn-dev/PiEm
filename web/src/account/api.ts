@@ -235,8 +235,8 @@ export function getAuthConfig(opts?: RequestOptions): Promise<AuthConfig> {
 }
 
 /** Xin mã 6 số + link đăng nhập gửi tới `email` (hết hạn 15 phút). */
-export function requestEmailCode(email: string, opts?: RequestOptions): Promise<EmailCodeResult> {
-  return json('POST', '/api/auth/email', { ...opts, auth: false, body: { email } });
+export function requestEmailCode(email: string, captcha?: string, opts?: RequestOptions): Promise<EmailCodeResult> {
+  return json('POST', '/api/auth/email', { ...opts, auth: false, body: { email, captcha } });
 }
 
 /** Đổi mã lấy phiên. Sai mã → ApiError 400, `body.attemptsLeft` = số lần thử còn lại. Không tự lưu phiên (xem session.ts). */
@@ -252,19 +252,19 @@ export function verifyEmailCode(
 
 /** Đăng ký bằng email + mật khẩu: máy chủ gửi mã xác nhận (xác nhận bằng `verifyEmailCode(..., { purpose: 'signup' })`).
  *  Email đã có mật khẩu → ApiError 409 `body.code = 'account_exists'`. */
-export function signUp(email: string, password: string, name?: string, opts?: RequestOptions): Promise<EmailCodeResult> {
-  return json('POST', '/api/auth/signup', { ...opts, auth: false, body: { email, password, name: name || undefined } });
+export function signUp(email: string, password: string, name?: string, captcha?: string, opts?: RequestOptions): Promise<EmailCodeResult> {
+  return json('POST', '/api/auth/signup', { ...opts, auth: false, body: { email, password, name: name || undefined, captcha } });
 }
 
 /** Đăng nhập bằng mật khẩu. Sai → ApiError 400 `body.code = 'bad_credentials'`; tài khoản chưa có mật khẩu →
  *  `'no_password'`. */
-export function loginWithPassword(email: string, password: string, force = false, opts?: RequestOptions): Promise<LoginResult> {
-  return json('POST', '/api/auth/password', { ...opts, auth: false, body: { email, password, force } });
+export function loginWithPassword(email: string, password: string, force = false, captcha?: string, opts?: RequestOptions): Promise<LoginResult> {
+  return json('POST', '/api/auth/password', { ...opts, auth: false, body: { email, password, force, captcha } });
 }
 
 /** Gửi mã + link đặt lại mật khẩu (luôn ok, kể cả email chưa có tài khoản). */
-export function forgotPassword(email: string, opts?: RequestOptions): Promise<EmailCodeResult> {
-  return json('POST', '/api/auth/password/forgot', { ...opts, auth: false, body: { email } });
+export function forgotPassword(email: string, captcha?: string, opts?: RequestOptions): Promise<EmailCodeResult> {
+  return json('POST', '/api/auth/password/forgot', { ...opts, auth: false, body: { email, captcha } });
 }
 
 /** Mã (hoặc token của link trong thư) + mật khẩu mới → đăng nhập. Mọi thiết bị khác bị đăng xuất. */

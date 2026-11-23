@@ -20,6 +20,9 @@ export interface AuthConfig {
   emailDelivery: 'resend' | 'smtp' | 'log';
   /** Máy chủ chạy chế độ phát triển (trả devCode). */
   dev: boolean;
+  /** Site key Google reCAPTCHA v2; có thì đăng ký / gửi mã / quên mật khẩu / đăng nhập mật khẩu cần token captcha.
+   *  Máy chủ cũ không có trường này. */
+  recaptchaSiteKey?: string | null;
 }
 
 export interface LoginResult {

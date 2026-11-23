@@ -48,6 +48,7 @@ pub mod password;
 mod google;
 pub mod license;
 mod limit;
+mod recaptcha;
 mod mail;
 pub mod mail_templates;
 mod pieces;
@@ -126,6 +127,9 @@ pub struct Config {
     pub admin_token: Option<String>,
     /// Strapi nhận đồng bộ khách hàng / đơn hàng (`PIEM_CMS_URL`, vd `http://cms:1337`; xem `cms_sync.rs`).
     pub cms_url: Option<String>,
+    /// Google reCAPTCHA v2 (`PIEM_RECAPTCHA_SITE_KEY` + `PIEM_RECAPTCHA_SECRET`; xem `recaptcha.rs`). Chỉ bật khi có cả hai.
+    pub recaptcha_site_key: Option<String>,
+    pub recaptcha_secret: Option<String>,
 }
 
 impl Config {
@@ -162,6 +166,8 @@ impl Config {
             admin_emails: Vec::new(),
             admin_token: None,
             cms_url: None,
+            recaptcha_site_key: None,
+            recaptcha_secret: None,
         }
     }
 
@@ -179,6 +185,14 @@ impl Config {
         cfg.payos_checksum_key = env("PIEM_PAYOS_CHECKSUM_KEY");
         cfg.admin_token = env("PIEM_ADMIN_TOKEN").filter(|t| t.len() >= 24);
         cfg.cms_url = env("PIEM_CMS_URL");
+        match (env("PIEM_RECAPTCHA_SITE_KEY"), env("PIEM_RECAPTCHA_SECRET")) {
+            (Some(site), Some(secret)) => {
+                cfg.recaptcha_site_key = Some(site);
+                cfg.recaptcha_secret = Some(secret);
+            }
+            (None, None) => {}
+            _ => eprintln!("CẢNH BÁO: cần cả PIEM_RECAPTCHA_SITE_KEY và PIEM_RECAPTCHA_SECRET — reCAPTCHA đang tắt"),
+        }
         if let Some(list) = env("PIEM_ADMIN_EMAILS") {
             cfg.admin_emails = list.split(',').filter_map(util::normalize_email).collect();
         }
@@ -285,6 +299,7 @@ impl AccountState {
         }
         eprintln!("Email provider: {}", mailer.provider());
         let google = GoogleVerifier::new(env("PIEM_GOOGLE_CLIENT_ID"));
+        eprintln!("reCAPTCHA: {}", if cfg.recaptcha_secret.is_some() { "bật" } else { "tắt" });
         if cfg.dev {
             eprintln!("CẢNH BÁO: PIEM_DEV=1 — mã đăng nhập được trả trong phản hồi; không dùng khi chạy công khai");
         }
