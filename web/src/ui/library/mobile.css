@@ -166,6 +166,18 @@
     padding: 8px calc(16px + var(--safe-right)) 32px calc(16px + var(--safe-left));
   }
 
+  /* Không bao giờ cuộn ngang cả trang (hàng chip / nút chọn tự cuộn bên trong). */
+  .lib-main {
+    overflow-x: hidden;
+  }
+
+  .lib-filters > *,
+  .lib-chips,
+  .lib-seg {
+    max-width: 100%;
+    min-width: 0;
+  }
+
   .lib-head {
     margin-bottom: 16px;
   }

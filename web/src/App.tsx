@@ -921,6 +921,10 @@ export function App() {
         const gap = s.height <= 600 ? 4 : 8;
         app.style.setProperty('--sheet-top', `${Math.round(topBottom + gap)}px`);
         app.style.setProperty('--sheet-right', `${Math.round(Math.max(6, s.right - tr.right))}px`);
+        // Vị trí mặc định không bao giờ tràn xuống dock (thanh ngữ cảnh, thanh các bước Tutor, minimap, transport):
+        // dock cao lên (bài học trên điện thoại ngang) thì bảng thấp lại. Bảng do người dùng tự đặt bỏ giới hạn này.
+        const dockTop = dock.getBoundingClientRect().top - s.top;
+        app.style.setProperty('--sheet-max-h', `${Math.max(56, Math.round(dockTop - (topBottom + gap) - gap))}px`);
       }
       // Sáng tác + ẩn đàn 3D: màn hình Sáng tác kéo lên tới ngay dưới hàng trên cùng / bảng bản nhạc.
       const sheetBottom = sheet ? sheet.getBoundingClientRect().bottom - s.top : 0;

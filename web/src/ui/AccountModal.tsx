@@ -302,20 +302,22 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
               )}
 
               {/* Promo Code Redemption */}
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center', borderTop: '1px solid var(--hairline)', paddingTop: 10 }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', borderTop: '1px solid var(--hairline)', paddingTop: 12 }}>
+                {/* minWidth 0: ô nhập được co lại, nút Kích hoạt không bị đẩy ra ngoài thẻ trên điện thoại. */}
                 <input
                   type="text"
-                  className="input"
+                  className="lib-promo-input"
                   placeholder={t('Nhập mã ưu đãi / Gift code…')}
                   value={promoInput}
                   onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                  style={{ padding: '4px 8px', fontSize: 13, flex: 1 }}
+                  style={{ flex: '1 1 0', minWidth: 0 }}
                 />
                 <button
                   type="button"
-                  className="lib-btn tiny"
+                  className="lib-btn small"
                   disabled={busy || !promoInput.trim()}
                   onClick={() => void handleRedeemPromo()}
+                  style={{ flex: 'none' }}
                 >
                   {t('Kích hoạt')}
                 </button>

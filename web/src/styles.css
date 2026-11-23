@@ -544,6 +544,25 @@ body,
 
 .settings .seg-row {
   justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+/* Màn hẹp / chữ hệ thống to (Android): cụm nút xuống dòng dưới nhãn thay vì tràn khỏi thẻ; vẫn quá rộng thì cuộn ngang. */
+.settings .seg-row > .seg {
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin-left: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.settings .seg-row > .seg::-webkit-scrollbar {
+  display: none;
+}
+
+.settings .seg-row > .seg .seg-btn {
+  flex: none;
 }
 
 .settings-note {
