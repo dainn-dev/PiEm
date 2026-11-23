@@ -1816,8 +1816,14 @@ select.lp-input {
 
   .lp-cta-band {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     padding: 28px;
+  }
+
+  /* Hàng nút co theo bề rộng khung (trước: flex-shrink 0 + chữ không xuống dòng → nút tràn ra ngoài khung). */
+  .lp-cta-band .lp-actions {
+    flex-shrink: 1;
+    min-width: 0;
   }
 
   .lp-section {
@@ -1858,6 +1864,17 @@ select.lp-input {
 
   .lp-actions .lp-btn {
     width: 100%;
+    min-width: 0;
+    padding: 0 14px;
+    font-size: 13px;
+    letter-spacing: 0.6px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .lp-cta-band {
+    padding: 24px 20px;
   }
 
   .lp-nav-actions .lp-btn {
