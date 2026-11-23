@@ -292,24 +292,42 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
           )}
         </nav>
       </aside>
+      {/* Điện thoại: thanh trên (gói, cài đặt, tài khoản) — thanh dưới chỉ còn 5 mục. Desktop ẩn (CSS). */}
+      <header className="lib-appbar">
+        <div className="lib-appbar-brand">
+          <span className="lib-logo" aria-hidden>
+            <IconPiano size={16} />
+          </span>
+          <span>PiEm</span>
+        </div>
+        <button type="button" className={`lib-appbar-btn lib-appbar-plan ${lic.plan}`} onClick={() => setUpgrade({ reason: null })} aria-label={t(planLabel(lic.plan))} title={t(planLabel(lic.plan))}>
+          <IconCrown size={20} />
+        </button>
+        <button type="button" className={`lib-appbar-btn${route.tab === 'settings' ? ' active' : ''}`} onClick={() => onRoute({ tab: 'settings' })} aria-label={t('Cài đặt')}>
+          <IconSettings size={22} />
+          {hasUpdate && <i className="lib-dot" aria-label={t('Có bản cập nhật')} />}
+        </button>
+        <button type="button" className="lib-appbar-btn lib-appbar-avatar" onClick={() => { setAccountIntent('signin'); setAccountOpen(true); }} aria-label={user ? (user.name ?? user.email) : t('Đăng nhập')}>
+          {user ? <span>{(user.name ?? user.email).trim().charAt(0).toUpperCase()}</span> : <IconUser size={20} />}
+        </button>
+      </header>
       <main className="lib-main" ref={mainRef}>
         <div className="lib-page">{page}</div>
       </main>
       <nav className="lib-tabbar" aria-label={t('Điều hướng')}>
         {TABS.filter(({ tab }) => tab !== 'settings').map(({ tab, label, icon: Icon }) => (
           <button key={tab} type="button" className={route.tab === tab ? 'active' : ''} onClick={() => onRoute({ tab } as Route)}>
-            <Icon size={22} />
+            <i className="lib-tab-pill">
+              <Icon size={22} />
+            </i>
             <span>{t(label)}</span>
           </button>
         ))}
         <button type="button" onClick={resume ? resume.run : actions.freePlay}>
-          <IconPiano size={22} />
+          <i className="lib-tab-pill">
+            <IconPiano size={22} />
+          </i>
           <span>{t('Đàn')}</span>
-        </button>
-        <button key="settings" type="button" className={route.tab === 'settings' ? 'active' : ''} onClick={() => onRoute({ tab: 'settings' })}>
-          <IconSettings size={22} />
-          <span>{t('Cài đặt')}</span>
-          {hasUpdate && <i className="lib-dot" aria-label={t('Có bản cập nhật')} />}
         </button>
       </nav>
       {upgrade && (

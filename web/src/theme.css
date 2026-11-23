@@ -1,0 +1,55 @@
+/* Token giao diện app (desktop + Android) — "sân khấu đàn", xem design-md/piem/DESIGN.md.
+   Nền đen sơn mài, chữ ngà; nút chính là "phím ngà". Màu tay / phím người chơi / vòng lặp chỉ dùng cho ngữ nghĩa
+   khi chơi, không làm điểm nhấn giao diện. Biến cũ (--bg, --fg, --accent, --lib-*…) trỏ về các token này. */
+
+:root {
+  /* nền */
+  --canvas: #0d0d0f;
+  --surface: #161618;
+  --surface-2: #1e1e21;
+  --surface-3: #28282c;
+  --scrim: rgba(8, 8, 10, 0.72);
+  --hairline: rgba(255, 245, 230, 0.07);
+  --hairline-strong: rgba(255, 245, 230, 0.14);
+
+  /* chữ */
+  --ink: #f4efe6;
+  --body: #cfcac1;
+  --text-muted: #8d8a84;
+  --faint: #5f5d59;
+
+  /* hành động: phím ngà */
+  --primary: #f4efe6;
+  --primary-hover: #ffffff;
+  --on-primary: #121214;
+  /* dạ đỏ dưới nắp phím: logo, chuỗi ngày, đang ghi */
+  --brand: #e5484d;
+
+  /* trạng thái */
+  --success: #4ade80;
+  --warning: #f59e0b;
+  --danger: #f2555a;
+  --star: #f2c94c;
+  --pro: linear-gradient(135deg, #c4b5fd, #f9a8d4);
+
+  /* hình khối */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.55);
+  --glass: rgba(22, 22, 24, 0.72);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --font: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}

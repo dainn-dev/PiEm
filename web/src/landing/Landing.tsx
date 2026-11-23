@@ -13,6 +13,7 @@ import { DownloadPage } from './pages/Download';
 import { AccountPage, ResetPasswordPage } from './pages/Account';
 import { SharePage } from './pages/Share';
 import { LEGAL_PAGES, LegalPage } from './pages/Legal';
+import '../fonts.css';
 import './landing.css';
 
 interface PageMeta {

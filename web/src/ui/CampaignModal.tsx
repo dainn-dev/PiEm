@@ -77,7 +77,7 @@ export function CampaignModal({ campaign, onClose, onUpgrade }: CampaignModalPro
               margin: '-24px -24px 20px -24px',
               padding: '24px 20px',
               background:
-                'linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(56, 189, 248, 0.15), rgba(168, 85, 247, 0.2))',
+                'linear-gradient(135deg, rgba(245, 158, 11, 0.2), color-mix(in srgb, var(--accent) 15%, transparent), rgba(168, 85, 247, 0.2))',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -196,7 +196,7 @@ export function CampaignModal({ campaign, onClose, onUpgrade }: CampaignModalPro
             type="checkbox"
             checked={dismissToday}
             onChange={(e) => setDismissToday(e.target.checked)}
-            style={{ accentColor: 'var(--lib-accent, #38bdf8)' }}
+            style={{ accentColor: 'var(--accent)' }}
           />
           <span>{t('Không hiện lại hôm nay')}</span>
         </label>

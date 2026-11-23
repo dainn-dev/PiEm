@@ -209,13 +209,13 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                   width: 48,
                   height: 48,
                   borderRadius: '50%',
-                  background: 'var(--lib-accent, #38bdf8)',
+                  background: 'var(--surface-3)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: 20,
                   fontWeight: 700,
-                  color: '#fff',
+                  color: 'var(--ink)',
                   flexShrink: 0,
                 }}
               >
@@ -280,7 +280,7 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{t(planLabel(lic.plan))}</span>
                 </div>
                 {lic.plan === 'trial' && (
-                  <span style={{ fontSize: 12, color: 'var(--lib-accent, #38bdf8)' }}>
+                  <span style={{ fontSize: 12, color: 'var(--accent)' }}>
                     {t('Còn {n} ngày', { n: lic.trialDays })}
                   </span>
                 )}
@@ -323,7 +323,7 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
             </div>
 
             {actionMsg && (
-              <div style={{ padding: '8px 12px', background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', borderRadius: 8, fontSize: 13 }}>
+              <div style={{ padding: '8px 12px', background: 'var(--surface-2)', color: 'var(--ink)', borderRadius: 8, fontSize: 13 }}>
                 {actionMsg}
               </div>
             )}
@@ -370,7 +370,7 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                       <div style={{ overflow: 'hidden' }}>
                         <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
                           <span>{s.userAgent ? (s.userAgent.includes('Mobile') ? '📱 Điện thoại' : '💻 Máy tính') : 'Thiết bị'}</span>
-                          {s.isCurrent && <span style={{ color: 'var(--lib-accent, #38bdf8)', fontSize: 11 }}>({t('Hiện tại')})</span>}
+                          {s.isCurrent && <span style={{ color: 'var(--accent)', fontSize: 11 }}>({t('Hiện tại')})</span>}
                         </div>
                         <div style={{ color: 'var(--muted, #94a3b8)', fontSize: 11 }}>
                           {new Date(s.lastUsed).toLocaleDateString()}

@@ -1,21 +1,22 @@
 /* Thư viện: thanh bên + trang nội dung, tông tối cùng họ với màn đàn 3D. */
 
 .library {
-  --lib-bg: #0f1014;
-  --lib-side: #13141a;
-  --lib-card: #1a1b22;
-  --lib-card-2: #20222b;
-  --lib-line: rgba(255, 255, 255, 0.07);
-  --lib-line-2: rgba(255, 255, 255, 0.12);
-  --lib-fg: #ecebe7;
-  --lib-muted: #8e919c;
-  --lib-accent: #38bdf8;
-  --lib-accent-ink: #04202e;
-  --lib-ok: #4ade80;
-  --lib-gold: #fbbf24;
-  --lib-warn: #f59e0b;
-  --lib-pro: linear-gradient(135deg, #a78bfa, #f472b6);
-  --lib-radius: 14px;
+  /* Bí danh cho token trong theme.css (giữ tên cũ để không phải sửa hàng trăm quy tắc). */
+  --lib-bg: var(--canvas);
+  --lib-side: var(--canvas);
+  --lib-card: var(--surface);
+  --lib-card-2: var(--surface-2);
+  --lib-line: var(--hairline);
+  --lib-line-2: var(--hairline-strong);
+  --lib-fg: var(--ink);
+  --lib-muted: var(--text-muted);
+  --lib-accent: var(--primary);
+  --lib-accent-ink: var(--on-primary);
+  --lib-ok: var(--success);
+  --lib-gold: var(--star);
+  --lib-warn: var(--warning);
+  --lib-pro: var(--pro);
+  --lib-radius: var(--r-lg);
   --lib-side-w: 236px;
   position: fixed;
   inset: 0;
@@ -40,9 +41,8 @@
   flex-direction: column;
   gap: 4px;
   min-height: 0;
-  padding: calc(18px + var(--safe-top)) 12px calc(14px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  padding: calc(22px + var(--safe-top)) 14px calc(16px + var(--safe-bottom)) calc(14px + var(--safe-left));
   background: var(--lib-side);
-  border-right: 1px solid var(--lib-line);
   overflow-y: auto;
 }
 
@@ -50,10 +50,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 10px 16px;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  padding: 0 10px 22px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .lib-logo {
@@ -61,9 +61,22 @@
   place-items: center;
   width: 30px;
   height: 30px;
+  position: relative;
   border-radius: 9px;
-  background: linear-gradient(135deg, #38bdf8, #6366f1);
-  color: #fff;
+  background: var(--ink);
+  color: var(--on-primary);
+}
+
+/* vạch dạ đỏ dưới phím — dấu hiệu thương hiệu */
+.lib-logo::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 5px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand);
 }
 
 .lib-nav {
@@ -78,11 +91,13 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 9px 12px;
+  min-height: 40px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-pill);
   background: transparent;
   color: var(--lib-muted) !important;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
@@ -96,37 +111,22 @@
 }
 
 .lib-nav-item:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface);
   color: var(--lib-fg) !important;
 }
 
 .lib-nav-item.active {
-  background: rgba(56, 189, 248, 0.12);
+  background: var(--surface-2);
   color: var(--lib-fg) !important;
 }
 
-.lib-nav-item.active svg {
-  color: var(--lib-accent);
-}
-
-.lib-nav-item.active::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--lib-accent);
-}
-
 .lib-nav-group {
-  padding: 18px 12px 6px;
+  padding: 22px 14px 6px;
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #5d606b;
+  color: var(--faint);
 }
 
 .lib-side-fill {
@@ -139,18 +139,18 @@
   height: 7px;
   margin-left: auto;
   border-radius: 50%;
-  background: var(--lib-accent);
+  background: var(--brand);
 }
 
 .lib-plan {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 8px;
-  padding: 11px 12px;
-  border: 1px solid rgba(167, 139, 250, 0.35);
-  border-radius: 12px;
-  background: linear-gradient(135deg, rgba(167, 139, 250, 0.14), rgba(244, 114, 182, 0.08));
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--surface);
   text-align: left;
   cursor: pointer;
 }
@@ -167,7 +167,71 @@
 }
 
 .lib-plan small {
-  color: #c4b5fd;
+  color: var(--lib-muted);
+}
+
+/* Desktop hẹp (861–1100px): thanh bên chỉ icon, chữ ẩn khỏi mắt nhưng trình đọc màn hình vẫn đọc. */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .library {
+    --lib-side-w: 76px;
+  }
+
+  .lib-side {
+    align-items: center;
+    padding-left: calc(12px + var(--safe-left));
+    padding-right: 12px;
+  }
+
+  .lib-brand {
+    padding: 0 0 22px;
+  }
+
+  .lib-nav {
+    width: 100%;
+  }
+
+  .lib-nav-item,
+  .lib-plan {
+    justify-content: center;
+    padding: 0;
+    min-height: 44px;
+  }
+
+  .lib-brand > span:not(.lib-logo),
+  .lib-nav-item span,
+  .lib-plan > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lib-nav-group {
+    width: 28px;
+    height: 1px;
+    margin: 14px 0 8px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--lib-line-2);
+    color: transparent;
+  }
+
+  .lib-plan {
+    width: 100%;
+  }
+
+  .lib-dot {
+    position: absolute;
+    top: 9px;
+    right: 14px;
+  }
+
+  /* chỉ icon thì Đăng nhập / Đăng ký trùng hình — giữ Đăng nhập (hộp thoại có lối Đăng ký) */
+  .lib-account ~ .lib-nav-item {
+    display: none;
+  }
 }
 
 /* ---------------------------------------------------------------- trang */
@@ -183,11 +247,11 @@
 .lib-page {
   max-width: 1120px;
   margin: 0 auto;
-  padding: calc(28px + var(--safe-top)) calc(36px + var(--safe-right)) calc(56px + var(--safe-bottom)) 36px;
+  padding: calc(40px + var(--safe-top)) calc(48px + var(--safe-right)) calc(64px + var(--safe-bottom)) 48px;
 }
 
 .lib-head {
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
 .lib-head h1,
@@ -195,10 +259,10 @@
 .lib-lesson-hero h1,
 .lib-song-hero h1 {
   margin: 0;
-  font-size: 30px;
-  line-height: 1.2;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .lib-head-row {
@@ -212,7 +276,7 @@
 .lib-lead {
   margin: 8px 0 0;
   max-width: 68ch;
-  color: #b4b6bf;
+  color: var(--body);
   font-size: 15px;
 }
 
@@ -220,12 +284,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--lib-accent);
+  color: var(--lib-muted);
 }
 
 .lib-muted {
@@ -233,7 +297,7 @@
 }
 
 .lib-small {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .lib-inline {
@@ -261,6 +325,7 @@
   padding: 28px;
   border: 1px dashed var(--lib-line-2);
   border-radius: var(--lib-radius);
+  background: transparent;
   color: var(--lib-muted);
   text-align: center;
 }
@@ -269,9 +334,10 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  margin: 34px 0 14px;
-  font-size: 18px;
-  font-weight: 650;
+  margin: 40px 0 14px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .lib-section-title small {
@@ -285,16 +351,16 @@
   align-items: center;
   gap: 6px;
   margin: 0 0 16px -6px;
-  padding: 5px 8px;
+  padding: 6px 12px 6px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-pill);
   background: transparent;
   color: var(--lib-muted) !important;
   cursor: pointer;
 }
 
 .lib-back:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface);
   color: var(--lib-fg) !important;
 }
 
@@ -314,24 +380,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 8px 15px;
-  border: 1px solid var(--lib-line-2);
-  border-radius: 10px;
-  background: var(--lib-card-2);
-  font-weight: 550;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  transition: background 0.15s, transform 0.12s var(--ease);
 }
 
 .lib-btn:hover:not(:disabled) {
-  background: #2a2c37;
-  border-color: rgba(255, 255, 255, 0.2);
+  background: #34343a;
 }
 
 .lib-btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.97);
+}
+
+.lib-btn:focus-visible,
+.lib-nav-item:focus-visible,
+.lib-course-card:focus-visible,
+.lib-song-card:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .lib-btn:disabled {
@@ -343,20 +417,22 @@
   border-color: transparent;
   background: var(--lib-accent);
   color: var(--lib-accent-ink) !important;
+  font-weight: 700;
 }
 
 .lib-btn.primary:hover:not(:disabled) {
-  background: #7dd3fc;
+  background: var(--accent-hover);
 }
 
 .lib-btn.big {
-  padding: 11px 22px;
+  min-height: 46px;
+  padding: 0 24px;
   font-size: 15px;
-  border-radius: 12px;
 }
 
 .lib-btn.small {
-  padding: 5px 12px;
+  min-height: 32px;
+  padding: 0 14px;
   font-size: 13px;
 }
 
@@ -375,12 +451,12 @@
 
 .lib-chip {
   display: inline-block;
-  padding: 2px 10px;
+  padding: 3px 11px;
   border-radius: 999px;
-  background: rgba(56, 189, 248, 0.14);
-  color: #7dd3fc;
-  font-size: 12px;
-  font-weight: 600;
+  background: var(--surface-3);
+  color: var(--body);
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 /* ---------------------------------------------------------------- lớp học */
@@ -460,9 +536,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
-  border: 1px solid var(--lib-line);
-  border-radius: 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
   background: var(--lib-card);
 }
 
@@ -476,8 +551,8 @@
   gap: 4px;
   padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(56, 189, 248, 0.14);
-  color: #7dd3fc;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-hover);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -571,8 +646,8 @@
 /* ---------------------------------------------------------------- mảnh chung */
 
 .lib-card {
-  padding: 18px 20px;
-  border: 1px solid var(--lib-line);
+  padding: 20px 22px;
+  border: 0;
   border-radius: var(--lib-radius);
   background: var(--lib-card);
 }
@@ -583,11 +658,11 @@
   gap: 8px;
   margin: 0 0 12px;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .lib-card-title svg {
-  color: var(--lib-accent);
+  color: var(--lib-muted);
 }
 
 .lib-stars {
@@ -601,13 +676,13 @@
 }
 
 .lib-stars .off {
-  color: #3a3c46;
+  color: var(--surface-3);
 }
 
 .lib-progress {
-  height: 7px;
+  height: 4px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--surface-3);
   overflow: hidden;
 }
 
@@ -624,7 +699,7 @@
 }
 
 .lib-progress.gold span {
-  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  background: var(--star);
 }
 
 .lib-ring {
@@ -634,17 +709,21 @@
 
 .lib-ring circle {
   fill: none;
-  stroke-width: 7;
+  stroke-width: 6;
 }
 
 .lib-ring .track {
-  stroke: rgba(255, 255, 255, 0.08);
+  stroke: var(--surface-3);
 }
 
 .lib-ring .bar {
-  stroke: var(--lib-ok);
+  stroke: var(--ink);
   stroke-linecap: round;
   transition: stroke-dasharray 0.8s ease;
+}
+
+.lib-ring.done .bar {
+  stroke: var(--success);
 }
 
 .lib-ring-text {
@@ -658,7 +737,9 @@
 }
 
 .lib-ring-text b {
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .lib-ring-text small {
@@ -692,8 +773,8 @@
 }
 
 .lib-level.elementary {
-  background: rgba(56, 189, 248, 0.14);
-  color: #7dd3fc;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-hover);
 }
 
 .lib-level.intermediate {
@@ -718,7 +799,7 @@
 }
 
 .lib-spark .pass {
-  stroke: rgba(74, 222, 128, 0.35);
+  stroke: var(--faint);
   stroke-dasharray: 3 3;
 }
 
@@ -735,29 +816,53 @@
 /* ---------------------------------------------------------------- trang chủ khoá học */
 
 .lib-today {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 24px;
-  padding: 24px 26px;
-  border: 1px solid var(--lib-line);
-  border-radius: 18px;
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgba(56, 189, 248, 0.16), transparent 55%),
-    radial-gradient(120% 140% at 100% 100%, rgba(99, 102, 241, 0.14), transparent 55%),
-    var(--lib-card);
+  gap: 32px;
+  padding: 28px 32px 48px;
+  border-radius: var(--r-xl);
+  background: var(--lib-card);
+  overflow: hidden;
+}
+
+/* Dải phím ngà mờ ở mép dưới — trang trí. */
+.lib-today::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28px;
+  background: linear-gradient(90deg, transparent calc(100% - 1px), var(--lib-card) 0) 0 0 / 22px 100%, var(--ink);
+  opacity: 0.12;
+  -webkit-mask-image: linear-gradient(transparent, #000 70%);
+  mask-image: linear-gradient(transparent, #000 70%);
+  pointer-events: none;
+}
+
+.lib-today > * {
+  position: relative;
+  z-index: 1;
 }
 
 .lib-today h2 {
-  margin: 10px 0 2px;
-  font-size: 22px;
+  margin: 14px 0 6px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.lib-today-main > .lib-muted {
+  color: var(--body);
+  font-size: 15px;
 }
 
 .lib-today-side {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding-left: 24px;
-  border-left: 1px solid var(--lib-line);
+  gap: 20px;
 }
 
 .lib-today-stats {
@@ -772,52 +877,57 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--lib-muted);
 }
 
 .lib-streak.on {
-  color: #fb923c;
+  color: var(--lib-fg);
+}
+
+.lib-streak.on svg {
+  color: var(--brand);
 }
 
 .lib-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(180px, 1.4fr);
-  gap: 12px;
-  margin-top: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(200px, 1.6fr);
+  margin-top: 16px;
+  border-radius: var(--r-lg);
+  background: var(--lib-card);
+  overflow: hidden;
 }
 
 .lib-stat {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px;
-  border: 1px solid var(--lib-line);
-  border-radius: var(--lib-radius);
-  background: var(--lib-card);
+  gap: 6px;
+  padding: 20px 22px;
+  border-right: 1px solid var(--lib-line);
 }
 
 .lib-stat-icon {
-  color: var(--lib-accent);
+  display: none;
 }
 
 .lib-stat b {
-  font-size: 22px;
-  line-height: 1.2;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .lib-stat small {
   color: var(--lib-muted);
+  font-size: 13px;
 }
 
 .lib-week {
   display: flex;
   align-items: stretch;
-  gap: 6px;
-  padding: 12px 14px 8px;
-  border: 1px solid var(--lib-line);
-  border-radius: var(--lib-radius);
-  background: var(--lib-card);
+  gap: 10px;
+  padding: 14px 22px 12px;
 }
 
 .lib-week-day {
@@ -832,59 +942,48 @@
 
 .lib-week-day span {
   width: 100%;
-  max-width: 18px;
-  border-radius: 4px;
-  background: rgba(56, 189, 248, 0.45);
+  max-width: 22px;
+  border-radius: 6px;
+  background: var(--surface-3);
 }
 
 .lib-week-day.met span {
-  background: var(--lib-ok);
+  background: var(--ink);
 }
 
 .lib-week-day small {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--lib-muted);
 }
 
 .lib-course-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .lib-course-card {
   display: flex;
   flex-direction: column;
   padding: 0;
-  border: 1px solid var(--lib-line);
-  border-radius: 16px;
+  border: 0;
+  border-radius: var(--r-lg);
   background: var(--lib-card);
   text-align: left;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.15s, border-color 0.15s;
+  transition: transform 0.15s var(--ease), background 0.15s;
 }
 
 .lib-course-card:hover {
   transform: translateY(-2px);
-  border-color: var(--lib-line-2);
+  background: var(--surface-2);
 }
 
 .lib-course-art {
   display: none;
 }
 
-.lib-course-hero.art-solo {
-  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
-}
-
-.lib-course-hero.art-accomp {
-  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
-}
-
-.lib-course-hero.art-skills {
-  background: linear-gradient(135deg, #10b981 0%, #0891b2 100%);
-}
 
 .lib-course-heading {
   display: flex;
@@ -897,50 +996,45 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  color: #fff;
-  background: linear-gradient(135deg, #0ea5e9, #6366f1);
-}
-
-.art-accomp .lib-course-icon {
-  background: linear-gradient(135deg, #f59e0b, #ef4444);
-}
-
-.art-skills .lib-course-icon {
-  background: linear-gradient(135deg, #10b981, #0891b2);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  background: var(--surface-3);
 }
 
 .lib-course-count {
   flex: none;
-  padding: 3px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--surface-2);
   color: var(--lib-muted);
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .lib-course-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px 15px;
+  gap: 10px;
+  padding: 20px 20px 18px;
 }
 
 .lib-course-body h3 {
-  margin: 0;
-  font-size: 17px;
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 800;
   line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 .lib-course-body p {
-  margin: 0;
+  margin: 0 0 6px;
   min-height: 2.6em;
   color: var(--lib-muted);
-  font-size: 12.5px;
-  line-height: 1.35;
+  font-size: 13.5px;
+  line-height: 1.4;
 }
 
 .lib-course-meta {
@@ -948,8 +1042,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--lib-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .lib-course-meta svg {
@@ -960,17 +1055,18 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding-top: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
   border-top: 1px solid var(--lib-line);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--lib-muted);
 }
 
 .lib-course-next b {
   overflow: hidden;
   color: var(--lib-fg);
-  font-size: 12.5px;
-  font-weight: 550;
+  font-size: 14px;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -988,9 +1084,8 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--lib-line);
-  border-radius: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
   background: var(--lib-card);
 }
 
@@ -1016,18 +1111,30 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  padding: 28px 30px;
-  border-radius: 20px;
-  color: #fff;
+  position: relative;
+  padding: 32px 32px 48px;
+  border-radius: var(--r-xl);
+  background: var(--lib-card);
+  overflow: hidden;
 }
 
-.lib-course-hero .lib-lead {
-  color: rgba(255, 255, 255, 0.86);
+.lib-course-hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28px;
+  background: linear-gradient(90deg, transparent calc(100% - 1px), var(--lib-card) 0) 0 0 / 22px 100%, var(--ink);
+  opacity: 0.12;
+  -webkit-mask-image: linear-gradient(transparent, #000 70%);
+  mask-image: linear-gradient(transparent, #000 70%);
+  pointer-events: none;
 }
 
-.lib-course-hero .lib-btn.primary {
-  background: #fff;
-  color: #0b1220 !important;
+.lib-course-hero > * {
+  position: relative;
+  z-index: 1;
 }
 
 .lib-hero-progress {
@@ -1041,11 +1148,6 @@
 
 .lib-hero-progress .lib-progress {
   flex: 1;
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.lib-hero-progress .lib-progress span {
-  background: #fff;
 }
 
 .lib-hero-progress span {
@@ -1062,8 +1164,7 @@
 }
 
 .lib-unit {
-  border: 1px solid var(--lib-line);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--lib-card);
   overflow: hidden;
 }
@@ -1093,9 +1194,9 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(56, 189, 248, 0.13);
-  color: var(--lib-accent);
-  font-weight: 700;
+  background: var(--surface-3);
+  color: var(--lib-fg);
+  font-weight: 800;
 }
 
 .lib-unit.complete .lib-unit-num {
@@ -1129,7 +1230,7 @@
 }
 
 .lib-lesson-row:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--surface-2);
 }
 
 .lib-lesson-state {
@@ -1151,13 +1252,13 @@
 }
 
 .lib-lesson-row.current {
-  background: rgba(56, 189, 248, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 .lib-lesson-row.current .lib-lesson-state {
   border-color: var(--lib-accent);
   color: var(--lib-accent);
-  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
 .lib-lesson-row.locked {
@@ -1335,7 +1436,7 @@
   width: 22px;
   height: 22px;
   border-radius: 7px;
-  background: rgba(56, 189, 248, 0.14);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--lib-accent);
   font-size: 12px;
 }
@@ -1358,7 +1459,7 @@
 
 .mini-kb-label {
   font: 600 10px system-ui, sans-serif;
-  fill: #0b1220;
+  fill: var(--on-accent);
 }
 
 .mini-kb-label.black {
@@ -1415,7 +1516,7 @@
 }
 
 .lib-count span.accent {
-  background: rgba(56, 189, 248, 0.2);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
   color: #e0f2fe;
 }
 
@@ -1433,9 +1534,8 @@
   grid-template-columns: 30px 1fr auto;
   align-items: center;
   gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--lib-line);
-  border-radius: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
   background: var(--lib-card-2);
 }
 
@@ -1513,7 +1613,7 @@
   margin: 12px 0 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(56, 189, 248, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   color: #cbd5e1;
   font-size: 13px;
 }
@@ -1574,7 +1674,7 @@
 }
 
 .account-auth-tabs button.active {
-  background: rgba(56, 189, 248, 0.14);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--lib-fg);
   font-weight: 650;
 }
@@ -1776,12 +1876,17 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  width: min(320px, 100%);
-  padding: 8px 12px;
-  border: 1px solid var(--lib-line-2);
-  border-radius: 11px;
-  background: var(--lib-card);
+  width: min(360px, 100%);
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
   color: var(--lib-muted);
+}
+
+.lib-search:focus-within {
+  border-color: var(--lib-line-2);
 }
 
 .lib-search input {
@@ -1811,34 +1916,43 @@
 
 .lib-chips button,
 .lib-seg button {
-  padding: 6px 13px;
-  border: 1px solid var(--lib-line-2);
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
   border-radius: 999px;
-  background: transparent;
-  color: var(--lib-muted) !important;
+  background: var(--surface-2);
+  color: var(--body) !important;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .lib-chips button.on {
-  border-color: transparent;
-  background: var(--lib-fg);
-  color: #111 !important;
+  background: var(--primary);
+  color: var(--on-primary) !important;
+  font-weight: 700;
 }
 
+/* Segmented: rãnh surface-2, con chạy surface-3. */
 .lib-seg {
   display: inline-flex;
+  max-width: 100%;
   padding: 3px;
-  border: 1px solid var(--lib-line-2);
   border-radius: 999px;
+  background: var(--surface-2);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .lib-seg button {
-  border: 0;
+  min-height: 32px;
+  background: transparent;
+  color: var(--lib-muted) !important;
 }
 
 .lib-seg button.on {
-  background: rgba(56, 189, 248, 0.16);
-  color: #e0f2fe !important;
+  background: var(--surface-3);
+  color: var(--lib-fg) !important;
 }
 
 .lib-song-grid {
@@ -1852,17 +1966,17 @@
   grid-template-columns: 64px 1fr;
   gap: 12px;
   padding: 12px;
-  border: 1px solid var(--lib-line);
-  border-radius: 14px;
+  border: 0;
+  border-radius: var(--r-lg);
   background: var(--lib-card);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s, transform 0.15s;
+  transition: background 0.15s, transform 0.15s var(--ease);
 }
 
 .lib-song-card:hover {
   transform: translateY(-1px);
-  border-color: var(--lib-line-2);
+  background: var(--surface-2);
 }
 
 .lib-song-cover {
@@ -2113,9 +2227,9 @@
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #6366f1, #38bdf8);
-  color: #fff;
-  font-weight: 700;
+  background: var(--surface-3);
+  color: var(--lib-fg);
+  font-weight: 800;
 }
 
 .lib-tutor-list {
@@ -2133,16 +2247,17 @@
   align-items: center;
   gap: 14px;
   width: 100%;
-  padding: 10px 14px;
-  border: 1px solid var(--lib-line);
-  border-radius: 12px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--r-md);
   background: var(--lib-card);
   text-align: left;
   cursor: pointer;
+  transition: background 0.15s;
 }
 
 .lib-tutor-row:hover {
-  border-color: var(--lib-line-2);
+  background: var(--surface-2);
 }
 
 .lib-tiers {
@@ -2205,7 +2320,7 @@
 .lib-tier.current .lib-tier-num {
   border-color: var(--lib-accent);
   color: var(--lib-accent);
-  box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.15);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
 .lib-tier-card {
@@ -2217,7 +2332,7 @@
 }
 
 .lib-tier.current .lib-tier-card {
-  border-color: rgba(56, 189, 248, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .lib-tier-card h3 {
@@ -2308,7 +2423,7 @@
   max-width: 640px;
   transform: none;
   visibility: visible;
-  border: 1px solid var(--lib-line);
+  border: 0;
   border-radius: var(--lib-radius);
   background: var(--lib-card);
   box-shadow: none;
@@ -2321,74 +2436,13 @@
 
 /* ---------------------------------------------------------------- thanh tab điện thoại */
 
-.lib-tabbar {
+.lib-tabbar,
+.lib-appbar {
   display: none;
 }
 
 @media (max-width: 860px) {
-  .library {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr auto;
-  }
-
-  .lib-side {
-    display: none;
-  }
-
-  .lib-page {
-    padding: calc(18px + var(--safe-top)) calc(16px + var(--safe-right)) 28px calc(16px + var(--safe-left));
-  }
-
-  .lib-tabbar {
-    display: flex;
-    justify-content: space-around;
-    padding: 6px calc(6px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(6px + var(--safe-left));
-    background: var(--lib-side);
-    border-top: 1px solid var(--lib-line);
-  }
-
-  .lib-tabbar button {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    padding: 4px 0;
-    border: 0;
-    background: transparent;
-    color: var(--lib-muted) !important;
-    font-size: 11px;
-  }
-
-  .lib-tabbar button.active {
-    color: var(--lib-accent) !important;
-  }
-
-  .lib-head h1,
-  .lib-course-hero h1,
-  .lib-lesson-hero h1,
-  .lib-song-hero h1 {
-    font-size: 24px;
-  }
-
-  .lib-today {
-    grid-template-columns: 1fr;
-    padding: 18px;
-  }
-
-  .lib-today-side {
-    padding: 16px 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--lib-line);
-  }
-
-  .lib-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .lib-week {
-    grid-column: 1 / -1;
-  }
+  /* Bố cục khung (thanh trên / thanh dưới / thẻ hôm nay / thống kê) nằm ở mobile.css. */
 
   .lib-course-hero,
   .lib-lesson-hero {
@@ -2458,16 +2512,7 @@
   }
 }
 
-/* Điện thoại xoay ngang: thấp → thanh tab mỏng, tiêu đề nhỏ. */
-@media (max-height: 520px) {
-  .lib-page {
-    padding-top: calc(12px + var(--safe-top));
-  }
-
-  .lib-tabbar button span {
-    display: none;
-  }
-}
+/* Điện thoại xoay ngang: xem mobile.css. */
 
 /* ---------------------------------------------------------------- màn đàn: nút Thư viện + thanh ngữ cảnh */
 
@@ -2476,20 +2521,27 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin: -4px 0 -4px -8px;
-  padding: 4px 10px 4px 6px;
-  font-weight: 600;
+  height: 40px;
+  padding: 0 14px 0 10px;
+  font-weight: 700;
+  background: transparent;
+}
+
+.hud .hud-library:hover:not(:disabled) {
+  background: rgba(255, 245, 230, 0.08);
 }
 
 .play-ribbon {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel);
-  backdrop-filter: blur(8px);
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: var(--shadow-float);
 }
 
 .play-ribbon.ok {
@@ -2552,7 +2604,7 @@
 }
 
 .play-ribbon-dots li.cur button {
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .play-ribbon .btn.primary {
@@ -2579,32 +2631,17 @@
 
 /* ---------------------------------------------------------------- gói / giấy phép */
 
-.lib-plan.trial {
-  border-color: rgba(56, 189, 248, 0.4);
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.08));
-}
-
 .lib-plan.trial svg,
-.lib-plan.trial small {
-  color: #7dd3fc;
-}
-
-.lib-plan.pro {
-  border-color: rgba(251, 191, 36, 0.45);
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.14), rgba(244, 114, 182, 0.08));
-}
-
-.lib-plan.pro svg,
-.lib-plan.pro small {
-  color: #fcd34d;
+.lib-plan.pro svg {
+  color: var(--star);
 }
 
 .lib-plan-note {
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #cbd5e1;
+  background: var(--surface-2);
+  color: var(--body);
   font-size: 13px;
 }
 

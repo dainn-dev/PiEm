@@ -94,6 +94,8 @@ import { t, useLang } from './i18n';
 import { UpgradeHost } from './license/UpgradeHost';
 import { gate } from './license/upgrade';
 // Sau CSS của các component (giữ thứ tự cascade như trước khi tách landing page).
+import './fonts.css';
+import './theme.css';
 import './styles.css';
 
 const DEMO_URL = '/songs/demo.mid';
@@ -1391,27 +1393,29 @@ export function App() {
         {!status && !audioReady && <div className="status">{t('Đang tải âm thanh…')}</div>}
       </header>
       <div ref={topRightRef} className="top-right">
-        {/* Xếp từ phải sang (row-reverse): Cài đặt, chế độ, đàn MIDI, thanh luyện tập; thiếu chỗ thì thanh luyện tập
-            xuống dòng dưới, vẫn căn phải. */}
+        {/* Xếp từ phải sang (row-reverse): cụm kính mờ (micro · đàn MIDI · chế độ · Cài đặt), rồi thanh luyện tập;
+            thiếu chỗ thì thanh luyện tập xuống dòng dưới, vẫn căn phải. */}
         <div className="top-row">
-          <button
-            type="button"
-            className={`btn settings-btn${settings.open ? ' active' : ''}`}
-            title={t('Cài đặt: camera, bản nhạc, đàn MIDI, âm thanh, phím tắt')}
-            aria-label={t('Cài đặt')}
-            aria-expanded={settings.open}
-            onClick={(e) => {
-              e.currentTarget.blur();
-              if (settings.open) closeSettings();
-              else openSettings();
-            }}
-          >
-            <IconGear />
-            {hasUpdate && <span className="settings-dot" aria-label={t('Có bản cập nhật')} />}
-          </button>
-          {engine && !composing && <PracticeModeSwitch controller={engine.practice} />}
-          {engine && midiButton}
-          {engine && <MicStatusButton mic={engine.mic} onOpen={() => openSettings('mic')} />}
+          <div className="top-cluster">
+            {engine && <MicStatusButton mic={engine.mic} onOpen={() => openSettings('mic')} />}
+            {engine && midiButton}
+            {engine && !composing && <PracticeModeSwitch controller={engine.practice} />}
+            <button
+              type="button"
+              className={`btn settings-btn${settings.open ? ' active' : ''}`}
+              title={t('Cài đặt: camera, bản nhạc, đàn MIDI, âm thanh, phím tắt')}
+              aria-label={t('Cài đặt')}
+              aria-expanded={settings.open}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                if (settings.open) closeSettings();
+                else openSettings();
+              }}
+            >
+              <IconGear />
+              {hasUpdate && <span className="settings-dot" aria-label={t('Có bản cập nhật')} />}
+            </button>
+          </div>
           {engine && !composing && <PracticeBar controller={engine.practice} hasSong={!!song} />}
         </div>
         {hasUpdate && !settings.open && (

@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   height: clamp(300px, 54vh, 640px);
-  background: rgba(20, 21, 25, 0.96);
+  background: rgba(22, 22, 24, 0.96);
   border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
@@ -256,7 +256,7 @@
   min-width: 240px;
   padding: 6px;
   overflow-y: auto;
-  background: #1b1c21;
+  background: #1e1e21;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
@@ -318,7 +318,7 @@
 
 .cmp-banner.step {
   color: #bae6fd;
-  background: rgba(56, 189, 248, 0.1);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .cmp-banner.rec {
@@ -358,9 +358,9 @@
   padding: 2px 8px;
   font-size: 12px;
   font-weight: 700;
-  color: #0b1220;
+  color: var(--on-accent);
   pointer-events: none;
-  background: #38bdf8;
+  background: var(--accent);
   border-radius: 6px;
 }
 
@@ -448,7 +448,7 @@
 }
 
 .cmp-part.selected {
-  background: rgba(56, 189, 248, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
@@ -528,7 +528,7 @@
 }
 
 .cmp-ms.on {
-  color: #0b1220;
+  color: var(--on-accent);
   background: #f59e0b;
   border-color: transparent;
 }
@@ -539,8 +539,8 @@
 
 .cmp-ms.more.on {
   color: var(--accent);
-  background: rgba(56, 189, 248, 0.12);
-  border-color: rgba(56, 189, 248, 0.4);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .cmp-part-props {
@@ -602,7 +602,7 @@
   flex-direction: column;
   width: min(320px, calc(100vw - 24px));
   overflow: hidden;
-  background: #1b1c21;
+  background: #1e1e21;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
@@ -628,7 +628,7 @@
   right: 0;
   bottom: 0;
   z-index: 3;
-  background: #1b1c21;
+  background: #1e1e21;
   box-shadow: -8px 0 20px rgba(0, 0, 0, 0.4);
 }
 
@@ -731,7 +731,7 @@
   flex-direction: column;
   width: min(480px, 100%);
   max-height: 100%;
-  background: #1b1c21;
+  background: #1e1e21;
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
@@ -860,7 +860,7 @@
 }
 
 .cmp-list-row.current {
-  background: rgba(56, 189, 248, 0.06);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
 .cmp-list-main {
@@ -892,7 +892,7 @@
   padding: 1px 6px;
   font-size: 10px;
   color: var(--accent);
-  border: 1px solid rgba(56, 189, 248, 0.4);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
   border-radius: 999px;
 }
 
@@ -940,8 +940,8 @@
 }
 
 .cmp-export-kind.active {
-  border-color: rgba(56, 189, 248, 0.5);
-  background: rgba(56, 189, 248, 0.08);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 .cmp-export-name {
@@ -984,7 +984,7 @@
   padding: 6px 10px;
   font-size: 12px;
   background: var(--panel);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   border-radius: 10px;
   backdrop-filter: blur(8px);
 }
@@ -1077,7 +1077,7 @@
   flex-direction: column;
   max-width: calc(100vw - 16px);
   overflow: hidden;
-  background: #1b1c21;
+  background: #1e1e21;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);

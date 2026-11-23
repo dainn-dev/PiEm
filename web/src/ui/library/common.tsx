@@ -45,10 +45,10 @@ export function Ring({ value, size = 64, children }: { value: number; size?: num
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value));
   return (
-    <div className="lib-ring" style={{ width: size, height: size }}>
+    <div className={`lib-ring${v >= 1 ? ' done' : ''}`} style={{ width: size, height: size }}>
       <svg width={size} height={size} aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} className="track" />
-        <circle cx={size / 2} cy={size / 2} r={r} className="bar" strokeDasharray={`${c * v} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        {v > 0 && <circle cx={size / 2} cy={size / 2} r={r} className="bar" strokeDasharray={`${c * v} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
       </svg>
       <div className="lib-ring-text">{children}</div>
     </div>
