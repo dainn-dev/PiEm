@@ -89,6 +89,11 @@ export const IconChevron = (p: P) => (
     <path d="M9 18l6-6-6-6" />
   </Icon>
 );
+export const IconArrowUp = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 19V5M5 12l7-7 7 7" />
+  </Icon>
+);
 export const IconLock = (p: P) => (
   <Icon {...p}>
     <rect x="5" y="11" width="14" height="10" rx="2" />

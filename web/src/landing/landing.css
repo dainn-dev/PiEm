@@ -1730,6 +1730,54 @@ select.lp-input {
   color: var(--lp-bg);
 }
 
+.lp-lang-nav {
+  padding: 3px;
+}
+
+.lp-lang-nav button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.lp-to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+  background: var(--lp-surface-2);
+  color: var(--lp-fg);
+  box-shadow: var(--lp-shadow);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s, background 0.15s;
+}
+
+.lp-to-top.show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.lp-to-top:hover {
+  background: var(--lp-fg);
+  color: var(--lp-bg);
+}
+
+@media (max-width: 860px) {
+  .lp-to-top {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
 /* ──────────────────────────── màn hình nhỏ ──────────────────────────── */
 
 @media (max-width: 1020px) {
@@ -2079,8 +2127,10 @@ select.lp-input {
 }
 
 
-.lp-legal-note {
-  margin: 16px 0 0;
+/* .lp-card p (margin: 0) đứng trước và mạnh hơn .lp-legal-note → cần chỉ rõ trong thẻ */
+.lp-legal-note,
+.lp-card p.lp-legal-note {
+  margin: 20px 0 0;
   color: var(--lp-muted);
   font-size: 13px;
 }

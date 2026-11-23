@@ -3254,6 +3254,19 @@ kbd {
   color-scheme: normal;
 }
 
+/* Nút gửi tách khỏi ô captcha / mật khẩu phía trên và hàng link phía dưới */
+.signin-form .signin-submit {
+  margin-top: 8px;
+}
+
+.signin-form .signin-links {
+  margin-top: 6px;
+}
+
+.signin-form .signin-links:empty {
+  display: none;
+}
+
 .signin-form .btn.active[type='submit'] {
   color: var(--on-primary);
   background: var(--primary);

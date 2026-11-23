@@ -524,7 +524,7 @@ export function SignInForm({
             </>
           )}
           {siteKey && <Recaptcha ref={captchaRef} siteKey={siteKey} onToken={(v) => (captchaTok.current = v)} />}
-          <div style={linksStyle}>
+          <div className="signin-submit" style={linksStyle}>
             <button type="submit" className="btn active" disabled={busy || !email.trim()}>
               {busy
                 ? t('Đang xử lý…')
@@ -537,7 +537,7 @@ export function SignInForm({
                       : t('Gửi mã')}
             </button>
           </div>
-          <div style={linksStyle}>
+          <div className="signin-links" style={linksStyle}>
             {mode === 'signin' && (
               <>
                 <TextButton onClick={() => go('forgot')}>{t('Quên mật khẩu?')}</TextButton>
@@ -584,7 +584,7 @@ export function SignInForm({
             </>
           )}
           {siteKey && resendCaptcha && <Recaptcha ref={captchaRef} siteKey={siteKey} onToken={(v) => (captchaTok.current = v)} />}
-          <div style={linksStyle}>
+          <div className="signin-submit" style={linksStyle}>
             <button type="submit" className="btn active" disabled={busy || code.length !== 6}>
               {mode === 'signup' ? t('Xác nhận') : mode === 'forgot' ? t('Đặt mật khẩu mới') : t('Đăng nhập')}
             </button>

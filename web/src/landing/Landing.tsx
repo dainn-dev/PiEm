@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { initSession, useSession } from '../account/session';
 import { getLang, setLang, t, type MsgKey } from '../i18n';
 import { shareCodeFromLocation } from '../account/api';
-import { IconClose, IconMenu, IconUser } from '../ui/library/icons';
+import { IconArrowUp, IconClose, IconMenu, IconUser } from '../ui/library/icons';
 import { Link, navigate, usePath } from './router';
 import { HomePage } from './pages/Home';
 import { FeaturesPage } from './pages/Features';
@@ -111,6 +111,14 @@ export function Landing() {
             </Link>
           </nav>
           <div className="lp-nav-actions">
+            <div className="lp-lang lp-lang-nav" role="group" aria-label={t('Ngôn ngữ')}>
+              <button type="button" className={getLang() === 'vi' ? 'on' : ''} aria-pressed={getLang() === 'vi'} title="Tiếng Việt" onClick={() => setLang('vi')}>
+                VI
+              </button>
+              <button type="button" className={getLang() === 'en' ? 'on' : ''} aria-pressed={getLang() === 'en'} title="English" onClick={() => setLang('en')}>
+                EN
+              </button>
+            </div>
             <Link to="/download" className="lp-btn lp-btn-primary lp-btn-sm">
               {t('Tải miễn phí')}
             </Link>
@@ -175,7 +183,39 @@ export function Landing() {
           </div>
         </div>
       </footer>
+      <BackToTop />
     </div>
+  );
+}
+
+/** Nút "lên đầu trang": chỉ hiện khi đã cuộn gần cuối trang (trang đủ dài để cần). */
+function BackToTop() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const update = () => {
+      const doc = document.documentElement;
+      const fromBottom = doc.scrollHeight - (window.scrollY + window.innerHeight);
+      setShow(window.scrollY > window.innerHeight * 0.6 && fromBottom < 400);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+  return (
+    <button
+      type="button"
+      className={`lp-to-top${show ? ' show' : ''}`}
+      aria-label={t('Lên đầu trang')}
+      title={t('Lên đầu trang')}
+      tabIndex={show ? 0 : -1}
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+    >
+      <IconArrowUp size={20} />
+    </button>
   );
 }
 
