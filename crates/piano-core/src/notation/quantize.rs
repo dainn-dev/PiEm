@@ -10,10 +10,11 @@
 //! - **Giọng**: đoán bằng Krumhansl–Schmuckler ([`super::key`]).
 //! - **Giây → phách**: nội suy tuyến tính trong từng ô của `Song::measures` (ô dài đúng
 //!   `beats × 4 / beat_type` phách đen), nên tempo đổi theo từng ô được theo đúng.
-//! - **Liên ba**: xét từng phách đen trọn vẹn — phách nào các onset bên trong khớp lưới 1/3 hoặc 1/6
-//!   phách tốt hơn hẳn lưới 1/16 thì bắt vào lưới 1/6 phách (móc đơn / móc kép liên ba); cả bài
-//!   cần ít nhất 2 phách như vậy. Các phách còn lại: lưới 1/16, hoặc 1/32 nếu nhiều onset rơi
-//!   đúng móc ba lẻ.
+//! - **Liên ba**: mỗi phách đen hoặc nhị phân hoặc chia ba (lưới 1/6 phách — móc đơn / móc kép /
+//!   đen liên ba), chọn chung cả bài bằng Viterbi: độ khớp onset với từng kiểu lưới tính theo
+//!   mật độ điểm lưới (lưới dày không tự thắng), đổi kiểu giữa hai phách liền nhau bị phạt — móc
+//!   kép chơi lệch lẻ tẻ không thành liên ba. Các phách nhị phân: lưới 1/16, hoặc 1/32 nếu nhiều
+//!   onset rơi đúng móc ba lẻ.
 //! - **Bắt lưới**: đầu và cuối note bắt vào lưới, note dài ít nhất một bước lưới; note chồng lên
 //!   onset kế tiếp (cùng khuông) không quá một móc kép thì cắt cho liền (legato của người chơi),
 //!   2 note cùng phím chồng nhau thì luôn cắt; thả phím sớm một chút thì kéo cho liền.
@@ -34,6 +35,99 @@ const SUSTAIN_FILL: f64 = 0.8;
 /// Khoảng cách (phách đen) từ `x` tới bội gần nhất của `step`.
 fn residual(x: f64, step: f64) -> f64 {
     (x / step - (x / step).round()).abs() * step
+}
+
+/// Độ lệch phách điển hình của người chơi (giây): độ rộng của phân bố onset quanh điểm lưới.
+const TRIPLET_JITTER: f64 = 0.025;
+/// Chi phí (log) đổi kiểu chia phách giữa hai phách liền nhau: liên ba đi thành đoạn.
+const TRIPLET_SWITCH: f64 = 1.5;
+/// Chi phí (log) mỗi phách liên ba: khi không rõ thì nghiêng về nhị phân.
+const TRIPLET_PRIOR: f64 = 0.2;
+/// Xác suất một onset không thuộc điểm lưới nào (chơi lệch hẳn): chặn một onset lạc làm đổi kiểu.
+const OFF_GRID: f64 = 0.05;
+/// Điểm lưới trong một phách đen (vị trí, trọng số; mỗi kiểu cộng lại bằng 1). Đầu phách nặng
+/// nhất; nhị phân chia đều cho 1/4, 1/2, 3/4; liên ba nặng ở 1/3, 2/3 (móc đơn / đen liên ba), nhẹ
+/// ở 1/6, 5/6 (móc kép liên ba), rất nhẹ ở 1/2 — móc đơn thường kẹp giữa hai đoạn liên ba không bị
+/// kéo theo. Chỉnh trên nhịp mô phỏng lệch ±10–40 ms: dưới ±25 ms ít sai hơn luật cũ ở mọi kiểu nhịp.
+const BINARY_POINTS: [(f64, f64); 4] = [(0.0, 0.4), (0.5, 0.2), (0.25, 0.2), (0.75, 0.2)];
+const TRIPLET_POINTS: [(f64, f64); 6] = [
+    (0.0, 0.4),
+    (1.0 / 3.0, 0.22),
+    (2.0 / 3.0, 0.22),
+    (1.0 / 6.0, 0.07),
+    (0.5, 0.02),
+    (5.0 / 6.0, 0.07),
+];
+
+/// Log độ khớp của một onset ở vị trí `frac` (0..1 trong phách) với một kiểu lưới: hỗn hợp
+/// Gauss quanh từng điểm lưới (độ rộng `sigma` phách), trọng số cộng lại bằng 1 cho mọi kiểu —
+/// lưới dày hơn không tự nhiên "khớp hơn" (lỗi hay gặp khi so sai số bắt lưới thô).
+fn grid_fit(frac: f64, points: &[(f64, f64)], sigma: f64) -> f64 {
+    let mut density = 0.0;
+    for &(p, w) in points {
+        for q in [p - 1.0, p, p + 1.0] {
+            let d = frac - q;
+            density += w * (-d * d / (2.0 * sigma * sigma)).exp();
+        }
+    }
+    (density / (sigma * (2.0 * std::f64::consts::PI).sqrt()) + OFF_GRID).ln()
+}
+
+/// Phách nào chia liên ba. `beats[ô]` = các phách của ô (chỉ dùng độ dài), `quarter_secs[ô]` =
+/// độ dài một phách đen (giây), `local` = (ô, vị trí theo phách đen) của mọi onset. Trả về cờ
+/// theo thứ tự (ô, phách).
+///
+/// Mỗi phách đen là một trạng thái nhị phân / liên ba; điểm của phách = tổng [`grid_fit`] các
+/// onset trong phách; Viterbi trên mọi phách của bài, đổi trạng thái tốn [`TRIPLET_SWITCH`]. Nhờ
+/// vậy móc kép chơi lệch lẻ tẻ không thành liên ba, còn đen liên ba / nhịp swing (mỗi phách
+/// chỉ một onset lệch 1/3) vẫn nhận được vì các phách liền nhau cùng chứng cứ. Phách không có
+/// onset nào thì để nhị phân (cờ chỉ ảnh hưởng cách bắt lưới cuối note).
+fn triplet_beats(beats: &[Vec<bool>], quarter_secs: &[f64], local: &[(usize, f64)]) -> Vec<bool> {
+    let offsets: Vec<usize> = beats
+        .iter()
+        .scan(0, |acc, b| {
+            let o = *acc;
+            *acc += b.len();
+            Some(o)
+        })
+        .collect();
+    let n = beats.iter().map(Vec::len).sum::<usize>();
+    // (điểm nhị phân, điểm liên ba), tính bằng chi phí = −log độ khớp.
+    let mut cost = vec![[0.0f64; 2]; n];
+    let mut has_onset = vec![false; n];
+    for &(m, x) in local {
+        let b = x.floor();
+        if x < 0.0 || b as usize >= beats[m].len() {
+            continue;
+        }
+        let sigma = (TRIPLET_JITTER / quarter_secs[m]).clamp(0.02, 0.06);
+        let i = offsets[m] + b as usize;
+        let frac = x - b;
+        cost[i][0] -= grid_fit(frac, &BINARY_POINTS, sigma);
+        cost[i][1] -= grid_fit(frac, &TRIPLET_POINTS, sigma);
+        has_onset[i] = true;
+    }
+    // Viterbi 2 trạng thái.
+    let mut total = [0.0, TRIPLET_PRIOR];
+    let mut from = Vec::with_capacity(n);
+    for c in &cost {
+        let mut next = [0.0; 2];
+        let mut prev = [0u8; 2];
+        for s in 0..2 {
+            let (stay, switch) = (total[s], total[1 - s] + TRIPLET_SWITCH);
+            prev[s] = if stay <= switch { s as u8 } else { 1 - s as u8 };
+            next[s] = stay.min(switch) + c[s] + if s == 1 { TRIPLET_PRIOR } else { 0.0 };
+        }
+        from.push(prev);
+        total = next;
+    }
+    let mut state = usize::from(total[1] < total[0]);
+    let mut flags = vec![false; n];
+    for i in (0..n).rev() {
+        flags[i] = state == 1 && has_onset[i];
+        state = from[i][state] as usize;
+    }
+    flags
 }
 
 pub struct Grid {
@@ -70,32 +164,15 @@ impl Grid {
         // Vị trí trong ô (phách đen) của mọi onset.
         let local: Vec<(usize, f64)> = onsets.iter().map(|&t| grid.locate(t)).collect();
 
-        // 1. Liên ba, xét từng phách đen trọn vẹn: các onset bên trong phách (bỏ onset sát đầu
-        //    / cuối phách, vốn khớp mọi lưới) phải khớp lưới móc đơn liên ba (1/3) hoặc móc kép
-        //    liên ba (1/6) tốt hơn hẳn lưới 1/16.
-        let mut by_beat: std::collections::HashMap<(usize, usize), Vec<f64>> = Default::default();
-        for &(m, x) in &local {
-            let (b, frac) = (x.floor(), x - x.floor());
-            if x >= 0.0 && frac > 0.06 && frac < 0.94 {
-                by_beat.entry((m, b as usize)).or_default().push(x);
-            }
-        }
-        let mut triplet_beats = 0;
-        for (&(m, b), xs) in &by_beat {
-            let Some(slot) = grid.triplet.get_mut(m).and_then(|v| v.get_mut(b)) else {
-                continue;
-            };
-            let err16: f64 = xs.iter().map(|&x| residual(x, 0.25)).sum();
-            let err12: f64 = xs.iter().map(|&x| residual(x, 1.0 / 3.0)).sum();
-            let err24: f64 = xs.iter().map(|&x| residual(x, 1.0 / 6.0)).sum();
-            if err16 > 0.04 && err12.min(err24) < 0.5 * err16 {
-                *slot = true;
-                triplet_beats += 1;
-            }
-        }
-        // Một phách lẻ loi giống liên ba thường chỉ là chơi lệch: cần ít nhất 2 phách.
-        if triplet_beats < 2 {
-            grid.triplet.iter_mut().flatten().for_each(|t| *t = false);
+        // 1. Liên ba: mỗi phách đen là "nhị phân" hoặc "liên ba", chọn chung cả bài (xem
+        //    [`triplet_beats`]).
+        let quarter_secs: Vec<f64> = measures
+            .iter()
+            .map(|m| (m.end - m.start).max(1e-9) * DIV as f64 / measure_ticks(m).max(1) as f64)
+            .collect();
+        let flags = triplet_beats(&grid.triplet, &quarter_secs, &local);
+        for (slot, flag) in grid.triplet.iter_mut().flatten().zip(flags) {
+            *slot = flag;
         }
 
         // 2. Lưới 1/32 nếu nhiều onset (ngoài phách liên ba) rơi đúng móc ba lẻ.

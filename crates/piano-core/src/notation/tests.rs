@@ -253,6 +253,119 @@ fn jittered_performance_snaps_to_grid() {
     assert_eq!(count(&xml, "<time-modification>"), 0);
 }
 
+/// Lệch phách giả ngẫu nhiên (giây), phân bố gần chuẩn với độ lệch chuẩn `sd`.
+fn gauss(rng: &mut Lcg, sd: f64) -> f64 {
+    ((0..6).map(|_| rng.next()).sum::<f64>() - 3.0) * sd * std::f64::consts::SQRT_2
+}
+
+/// Note (midi, phách, độ dài) của tay phải, lệch phách `sd` giây ở `bpm`.
+fn jittered(beats: &[(u8, f64, f64)], bpm: f64, sd: f64, seed: u64) -> Vec<Spec> {
+    let mut rng = Lcg(seed);
+    let spq = 60.0 / bpm;
+    beats
+        .iter()
+        .map(|&(m, b, len)| {
+            (
+                m,
+                (b + gauss(&mut rng, sd) / spq).max(0.0),
+                len * 0.9,
+                Hand::R,
+            )
+        })
+        .collect()
+}
+
+/// Số note của `truth` (midi, phách) không có note đọc lại cùng phím đúng chỗ.
+fn misplaced(truth: &[(u8, f64, f64)], xml: &str, bpm: f64) -> usize {
+    let back = parse_musicxml(xml, "x").unwrap();
+    let spq = 60.0 / bpm;
+    truth
+        .iter()
+        .filter(|t| {
+            !back
+                .notes
+                .iter()
+                .any(|b| b.midi == t.0 && (b.start - t.1 * spq).abs() < 1e-3)
+        })
+        .count()
+}
+
+#[test]
+fn sloppy_straight_rhythms_are_not_triplets() {
+    // Móc kép và móc đơn chấm + móc kép, lệch ±25 ms ở 120 bpm (người chơi thường). Lưới 1/6 phách
+    // dày hơn 1/16 nên từng onset lệch hay "khớp" liên ba hơn: luật cũ (so sai số bắt lưới thô)
+    // ghi 418 / 1920 note thành liên ba, luật hiện tại ~74. ~1 % note lệch quá nửa ô lưới — không
+    // lưới nào cứu được.
+    let (mut notes, mut tuplets, mut wrong) = (0, 0, 0);
+    for seed in 1..=10u64 {
+        let mut sixteenths = Vec::new();
+        let mut dotted = Vec::new();
+        for b in 0..32 {
+            for k in 0..4 {
+                sixteenths.push((60 + (k * 2) as u8, f64::from(b) + f64::from(k) * 0.25, 0.25));
+            }
+            dotted.push((64, f64::from(b), 0.75));
+            dotted.push((62, f64::from(b) + 0.75, 0.25));
+        }
+        for specs in [sixteenths, dotted] {
+            let s = song(&jittered(&specs, 120.0, 0.025, seed), 120.0, 8, (4, 4));
+            let xml = song_to_musicxml(&s);
+            notes += specs.len();
+            tuplets += count(&xml, "<time-modification>");
+            wrong += misplaced(&specs, &xml, 120.0);
+        }
+    }
+    assert!(
+        tuplets * 100 <= 6 * notes,
+        "{tuplets} note liên ba / {notes}"
+    );
+    assert!(wrong * 100 <= 3 * notes, "{wrong} note sai chỗ / {notes}");
+}
+
+#[test]
+fn sloppy_quarter_triplets_and_swing_are_triplets() {
+    // Đen liên ba (mỗi phách chỉ một onset lệch 1/3) và swing (phách + 2/3 phách), lệch ±20 ms ở
+    // 90 bpm, xen ô móc đơn: vẫn nhận liên ba và bắt về đúng vị trí (hiện ~24 / 580 note sai, chủ
+    // yếu đen liên ba giữa bài — đoạn liên ba chỉ 2 phách, phải trả 2 lần chi phí đổi kiểu).
+    let (mut notes, mut wrong) = (0, 0);
+    for seed in 1..=10u64 {
+        let mut specs = Vec::new();
+        for m in 0..8 {
+            let base = f64::from(m) * 4.0;
+            match m % 4 {
+                0 => {
+                    for k in 0..3 {
+                        specs.push((67 + k as u8, base + f64::from(k) * 2.0 / 3.0, 2.0 / 3.0));
+                    }
+                    specs.push((72, base + 2.0, 1.0));
+                    specs.push((71, base + 3.0, 1.0));
+                }
+                2 => {
+                    for b in 0..4 {
+                        specs.push((64, base + f64::from(b), 2.0 / 3.0));
+                        specs.push((65, base + f64::from(b) + 2.0 / 3.0, 1.0 / 3.0));
+                    }
+                }
+                _ => {
+                    for b in 0..8 {
+                        specs.push((60 + b as u8, base + f64::from(b) * 0.5, 0.5));
+                    }
+                }
+            }
+        }
+        let s = song(&jittered(&specs, 90.0, 0.02, seed), 90.0, 8, (4, 4));
+        let xml = song_to_musicxml(&s);
+        notes += specs.len();
+        wrong += misplaced(&specs, &xml, 90.0);
+        assert!(
+            count(&xml, "<time-modification>") >= 12,
+            "seed {seed}
+{xml}"
+        );
+    }
+    assert!(wrong * 100 <= 5 * notes, "{wrong} note sai chỗ / {notes}");
+}
+
 #[test]
 fn key_spelling_fingering_and_title() {
     // Fa trưởng: Si giáng; ngón tay giữ nguyên; tên bài có ký tự đặc biệt.
