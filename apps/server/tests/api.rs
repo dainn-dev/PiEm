@@ -895,6 +895,73 @@ async fn content_publish_and_catalog() {
     assert_eq!(res.status(), StatusCode::OK);
 }
 
+/// Bản phát hành có `songs` (id, tên) và một khoá học một chương với `lessons` (id, tên); gói giữ như [`release`].
+fn release_with(version: &str, songs: &[(&str, &str)], lessons: &[(&str, &str)], unit: &str) -> Value {
+    let mut rel = release(version);
+    let item = |(id, title): &(&str, &str)| json!({ "id": id, "title": { "vi": title, "en": format!("{title} (en)") } });
+    rel["catalog"]["songs"] = Value::Array(songs.iter().map(item).collect());
+    rel["catalog"]["courses"] = json!([{ "id": "solo", "units": [{ "id": unit, "lessons": lessons.iter().map(item).collect::<Vec<_>>() }] }]);
+    rel
+}
+
+#[tokio::test]
+async fn new_content_is_one_shared_notice_with_cooldown() {
+    let t = setup();
+    let a = t.login("a@example.com").await;
+    let titles = |r: Res| r.body["items"].as_array().unwrap().iter().map(|i| i["title"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+
+    // Lần phát hành đầu: không báo (chưa có gì để so).
+    let r = t.publish(CONTENT_TOKEN, release_with("v1", &[("s1", "Bài một")], &[("solo.l1", "Bàn phím")], "solo.c1")).await;
+    assert_eq!((r.status, &r.body["announced"]), (StatusCode::OK, &Value::Null));
+
+    // Chỉ đổi mã chương / gói (không có bài hát, bài học mới) → không báo.
+    let r = t.publish(CONTENT_TOKEN, release_with("v2", &[("s1", "Bài một")], &[("solo.l1", "Bàn phím")], "solo.c1-moi")).await;
+    assert_eq!(r.body["announced"], Value::Null);
+    assert!(titles(t.get("/api/notifications", Some(&a)).await).is_empty());
+
+    // Một bài hát mới → một tin chung, bấm mở thẳng bài đó.
+    let r = t.publish(CONTENT_TOKEN, release_with("v3", &[("s1", "Bài một"), ("s2", "Jingle Bell Rock")], &[("solo.l1", "Bàn phím")], "solo.c1-moi")).await;
+    assert_eq!(r.body["announced"], "sent");
+    let inbox = t.get("/api/notifications", Some(&a)).await.body;
+    let item = &inbox["items"][0];
+    assert_eq!(inbox["items"].as_array().unwrap().len(), 1);
+    assert_eq!(item["title"], "Có nội dung học mới");
+    assert_eq!(item["body"], "Kho học vừa có thêm bài hát “Jingle Bell Rock”. Mở PiEm để thử ngay nhé!");
+    assert_eq!(item["action"], json!({ "kind": "song", "id": "s2" }));
+    assert!(item["id"].as_str().unwrap().starts_with("b_content_"));
+    let en = t.get("/api/notifications?lang=en", Some(&a)).await.body;
+    assert_eq!(en["items"][0]["body"], "The library just added the song “Jingle Bell Rock (en)”. Open PiEm to try it!");
+
+    // Không nhân bản theo người dùng; người đăng ký sau vẫn thấy; tin hiện trong danh sách quản trị.
+    let personal = t.state.db.call(|c| Ok(c.query_row("SELECT COUNT(*) FROM notifications", [], |r| r.get::<_, i64>(0))?)).await.unwrap();
+    assert_eq!(personal, 0);
+    let b = t.login("b@example.com").await;
+    assert_eq!(titles(t.get("/api/notifications", Some(&b)).await), vec!["Có nội dung học mới"]);
+    let admin = t.state.db.call(|c| Ok(c.query_row("SELECT created_by, kind, recipients FROM broadcasts", [], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)))?)).await.unwrap();
+    assert_eq!(admin, ("system:content".to_string(), "update".to_string(), 1));
+
+    // Quay về bản cũ rồi phát hành lại v3 → bài s2 lại "mới" nhưng phiên bản này đã báo → không tạo thêm.
+    let songs2 = [("s1", "Bài một"), ("s2", "Jingle Bell Rock")];
+    assert_eq!(t.publish(CONTENT_TOKEN, release_with("v2", &[("s1", "Bài một")], &[("solo.l1", "Bàn phím")], "solo.c1-moi")).await.body["announced"], Value::Null);
+    let r = t.publish(CONTENT_TOKEN, release_with("v3", &songs2, &[("solo.l1", "Bàn phím")], "solo.c1-moi")).await;
+    assert_eq!(r.body["announced"], "duplicate");
+
+    // Bài mới khác trong vòng 24 giờ → không báo (chống phiền).
+    let r = t.publish(CONTENT_TOKEN, release_with("v4", &songs2, &[("solo.l1", "Bàn phím"), ("solo.l2", "Nốt Đô")], "solo.c1-moi")).await;
+    assert_eq!(r.body["announced"], "cooldown");
+    assert_eq!(titles(t.get("/api/notifications", Some(&a)).await).len(), 1);
+
+    // Quá 24 giờ → báo được; nhiều bài → không gắn bài cụ thể.
+    t.state.advance_clock(25 * 3_600_000);
+    let lessons = [("solo.l1", "Bàn phím"), ("solo.l2", "Nốt Đô"), ("solo.l3", "Nốt Rê"), ("solo.l4", "Nốt Mi")];
+    let r = t.publish(CONTENT_TOKEN, release_with("v5", &songs2, &lessons, "solo.c1-moi")).await;
+    assert_eq!(r.body["announced"], "sent");
+    let item = t.get("/api/notifications", Some(&a)).await.body["items"][0].clone();
+    assert_eq!(item["body"], "Kho học vừa có thêm 2 bài học mới. Mở PiEm để thử ngay nhé!");
+    assert_eq!(item.get("action"), None);
+    assert_eq!(titles(t.get("/api/notifications", Some(&a)).await).len(), 2);
+}
+
 #[tokio::test]
 async fn publish_disabled_without_token() {
     let t = setup_with(|c| c.content_token = None);

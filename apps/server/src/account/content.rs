@@ -8,7 +8,11 @@
 //! |---|---|
 //! | `GET /api/content/catalog` | mục lục công khai; `ETag` = phiên bản, `If-None-Match` → 304; chưa phát hành → 404 |
 //! | `GET /api/content/packs/{id}` | gói thân bài; gói Pro cần phiên (401) + quyền Pro / dùng thử còn hạn (403), trừ khi `PIEM_CONTENT_OPEN=1` |
-//! | `PUT /api/content/publish` | thay bản phát hành → `{ version, packs, campaigns, promoCodes, prices }`; sai / thiếu token → 401, máy chủ chưa đặt token → 403 |
+//! | `PUT /api/content/publish` | thay bản phát hành → `{ version, packs, campaigns, promoCodes, prices, announced }`; sai / thiếu token → 401, máy chủ chưa đặt token → 403 |
+//!
+//! `announced`: có bài hát / bài học mới so với bản trước thì tạo một tin quản trị chung "Có nội dung học mới"
+//! (`notify::content_broadcast`) → `"sent"` · `"cooldown"` (đã có tin như vậy trong 24 giờ qua) · `"duplicate"` (phiên bản
+//! này đã báo) · `"no_users"`; không có gì mới → `null`.
 //!
 //! Ngoài `catalog` / `packs`, bản phát hành có thể kèm dữ liệu quản trị soạn trong Strapi (Strapi là nơi quản lý duy
 //! nhất — máy chủ không còn API sửa hai thứ này):
@@ -22,7 +26,7 @@
 //! ngay (không xoá, để lịch sử đổi mã chặn đổi lại). Khoá vắng mặt → giữ nguyên dữ liệu cũ. Dữ liệu sai → 400, không
 //! lưu gì.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
@@ -161,6 +165,78 @@ pub struct CampaignPublishRow {
     pub active: Option<bool>,
 }
 
+/// Một bài hát / bài học mới: id + tên hai thứ tiếng (tên trống nếu mục lục không có).
+#[derive(Clone, Debug, PartialEq)]
+pub struct NewItem {
+    pub id: String,
+    pub title_vi: String,
+    pub title_en: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NewContent {
+    pub songs: Vec<NewItem>,
+    pub lessons: Vec<NewItem>,
+}
+
+impl NewContent {
+    pub fn is_empty(&self) -> bool {
+        self.songs.is_empty() && self.lessons.is_empty()
+    }
+}
+
+/// Phần mục lục cần cho tin "nội dung mới" (các trường khác bỏ qua).
+#[derive(Deserialize)]
+struct CatalogItems {
+    #[serde(default)]
+    courses: Vec<CatCourse>,
+    #[serde(default)]
+    songs: Vec<Item>,
+}
+
+#[derive(Deserialize)]
+struct CatCourse {
+    #[serde(default)]
+    units: Vec<CatUnit>,
+}
+
+#[derive(Deserialize)]
+struct CatUnit {
+    #[serde(default)]
+    lessons: Vec<Item>,
+}
+
+#[derive(Deserialize, Default)]
+struct Title {
+    #[serde(default)]
+    vi: String,
+    #[serde(default)]
+    en: String,
+}
+
+#[derive(Deserialize)]
+struct Item {
+    id: String,
+    #[serde(default)]
+    title: Title,
+}
+
+impl Item {
+    fn to_new(&self) -> NewItem {
+        NewItem { id: self.id.clone(), title_vi: self.title.vi.clone(), title_en: self.title.en.clone() }
+    }
+}
+
+impl CatalogItems {
+    fn read(raw: &[u8]) -> Option<Self> {
+        serde_json::from_slice(raw).ok()
+    }
+
+    fn lessons(&self) -> impl Iterator<Item = &Item> {
+        self.courses.iter().flat_map(|c| &c.units).flat_map(|u| &u.lessons)
+    }
+}
+
 fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 128 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'-' | b'_'))
 }
@@ -241,28 +317,18 @@ impl ContentStore {
         self.current.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    /// Đếm nội dung có id mới trong bản phát hành, dùng để phát một tin N5. None = lần phát hành đầu tiên.
-    pub fn new_item_count(&self, raw_catalog: &[u8]) -> Option<usize> {
-        fn collect(v: &serde_json::Value, out: &mut std::collections::HashSet<String>) {
-            match v {
-                serde_json::Value::Object(map) => {
-                    if let Some(id) = map.get("id").and_then(serde_json::Value::as_str) {
-                        out.insert(id.to_string());
-                    }
-                    for child in map.values() { collect(child, out); }
-                }
-                serde_json::Value::Array(items) => for item in items { collect(item, out); },
-                _ => {}
-            }
-        }
+    /// Bài hát / bài học có trong `raw_catalog` mà bản đang phục vụ chưa có (tin "nội dung mới"). Chỉ xét
+    /// `songs[].id` và `courses[].units[].lessons[].id` — đổi gói, chương, khoá học không tính. None = lần phát hành đầu
+    /// tiên hoặc mục lục không đọc được (khi đó không báo gì).
+    pub fn new_content(&self, raw_catalog: &[u8]) -> Option<NewContent> {
         let old = self.get()?;
-        let old_value: serde_json::Value = serde_json::from_slice(&old.catalog).ok()?;
-        let new_value: serde_json::Value = serde_json::from_slice(raw_catalog).ok()?;
-        let mut old_ids = std::collections::HashSet::new();
-        let mut new_ids = std::collections::HashSet::new();
-        collect(&old_value, &mut old_ids);
-        collect(&new_value, &mut new_ids);
-        Some(new_ids.difference(&old_ids).count())
+        let old = CatalogItems::read(&old.catalog)?;
+        let new = CatalogItems::read(raw_catalog)?;
+        let old_songs: HashSet<&str> = old.songs.iter().map(|s| s.id.as_str()).collect();
+        let old_lessons: HashSet<&str> = old.lessons().map(|l| l.id.as_str()).collect();
+        let songs = new.songs.iter().filter(|s| !old_songs.contains(s.id.as_str())).map(Item::to_new).collect();
+        let lessons = new.lessons().filter(|l| !old_lessons.contains(l.id.as_str())).map(Item::to_new).collect();
+        Some(NewContent { songs, lessons })
     }
 
     fn set(&self, rel: Release) {
@@ -385,7 +451,7 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
     .map_err(ApiError::internal)?
     .map_err(|e| ApiError::internal(format!("ghi bản nội dung: {e}")))?;
     let (version, packs) = (rel.version.clone(), rel.packs.len());
-    let new_item_count = state.content.new_item_count(&rel.catalog);
+    let new_content = state.content.new_content(&rel.catalog).filter(|n| !n.is_empty());
     state.content.set(rel);
     eprintln!("nội dung: đã phát hành bản {version} ({packs} gói)");
     if let Some(p) = prices {
@@ -413,24 +479,22 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
         eprintln!("CMS: đồng bộ {n_camp:?} chiến dịch, {n_promo:?} mã khuyến mãi");
     }
 
-    if let Some(count) = new_item_count.filter(|n| *n > 0) {
-        let version_for_notice = version.clone();
-        let app_url = state.cfg.public_url.clone();
-        let notice_now = state.now();
-        state.db.call(move |c| {
-            let tx = c.transaction()?;
-            let mut st = tx.prepare("SELECT id FROM users")?;
-            let ids: Vec<String> = st.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
-            drop(st);
-            for uid in ids {
-                super::notify::emit(&tx, &uid, &super::events::content_new(&version_for_notice, count, &app_url), notice_now)?;
-            }
-            tx.commit()?;
-            Ok(())
-        }).await?;
-    }
+    // Bài hát / bài học mới → một tin quản trị chung (không nhân bản theo người dùng), tối đa một tin mỗi 24 giờ.
+    let announced = match new_content {
+        None => None,
+        Some(nc) => {
+            let (v, now) = (version.clone(), state.now());
+            let res = state.db.call(move |c| Ok(super::notify::content_broadcast(c, &v, &nc, now)?)).await?;
+            eprintln!("nội dung: tin bài mới — {}", res.as_str());
+            Some(res.as_str())
+        }
+    };
 
-    Ok(Json(json!({ "version": version, "packs": packs, "campaigns": n_camp, "promoCodes": n_promo, "prices": prices.is_some() })).into_response())
+    Ok(Json(json!({
+        "version": version, "packs": packs, "campaigns": n_camp, "promoCodes": n_promo, "prices": prices.is_some(),
+        "announced": announced,
+    }))
+    .into_response())
 }
 
 /// Chiến dịch CMS: thêm / cập nhật theo id; chiến dịch CMS không còn trong danh sách → tắt.

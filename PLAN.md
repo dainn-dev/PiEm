@@ -1117,9 +1117,9 @@ Super Admin thấy form cấp Pro và thu hồi được, Biên tập không th�
 - Firebase: dự án `piem-515609`, khoá tài khoản dịch vụ `piem-fcm-sender` đã chép lên Pi
   (`~/piem-web/secrets/fcm-service-account.json`, chưa gắn vào container); `google-services.json` chưa tải về.
 
-### N4–N5 (đã có một phần trong code, chưa phát hành; cập nhật 2026-11-23)
+### N4–N5 (phát hành trong 0.7.11 / Android 1.0.6 — commit 748fa6a; cập nhật 2026-11-23)
 
-- **Đã triển khai trong code, chưa deploy/phát hành**: server Web Push (VAPID), API đăng ký/huỷ subscription trình duyệt,
+- **Đã phát hành** (server + web production chạy bản này): server Web Push (VAPID), API đăng ký/huỷ subscription trình duyệt,
   service worker nhận và mở tin; hàng đợi gửi push cho tin cá nhân và broadcast; nội dung mới từ CMS phát sinh tin sau khi
   publish; nhắc quay lại sau 3/7 ngày; tổng kết tuần cho học trò và giáo viên; email nhắc Pro/dùng thử ở mốc còn 3 ngày,
   còn 1 ngày và vừa hết hạn. Cảnh báo còn 1 ngày có cả tin trong hộp thư và email.
@@ -1132,21 +1132,23 @@ Super Admin thấy form cấp Pro và thu hồi được, Biên tập không th�
 - **N5 cần hoàn thiện trước khi coi là hoàn tất**:
   - Tổng kết tuần đang được xét mỗi phút và dựa vào dedupe để tránh gửi trùng, chưa có cổng chạy đúng một lần/tuần.
   - Tổng kết giáo viên có thể đếm trùng học trò và số phút khi một học trò ở nhiều lớp.
-  - Phát hiện nội dung mới so sánh ID lồng nhau toàn bộ catalog, không giới hạn rõ loại bài học/bài hát; gửi cho mọi tài khoản,
-    chưa có tuỳ chọn đối tượng hoặc bật/tắt thông báo xuất bản trong CMS. Hành động tin hiện mở URL web app, chưa điều hướng
-    tới đúng mục nội dung trong app.
+  - ~~Tin nội dung mới gom mọi ID lồng nhau, mỗi người một dòng, mở URL web~~ — **đã sửa, chưa commit / deploy** (server
+    production vẫn chạy bản cũ): chỉ tính `songs[].id` + `courses[].units[].lessons[].id` mới; tạo **một** tin quản trị
+    chung (`update`, mọi người, 14 ngày, `created_by = system:content`, thu hồi được ở tab Notifications), mã tin cố định
+    theo phiên bản (phát hành lại không trùng), tối đa một tin / 24 giờ (`announced: "cooldown"` trong phản hồi publish —
+    bài mới trong khoảng chờ không được báo riêng); đúng một bài mới → bấm tin mở bài đó. Test:
+    `new_content_is_one_shared_notice_with_cooldown`, `events::tests::content_new_texts_and_action`. Còn thiếu: cờ bật/tắt
+    "Thông báo khi xuất bản" trên mục CMS.
 - **Tài liệu còn thiếu**: cập nhật README server và chính sách quyền riêng tư vi/en về Web Push/FCM, subscription, nhắc quay lại,
   tổng kết tuần và tin nội dung mới.
 - **Kiểm thử**: `cargo test -p piem-server` pass (65 test) và `npm --prefix web run typecheck` pass ngày 2026-11-23.
-  Chưa có kiểm thử tích hợp chuyên biệt cho đăng ký/huỷ push, xoá subscription hỏng, các nhắc N5, dedupe nội dung mới,
+  Chưa có kiểm thử tích hợp chuyên biệt cho đăng ký/huỷ push, xoá subscription hỏng, các nhắc N5,
   cũng chưa kiểm chứng gửi push thực tế.
-- **Chưa commit, chưa deploy**. Phát hành N4/N5 cần xử lý các mục trên, cấu hình bí mật ngoài repo, cập nhật tài liệu,
-  sao lưu dữ liệu theo quy trình hiện có và kiểm thử sau deploy.
 
 ### Hiện trạng
 
-- N1–N5 đã có phần lớn tính năng trong working tree nhưng **chưa phát hành**. N4 chỉ hoàn chỉnh cho trình duyệt khi server
-  production được cấu hình VAPID; FCM native Android chưa hoàn chỉnh. Xem mục **N4–N5** ở trên để biết các phần còn thiếu.
+- N1–N5 đã phát hành (0.7.11 / Android 1.0.6). N4 chỉ hoàn chỉnh cho trình duyệt khi server production được cấu hình
+  VAPID; FCM native Android chưa hoàn chỉnh. Xem mục **N4–N5** ở trên để biết các phần còn thiếu.
 - Các nội dung dưới đây mô tả thiết kế ban đầu; nếu khác với mục trạng thái N1–N5 mới nhất thì ưu tiên trạng thái mới.
 
 ### Loại thông báo

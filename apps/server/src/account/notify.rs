@@ -93,7 +93,7 @@ pub enum Action {
 }
 
 impl Action {
-    fn validate(&self) -> ApiResult<()> {
+    pub(crate) fn validate(&self) -> ApiResult<()> {
         let id_ok = |id: &str| {
             !id.is_empty() && id.len() <= MAX_ID_LEN && id.chars().all(|c| c.is_ascii_alphanumeric() || "._:-".contains(c))
         };
@@ -757,6 +757,89 @@ pub async fn admin_cancel(State(state): State<AccountState>, admin: AdminUser, P
         })
         .await?;
     Ok(Json(row))
+}
+
+// --- Tin "nội dung mới" (N5) -----------------------------------------------------------------------------------------
+
+/// Người tạo của tin tự động khi CMS phát hành bài mới (hiện trong tab Notifications của CMS, thu hồi được như tin khác).
+pub const CONTENT_SENDER: &str = "system:content";
+/// Tin "nội dung mới" hiện 14 ngày.
+const CONTENT_TTL_DAYS: i64 = 14;
+/// Tối đa một tin "nội dung mới" (còn hiệu lực) mỗi 24 giờ.
+const CONTENT_COOLDOWN_MS: i64 = DAY_MS;
+
+/// Kết quả của [`content_broadcast`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContentNotice {
+    Sent,
+    /// Đã có tin "nội dung mới" chưa thu hồi trong 24 giờ qua.
+    Cooldown,
+    /// Phiên bản này đã báo rồi (phát hành lại cùng bản).
+    Duplicate,
+    NoUsers,
+}
+
+impl ContentNotice {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Sent => "sent",
+            Self::Cooldown => "cooldown",
+            Self::Duplicate => "duplicate",
+            Self::NoUsers => "no_users",
+        }
+    }
+}
+
+/// Mã tin cố định theo phiên bản phát hành → phát hành lại cùng bản không tạo tin thứ hai.
+fn content_broadcast_id(version: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let hash = Sha256::digest(version.as_bytes());
+    format!("b_content_{}", hash.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>())
+}
+
+/// Tạo **một** tin quản trị chung (loại `update`, mọi người, 14 ngày) báo bài hát / bài học mới; tác vụ định kỳ đẩy push
+/// một lần như tin soạn trong CMS. Không nhân bản theo người dùng.
+pub fn content_broadcast(c: &mut Connection, version: &str, nc: &super::content::NewContent, now: i64) -> rusqlite::Result<ContentNotice> {
+    let id = content_broadcast_id(version);
+    let tx = c.transaction()?;
+    if broadcast_exists(&tx, &id)? {
+        return Ok(ContentNotice::Duplicate);
+    }
+    let recent: bool = tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM broadcasts WHERE created_by = ?1 AND status = 'active' AND created > ?2)",
+        params![CONTENT_SENDER, now - CONTENT_COOLDOWN_MS],
+        |r| r.get(0),
+    )?;
+    if recent {
+        return Ok(ContentNotice::Cooldown);
+    }
+    let audience = Audience::default();
+    let recipients = count_audience(&tx, &audience, now)?;
+    if recipients == 0 {
+        return Ok(ContentNotice::NoUsers);
+    }
+    let (texts, action) = super::events::content_new(nc);
+    tx.execute(
+        "INSERT INTO broadcasts (id, kind, title_vi, body_vi, title_en, body_en, action, image_url, audience, send_at,
+                                 expires_at, status, recipients, created, created_by)
+         VALUES (?1, 'update', ?2, ?3, ?4, ?5, ?6, NULL, '{}', ?7, ?8, 'active', ?9, ?7, ?10)",
+        params![
+            id,
+            texts.title_vi,
+            texts.body_vi,
+            texts.title_en,
+            texts.body_en,
+            action_json(&action),
+            now,
+            now + CONTENT_TTL_DAYS * DAY_MS,
+            recipients,
+            CONTENT_SENDER
+        ],
+    )?;
+    let detail = format!("update · {recipients} người nhận · {} bài hát, {} bài học mới (bản {version})", nc.songs.len(), nc.lessons.len());
+    log_action(&tx, CONTENT_SENDER, "broadcast", Some(&id), Some(&detail), now)?;
+    tx.commit()?;
+    Ok(ContentNotice::Sent)
 }
 
 // --- Cài đặt nhắc (N2) -----------------------------------------------------------------------------------------------

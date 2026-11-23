@@ -2,6 +2,7 @@
 //! tiếng; nơi xảy ra sự kiện (classes.rs, schedule.rs, billing.rs, auth.rs…) gọi `notify::emit` trong cùng transaction.
 //! Giờ trong câu chữ là giờ Việt Nam (như biên nhận thanh toán).
 
+use super::content::NewContent;
 use super::mail_templates::vn_time;
 use super::notify::{Action, NewNotification, Texts};
 
@@ -263,20 +264,63 @@ pub fn weekly_teacher_summary(classes: i64, students: i64, active_students: i64,
     )
 }
 
-/// Có nội dung mới được CMS phát hành.
-pub fn content_new(version: &str, count: usize, app_url: &str) -> NewNotification {
-    n(
-        "content_new",
-        texts(
-            "Có nội dung học mới".into(),
-            format!("Kho học vừa có {count} nội dung mới. Mở PiEm để xem bài học và bài hát mới nhé."),
-            "New learning content".into(),
-            format!("The library has {count} new item{}. Open PiEm to explore.", if count == 1 { "" } else { "s" }),
-        ),
-        Some(Action::Url { url: format!("{}/?app", app_url.trim_end_matches('/')) }),
-        Some(format!("content:{version}")),
-        false,
-    )
+/// Tên ngắn để chèn vào câu (cắt bớt nếu dài); trống thì dùng tên tiếng còn lại.
+fn short(primary: &str, fallback: &str) -> Option<String> {
+    let t = if primary.trim().is_empty() { fallback.trim() } else { primary.trim() };
+    if t.is_empty() {
+        return None;
+    }
+    Some(if t.chars().count() > 60 { format!("{}…", t.chars().take(59).collect::<String>()) } else { t.to_string() })
+}
+
+/// Câu chữ + hành động của tin quản trị "Có nội dung học mới" (CMS phát hành bài hát / bài học mới). Đúng một bài mới →
+/// bấm tin mở thẳng bài đó.
+pub fn content_new(nc: &NewContent) -> (Texts, Option<Action>) {
+    let (ns, nl) = (nc.songs.len(), nc.lessons.len());
+    let mut vi = Vec::new();
+    let mut en = Vec::new();
+    if let Some(first) = nc.songs.first() {
+        let t_vi = short(&first.title_vi, &first.title_en);
+        let t_en = short(&first.title_en, &first.title_vi);
+        match (ns, t_vi, t_en) {
+            (1, Some(a), Some(b)) => {
+                vi.push(format!("bài hát “{a}”"));
+                en.push(format!("the song “{b}”"));
+            }
+            (_, Some(a), Some(b)) => {
+                vi.push(format!("“{a}” và {} bài hát khác", ns - 1));
+                en.push(format!("“{b}” and {} more song{}", ns - 1, if ns == 2 { "" } else { "s" }));
+            }
+            _ => {
+                vi.push(format!("{ns} bài hát mới"));
+                en.push(format!("{ns} new song{}", if ns == 1 { "" } else { "s" }));
+            }
+        }
+    }
+    if let Some(first) = nc.lessons.first() {
+        match (nl, short(&first.title_vi, &first.title_en), short(&first.title_en, &first.title_vi)) {
+            (1, Some(a), Some(b)) => {
+                vi.push(format!("bài học “{a}”"));
+                en.push(format!("the lesson “{b}”"));
+            }
+            _ => {
+                vi.push(format!("{nl} bài học mới"));
+                en.push(format!("{nl} new lesson{}", if nl == 1 { "" } else { "s" }));
+            }
+        }
+    }
+    let texts = texts(
+        "Có nội dung học mới".into(),
+        format!("Kho học vừa có thêm {}. Mở PiEm để thử ngay nhé!", vi.join(", ")),
+        "New learning content".into(),
+        format!("The library just added {}. Open PiEm to try it!", en.join(", ")),
+    );
+    let action = match (ns, nl) {
+        (1, 0) => Some(Action::Song { id: nc.songs[0].id.clone() }),
+        (0, 1) => Some(Action::Lesson { id: nc.lessons[0].id.clone() }),
+        _ => None,
+    };
+    (texts, action.filter(|a| a.validate().is_ok()))
 }
 
 // --- Gói / thanh toán ------------------------------------------------------------------------------------------------
@@ -470,6 +514,24 @@ mod tests {
         let android = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
         assert_eq!(device_label(Some(android)), "Chrome trên Android");
         assert_eq!(device_label(None), "trình duyệt trên thiết bị khác");
+    }
+
+    #[test]
+    fn content_new_texts_and_action() {
+        use super::super::content::NewItem;
+        let item = |id: &str, vi: &str, en: &str| NewItem { id: id.into(), title_vi: vi.into(), title_en: en.into() };
+        let nc = NewContent { songs: vec![item("s1", "Bèo dạt mây trôi", "Drifting"), item("s2", "B", "B"), item("s3", "C", "C")], lessons: vec![item("l1", "Nốt Đô", "Middle C")] };
+        let (t, action) = content_new(&nc);
+        assert_eq!(t.body_vi, "Kho học vừa có thêm “Bèo dạt mây trôi” và 2 bài hát khác, bài học “Nốt Đô”. Mở PiEm để thử ngay nhé!");
+        assert_eq!(t.body_en.as_deref(), Some("The library just added “Drifting” and 2 more songs, the lesson “Middle C”. Open PiEm to try it!"));
+        assert_eq!(action, None);
+        // Thiếu tên tiếng Anh → dùng tên tiếng Việt; đúng một bài học → mở bài đó.
+        let (t, action) = content_new(&NewContent { songs: vec![], lessons: vec![item("solo.c1-l1", "Bàn phím", "")] });
+        assert_eq!(t.body_en.as_deref(), Some("The library just added the lesson “Bàn phím”. Open PiEm to try it!"));
+        assert_eq!(action, Some(Action::Lesson { id: "solo.c1-l1".into() }));
+        // Không có tên → chỉ đếm.
+        let (t, _) = content_new(&NewContent { songs: vec![item("x", "", ""), item("y", "", "")], lessons: vec![] });
+        assert_eq!(t.body_vi, "Kho học vừa có thêm 2 bài hát mới. Mở PiEm để thử ngay nhé!");
     }
 
     #[test]
