@@ -354,20 +354,21 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
           {user ? <span>{(user.name ?? user.email).trim().charAt(0).toUpperCase()}</span> : <IconUser size={20} />}
         </button>
       </header>
-      {/* Banner cảnh báo gói Pro/Trial sắp hết hạn trong vòng 3 ngày */}
-      {(lic.plan === 'pro' || lic.plan === 'trial') && daysLeft(lic) <= 3 && daysLeft(lic) >= 0 && (
-        <div className={`lib-expiry-banner${daysLeft(lic) <= 1 ? ' urgent' : ''}`} role="alert">
-          <span>
-            {daysLeft(lic) === 0
-              ? t('Gói {plan} hết hạn hôm nay — gia hạn để không mất quyền truy cập.', { plan: t(planLabel(lic.plan)) })
-              : t('Gói {plan} sắp hết hạn trong {n} ngày — gia hạn để không mất quyền truy cập.', { plan: t(planLabel(lic.plan)), n: daysLeft(lic) })}
-          </span>
-          <button type="button" className="lib-expiry-renew" onClick={() => setUpgrade({ reason: null })}>
-            {t('Gia hạn ngay')}
-          </button>
-        </div>
-      )}
       <main className="lib-main" ref={mainRef}>
+        {/* Banner cảnh báo gói Pro/Trial sắp hết hạn trong vòng 3 ngày. Gói Trọn đời không có ngày hết hạn (expires null →
+            daysLeft 0) nên phải có expires mới hiện. Nằm trong lib-main (dính ở đầu) để không chen thêm ô vào lưới. */}
+        {(lic.plan === 'pro' || lic.plan === 'trial') && lic.expires !== null && daysLeft(lic) <= 3 && daysLeft(lic) >= 0 && (
+          <div className={`lib-expiry-banner${daysLeft(lic) <= 1 ? ' urgent' : ''}`} role="alert">
+            <span>
+              {daysLeft(lic) === 0
+                ? t('Gói {plan} hết hạn hôm nay — gia hạn để không mất quyền truy cập.', { plan: t(planLabel(lic.plan)) })
+                : t('Gói {plan} sắp hết hạn trong {n} ngày — gia hạn để không mất quyền truy cập.', { plan: t(planLabel(lic.plan)), n: daysLeft(lic) })}
+            </span>
+            <button type="button" className="lib-expiry-renew" onClick={() => setUpgrade({ reason: null })}>
+              {t('Gia hạn ngay')}
+            </button>
+          </div>
+        )}
         <div className="lib-page">{page}</div>
       </main>
       <nav className="lib-tabbar" aria-label={t('Điều hướng')}>

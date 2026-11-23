@@ -1669,6 +1669,7 @@ export const EN = {
   'Đóng menu': 'Close menu',
   'Mở menu': 'Open menu',
   'Lên đầu trang': 'Back to top',
+  'Bản Microsoft Store — app được cập nhật tự động qua Microsoft Store.': 'Microsoft Store version — the app is updated automatically through the Microsoft Store.',
   'Học piano mỗi ngày với đàn 3D, khoá học từng bước và chấm điểm theo thời gian thực.': 'Learn piano every day with a 3D piano, step-by-step courses and real-time scoring.',
   'Sản phẩm': 'Product',
   'Tài khoản của tôi': 'My account',

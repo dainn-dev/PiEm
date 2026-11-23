@@ -7,6 +7,9 @@
 //!
 //! Máy chủ: `plugins.updater.endpoints` trong `tauri.conf.json`; biến môi trường `PIEM_UPDATE_ENDPOINT`
 //! thay thế lúc chạy (dùng để thử với máy chủ cục bộ — bản debug cho phép http, bản release bắt buộc https).
+//!
+//! Bản Microsoft Store (gói MSIX, `scripts/msix.mjs`): Store tự cập nhật app và cấm app tự cài bản khác →
+//! `update_config` báo `store: true, configured: false`, `update_check` từ chối.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -41,6 +44,8 @@ pub struct UpdateConfig {
     configured: bool,
     /// Máy chủ lấy từ biến môi trường (thử nghiệm).
     from_env: bool,
+    /// Đang chạy từ gói MSIX (Microsoft Store): cập nhật do Store lo, tắt tự cập nhật.
+    store: bool,
     current_version: String,
 }
 
@@ -50,6 +55,28 @@ struct Progress {
     downloaded: u64,
     total: Option<u64>,
 }
+
+/// App có danh tính gói (cài từ MSIX / Microsoft Store)? `GetCurrentPackageFullName` trả
+/// APPMODEL_ERROR_NO_PACKAGE (15700) khi chạy như exe thường (bản NSIS).
+#[cfg(windows)]
+pub fn is_store_package() -> bool {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentPackageFullName(len: *mut u32, name: *mut u16) -> i32;
+    }
+    const APPMODEL_ERROR_NO_PACKAGE: i32 = 15700;
+    let mut len: u32 = 0;
+    // SAFETY: hỏi độ dài với bộ đệm rỗng (len = 0, name = null) là cách gọi được tài liệu cho phép.
+    let rc = unsafe { GetCurrentPackageFullName(&mut len, std::ptr::null_mut()) };
+    rc != APPMODEL_ERROR_NO_PACKAGE
+}
+
+#[cfg(not(windows))]
+pub fn is_store_package() -> bool {
+    false
+}
+
+const STORE_MSG: &str = "Bản Microsoft Store được cập nhật qua Microsoft Store";
 
 fn env_endpoint() -> Option<String> {
     std::env::var(ENDPOINT_ENV).ok().filter(|s| !s.trim().is_empty())
@@ -86,20 +113,25 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 #[tauri::command]
 pub fn update_config(app: AppHandle) -> UpdateConfig {
     let from_env = env_endpoint().is_some();
-    let configured = from_env
-        || app
+    let store = is_store_package();
+    let configured = !store
+        && (from_env
+            || app
             .config()
             .plugins
             .0
             .get("updater")
             .and_then(|u| u.get("endpoints"))
             .and_then(|e| e.as_array())
-            .is_some_and(|a| !a.is_empty());
-    UpdateConfig { configured, from_env, current_version: app.package_info().version.to_string() }
+            .is_some_and(|a| !a.is_empty()));
+    UpdateConfig { configured, from_env, store, current_version: app.package_info().version.to_string() }
 }
 
 #[tauri::command]
 pub async fn update_check(app: AppHandle, state: State<'_, UpdateState>) -> Result<Option<UpdateInfo>, String> {
+    if is_store_package() {
+        return Err(STORE_MSG.into());
+    }
     let update = updater(&app)?.check().await.map_err(describe)?;
     *lock(&state.downloaded) = None;
     let info = update.as_ref().map(|u| UpdateInfo {
@@ -137,6 +169,9 @@ pub async fn update_download(app: AppHandle, state: State<'_, UpdateState>) -> R
 /// `PIEM_UPDATE_DRY_RUN=1` (test tự động): chỉ kiểm chữ ký rồi báo lỗi, KHÔNG chạy trình cài.
 #[tauri::command]
 pub fn update_install(app: AppHandle, state: State<'_, UpdateState>) -> Result<(), String> {
+    if is_store_package() {
+        return Err(STORE_MSG.into());
+    }
     let update = lock(&state.pending).clone().ok_or("Chưa kiểm tra cập nhật")?;
     if std::env::var(DRY_RUN_ENV).is_ok_and(|v| v == "1") {
         let bytes = lock(&state.downloaded).clone().ok_or("Chưa tải bản cập nhật")?;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { loadCore } from '../core';
 import { nativeInfo, platformName, type NativeInfo } from '../platform';
-import type { UpdateKind, UpdateManager, UpdateState } from '../platform/updater';
+import { isStoreBuild, type UpdateKind, type UpdateManager, type UpdateState } from '../platform/updater';
 import { Toggle } from './MidiPanel';
 import { AUDIVERIS_SOURCE_URL, LegalLinks, ThirdPartyLicenses } from './ThirdPartyLicenses';
 import { t, locale } from '../i18n';
@@ -166,8 +166,10 @@ function UpdateStatusLine({ state, kind }: { state: UpdateState; kind: UpdateKin
         <div className="update-status">
           {kind === 'android'
             ? t('Bản Android này chưa tự cập nhật được — cài file APK mới từ trang phát hành.')
-            : kind === 'desktop'
-              ? t('Chưa cấu hình máy chủ cập nhật (plugins.updater.endpoints trong tauri.conf.json).')
+            : kind === 'desktop' && isStoreBuild()
+              ? t('Bản Microsoft Store — app được cập nhật tự động qua Microsoft Store.')
+              : kind === 'desktop'
+                ? t('Chưa cấu hình máy chủ cập nhật (plugins.updater.endpoints trong tauri.conf.json).')
               : t('Bản dev — chỉ bản build mới kiểm tra cập nhật.')}
         </div>
       );

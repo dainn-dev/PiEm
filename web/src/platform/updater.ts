@@ -46,11 +46,18 @@ interface Backend {
   install(): Promise<void>;
 }
 
+let storeBuild = false;
+
+/** Bản desktop cài từ Microsoft Store (gói MSIX): Store lo cập nhật, app không tự cập nhật. Biết sau lần `configured()` đầu. */
+export const isStoreBuild = () => storeBuild;
+
 const tauriBackend = (): Backend => ({
   kind: 'desktop',
   async configured() {
     const { invoke } = await import('@tauri-apps/api/core');
-    return (await invoke<{ configured: boolean }>('update_config')).configured;
+    const cfg = await invoke<{ configured: boolean; store?: boolean }>('update_config');
+    storeBuild = !!cfg.store;
+    return cfg.configured;
   },
   async check() {
     const { invoke } = await import('@tauri-apps/api/core');
