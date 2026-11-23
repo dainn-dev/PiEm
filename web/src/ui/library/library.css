@@ -671,8 +671,14 @@
   color: var(--lib-gold);
 }
 
+/* Sao chưa đạt: tô mờ + viền màu ngà nhạt — thấy rõ là "ô sao trống" trên nền thẻ tối (viền surface-3 cũ gần như vô hình). */
 .lib-stars .off {
-  color: var(--surface-3);
+  color: rgba(255, 245, 230, 0.3);
+}
+
+.lib-stars .off path {
+  fill: currentColor;
+  fill-opacity: 0.35;
 }
 
 .lib-progress {
