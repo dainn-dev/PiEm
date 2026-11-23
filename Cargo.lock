@@ -3120,7 +3120,7 @@ dependencies = [
 
 [[package]]
 name = "omr"
-version = "0.7.5"
+version = "0.7.6"
 dependencies = [
  "quick-xml 0.38.4",
  "serde",
@@ -3380,7 +3380,7 @@ dependencies = [
 
 [[package]]
 name = "piano-core"
-version = "0.7.5"
+version = "0.7.6"
 dependencies = [
  "flate2",
  "midly",
@@ -3392,7 +3392,7 @@ dependencies = [
 
 [[package]]
 name = "piano-wasm"
-version = "0.7.5"
+version = "0.7.6"
 dependencies = [
  "piano-core",
  "serde",
@@ -3402,7 +3402,7 @@ dependencies = [
 
 [[package]]
 name = "piem-desktop"
-version = "0.7.5"
+version = "0.7.6"
 dependencies = [
  "midir",
  "omr",
@@ -3416,7 +3416,7 @@ dependencies = [
 
 [[package]]
 name = "piem-server"
-version = "0.7.5"
+version = "0.7.6"
 dependencies = [
  "argon2",
  "axum",
