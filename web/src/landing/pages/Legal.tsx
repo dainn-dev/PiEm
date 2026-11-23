@@ -63,6 +63,26 @@ export function eulaToMarkdown(text: string, lang: 'vi' | 'en'): string {
   return out.join('\n');
 }
 
+/** Đường dẫn trang giấy phép phần mềm (danh sách thành phần mã nguồn mở, xem pages/Licenses.tsx). */
+export const LICENSES_PATH = '/licenses';
+
+/** Menu bên trái của các trang pháp lý (dùng chung với trang giấy phép phần mềm). */
+export function LegalNav({ active }: { active: LegalDoc | 'licenses' }) {
+  return (
+    <nav className="lp-legal-nav" aria-label={t('Pháp lý')}>
+      <p className="lp-eyebrow">{t('Pháp lý')}</p>
+      {LEGAL_PAGES.map((p) => (
+        <Link key={p.doc} to={p.path} className={p.doc === active ? 'active' : ''}>
+          {t(p.label)}
+        </Link>
+      ))}
+      <Link to={LICENSES_PATH} className={active === 'licenses' ? 'active' : ''}>
+        {t('Giấy phép phần mềm')}
+      </Link>
+    </nav>
+  );
+}
+
 const fileOf = (doc: LegalDoc, lang: string) => (doc === 'eula' ? '/legal/EULA.txt' : `/legal/${doc}.${lang === 'en' ? 'en' : 'vi'}.md`);
 
 export function LegalPage({ doc }: { doc: LegalDoc }) {
@@ -86,17 +106,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
     <section className="lp-section lp-legal">
       <div className="lp-wrap lp-legal-grid">
-        <nav className="lp-legal-nav" aria-label={t('Pháp lý')}>
-          <p className="lp-eyebrow">{t('Pháp lý')}</p>
-          {LEGAL_PAGES.map((p) => (
-            <Link key={p.doc} to={p.path} className={p.doc === doc ? 'active' : ''}>
-              {t(p.label)}
-            </Link>
-          ))}
-          <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">
-            {t('Giấy phép phần mềm')}
-          </a>
-        </nav>
+        <LegalNav active={doc} />
         <article className="lp-legal-body">
           {error ? (
             <p className="lp-muted">{t('Không tải được tài liệu. Hãy thử tải lại trang.')}</p>

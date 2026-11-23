@@ -12,7 +12,8 @@ import { PricingPage } from './pages/Pricing';
 import { DownloadPage } from './pages/Download';
 import { AccountPage, ResetPasswordPage } from './pages/Account';
 import { SharePage } from './pages/Share';
-import { LEGAL_PAGES, LegalPage } from './pages/Legal';
+import { LEGAL_PAGES, LegalPage, LICENSES_PATH } from './pages/Legal';
+import { LicensesPage } from './pages/Licenses';
 import '../fonts.css';
 import './landing.css';
 
@@ -84,6 +85,7 @@ export function Landing() {
   else if (path === '/download') page = <DownloadPage />;
   else if (path === '/account') page = <AccountPage />;
   else if (path === '/account/reset') page = <ResetPasswordPage />;
+  else if (path === LICENSES_PATH) page = <LicensesPage />;
   else if (LEGAL_PAGES.some((l) => l.path === path)) page = <LegalPage doc={LEGAL_PAGES.find((l) => l.path === path)!.doc} />;
   else page = <NotFound />;
 
@@ -155,9 +157,7 @@ export function Landing() {
                 {t(l.label)}
               </Link>
             ))}
-            <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">
-              {t('Giấy phép phần mềm')}
-            </a>
+            <Link to={LICENSES_PATH}>{t('Giấy phép phần mềm')}</Link>
             <a href="https://github.com/Audiveris/audiveris" target="_blank" rel="noreferrer">
               {t('Mã nguồn Audiveris (AGPL)')}
             </a>

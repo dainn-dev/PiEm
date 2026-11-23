@@ -2090,3 +2090,368 @@ select.lp-input {
     width: 100%;
   }
 }
+
+/* ──────────────────────────── trang giấy phép phần mềm (/licenses) ──────────────────────────── */
+
+.lp-lic {
+  min-width: 0;
+  max-width: 900px;
+}
+
+.lp-lic-head h1 {
+  margin: 0 0 14px;
+  font-size: clamp(30px, 3.8vw, 44px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.lp-lic-lead {
+  max-width: 640px;
+  margin: 0;
+  color: var(--lp-soft);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.lp-lic-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 32px 0 8px;
+  border-radius: 16px;
+  background: var(--lp-surface);
+  overflow: hidden;
+}
+
+.lp-lic-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 22px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.lp-lic-stat:last-child {
+  border-right: 0;
+}
+
+.lp-lic-stat b {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-lic-stat span {
+  color: var(--lp-muted);
+  font-size: 13px;
+}
+
+.lp-lic-h2 {
+  margin: 44px 0 16px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Tài nguyên đi kèm: thẻ */
+.lp-lic-assets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lp-lic-asset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--lp-surface);
+}
+
+.lp-lic-asset.open {
+  grid-column: 1 / -1;
+}
+
+.lp-lic-asset-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lp-lic-asset h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.lp-lic-meta {
+  margin: 0;
+  color: var(--lp-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.lp-lic-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.lp-lic-link {
+  color: var(--lp-fg);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.lp-lic-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lp-lic-pill {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: var(--lp-card);
+  color: var(--lp-fg);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Thư viện: công cụ lọc */
+.lp-lic-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.lp-lic-tabs {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--lp-surface-2);
+}
+
+.lp-lic-tabs button,
+.lp-lic-chips button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lp-lic-tabs button {
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--lp-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lp-lic-tabs button.on {
+  background: var(--lp-card);
+  color: var(--lp-fg);
+}
+
+.lp-lic-tabs button span,
+.lp-lic-chips button span {
+  margin-left: 4px;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-lic-search {
+  flex: 1 1 240px;
+}
+
+.lp-lic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.lp-lic-chips button {
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: var(--lp-surface-2);
+  color: var(--lp-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lp-lic-chips button:hover {
+  background: var(--lp-card);
+}
+
+.lp-lic-chips button.on {
+  background: var(--lp-fg);
+  color: var(--lp-bg);
+}
+
+.lp-lic-count {
+  margin: 18px 0 8px;
+  font-size: 13px;
+}
+
+/* Thư viện: danh sách */
+.lp-lic-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 16px;
+  background: var(--lp-surface);
+  overflow: hidden;
+}
+
+.lp-lic-list li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.lp-lic-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 20px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--lp-fg);
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lp-lic-row:hover,
+.lp-lic-list li.open .lp-lic-row {
+  background: var(--lp-surface-2);
+}
+
+.lp-lic-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-lic-name b {
+  font-weight: 700;
+}
+
+.lp-lic-name .lp-muted {
+  font-size: 13px;
+}
+
+.lp-lic-kind {
+  color: var(--lp-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lp-lic-caret {
+  color: var(--lp-muted);
+  font-size: 18px;
+  text-align: center;
+}
+
+.lp-lic-detail {
+  padding: 4px 18px 18px;
+  background: var(--lp-surface-2);
+}
+
+.lp-lic-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.lp-lic-texts pre {
+  max-height: 320px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--lp-bg);
+  color: var(--lp-soft);
+  font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow: auto;
+}
+
+.lp-lic-note {
+  margin: 0;
+  color: var(--lp-soft);
+  font-size: 13.5px;
+}
+
+.lp-lic-empty {
+  padding: 32px;
+  border-radius: 16px;
+  background: var(--lp-surface);
+  text-align: center;
+}
+
+.lp-lic-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 32px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: var(--lp-surface);
+}
+
+.lp-lic-foot p {
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .lp-lic-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lp-lic-stat:nth-child(2) {
+    border-right: 0;
+  }
+
+  .lp-lic-stat:nth-child(n + 3) {
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .lp-lic-assets {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-lic-row {
+    grid-template-columns: minmax(0, 1fr) auto 20px;
+    padding: 12px 14px;
+  }
+
+  .lp-lic-kind {
+    display: none;
+  }
+
+  .lp-lic-tabs {
+    width: 100%;
+  }
+
+  .lp-lic-tabs button {
+    flex: 1;
+  }
+}

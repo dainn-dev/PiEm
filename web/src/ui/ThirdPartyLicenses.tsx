@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { t, useLang } from '../i18n';
 
-interface LicenseComponent {
+export interface LicenseComponent {
   kind: 'asset' | 'rust' | 'npm';
   name: string;
   version: string;
@@ -25,7 +25,7 @@ interface LicenseComponent {
   texts: string[];
 }
 
-interface LicenseData {
+export interface LicenseData {
   counts: { rust: number; npm: number; assets: number; texts: number };
   components: LicenseComponent[];
   texts: Record<string, string>;
@@ -36,7 +36,8 @@ export const NOTICES_URL = `${BASE}THIRD_PARTY_NOTICES.txt`;
 export const AUDIVERIS_SOURCE_URL = 'https://github.com/Audiveris/audiveris';
 
 let dataPromise: Promise<LicenseData> | null = null;
-function loadLicenses(): Promise<LicenseData> {
+/** Nạp third-party-licenses.json một lần (dùng chung cho Cài đặt trong app và trang /licenses của landing). */
+export function loadLicenses(): Promise<LicenseData> {
   dataPromise ??= fetch(`${BASE}third-party-licenses.json`).then(async (r) => {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return (await r.json()) as LicenseData;
