@@ -301,8 +301,13 @@
 
   /* ---------------------------------------------------------- hero khoá / bài */
 
-  .lib-course-hero {
+  .lib-course-hero,
+  .lib-lesson-hero {
     padding: 22px 20px 44px;
+  }
+
+  .lib-lesson-hero-cta .lib-btn.primary.big {
+    min-height: 48px;
   }
 
   .lib-skills {

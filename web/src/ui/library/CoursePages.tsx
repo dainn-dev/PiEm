@@ -534,7 +534,7 @@ function ActivityRow({ nav, activity, index, onPlay }: { nav: LibraryNav; activi
           )}
         </div>
       </div>
-      <button type="button" className={`lib-btn${ap.best === null ? ' primary' : ''}`} onClick={onPlay}>
+      <button type="button" className="lib-btn" onClick={onPlay}>
         {ap.best === null && !challenge ? t('Bắt đầu') : t('Chơi')}
       </button>
     </li>

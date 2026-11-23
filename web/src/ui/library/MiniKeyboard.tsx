@@ -7,13 +7,15 @@ const WHITE_H = 84;
 const BLACK_W = 13;
 const BLACK_H = 52;
 
+// accent = đỏ dạ thương hiệu ("phím cần nhìn"), warn = vàng sao — khác hẳn màu tay (left/right) và phím đúng (ok),
+// vì một hình có thể dùng accent cùng left + right.
 const TONE_FILL: Record<Tone, string> = {
-  accent: '#38bdf8',
+  accent: '#ef5a5e',
   ok: '#4ade80',
-  warn: '#fbbf24',
+  warn: '#f2c94c',
   left: '#f59e0b',
   right: '#38bdf8',
-  muted: '#64748b',
+  muted: '#6b6a66',
 };
 
 export interface MiniKeyboardProps {
@@ -58,7 +60,7 @@ export function MiniKeyboard({ from, to, marks, nameOf, className }: MiniKeyboar
         const fill = mark?.tone ? TONE_FILL[mark.tone] : '#f4f1ea';
         return (
           <g key={midi}>
-            <rect x={x} y={0} width={WHITE_W} height={WHITE_H} rx={2.5} fill={fill} stroke="#1f2937" strokeWidth={1} opacity={mark?.tone === 'muted' ? 0.55 : 1} />
+            <rect x={x} y={0} width={WHITE_W} height={WHITE_H} rx={2.5} fill={fill} stroke="#1e1e21" strokeWidth={1} opacity={mark?.tone === 'muted' ? 0.55 : 1} />
             {midi % 12 === 0 && !mark && (
               <text x={x + WHITE_W / 2} y={WHITE_H - 7} textAnchor="middle" className="mini-kb-c">
                 C{Math.floor(midi / 12) - 1}
@@ -74,11 +76,11 @@ export function MiniKeyboard({ from, to, marks, nameOf, className }: MiniKeyboar
       })}
       {blacks.map(({ midi, x }) => {
         const mark = byMidi.get(midi);
-        const fill = mark?.tone ? TONE_FILL[mark.tone] : '#16181d';
+        const fill = mark?.tone ? TONE_FILL[mark.tone] : '#141416';
         const label = mark ? text(mark) : '';
         return (
           <g key={midi}>
-            <rect x={x} y={0} width={BLACK_W} height={BLACK_H} rx={2} fill={fill} stroke="#0b0c0f" strokeWidth={1} />
+            <rect x={x} y={0} width={BLACK_W} height={BLACK_H} rx={2} fill={fill} stroke="#0a0a0b" strokeWidth={1} />
             {label && (
               <text x={x + BLACK_W / 2} y={BLACK_H + 13} textAnchor="middle" className="mini-kb-label black">
                 {label}
