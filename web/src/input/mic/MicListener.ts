@@ -51,12 +51,13 @@ function load(): MicSettings {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<MicSettings> | null;
     return {
-      enabled: v?.enabled === true,
+      // Mặc định nghe qua micro (icon tai ở màn đàn); người dùng tắt (chuyển sang đàn MIDI) thì nhớ.
+      enabled: v?.enabled !== false,
       deviceId: typeof v?.deviceId === 'string' ? v.deviceId : null,
       sensitivity: v?.sensitivity === 'low' || v?.sensitivity === 'high' ? v.sensitivity : 'mid',
     };
   } catch {
-    return { enabled: false, deviceId: null, sensitivity: 'mid' };
+    return { enabled: true, deviceId: null, sensitivity: 'mid' };
   }
 }
 

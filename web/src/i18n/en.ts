@@ -1931,4 +1931,7 @@ export const EN = {
   "Ngôn ngữ, tài khoản, tiến độ học, nội dung bài học và cập nhật.": "Language, account, learning progress, lesson content and updates.",
   "Cài đặt về đàn (camera, tên nốt, bản nhạc, đàn MIDI, micro, âm thanh) nằm ở nút ⚙ trong màn đàn.": "Piano settings (camera, note names, sheet music, MIDI keyboard, microphone, sound) are under the ⚙ button on the piano screen.",
   "Cài đặt đàn": "Piano settings",
+  "Đang nghe qua micro — bấm để dùng đàn MIDI": "Listening through the microphone — click to use a MIDI keyboard",
+  "Đang dùng đàn MIDI — bấm để nghe qua micro": "Using a MIDI keyboard — click to listen through the microphone",
+  "Hiện/ẩn đàn 3D": "Show/hide the 3D piano",
 } as const satisfies Record<string, string>;

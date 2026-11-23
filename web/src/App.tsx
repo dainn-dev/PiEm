@@ -22,7 +22,7 @@ import { RotatePrompt } from './ui/RotatePrompt';
 import { setPianoLandscape } from './platform/orientation';
 import { isAndroid } from './platform';
 import { MidiStatusButton, loadPlayThrough } from './ui/MidiPanel';
-import { MicStatusButton } from './ui/MicPanel';
+import { EarButton } from './ui/MicPanel';
 import { TrainerCard, type BeginLesson } from './ui/NoteFinderPanel';
 import { Library, loadRoute, saveRoute, type LibraryActions, type PlayContext, type Route } from './ui/library/Library';
 import { PlayRibbon } from './ui/library/PlayRibbon';
@@ -108,6 +108,9 @@ const PIANO_MIN_SHARE = 0.3;
 /** Màn thấp (điện thoại ngang): chừa ít hơn để bản nhạc + nốt rơi còn đọc được. */
 const PIANO_MIN_SHARE_COMPACT = 0.24;
 const PIANO_MIN_SHARE_STACKED = 0.1;
+/** Nốt rơi chiếm tối đa chừng này chiều cao màn đàn (đàn 3D vẫn rõ); đàn đang ẩn thì không giới hạn. */
+const FALLING_MAX_SHARE = 0.3;
+const PIANO_VIEW_KEY = 'piem.piano.view';
 const TRAINER_MARK = 0xef5a5e;
 const TRAINER_HINT = 0xe0a800;
 const TRAINER_MARK_TEXT = '#b42318';
@@ -249,6 +252,16 @@ export function App() {
   const [score, setScore] = useState<LoadedScore>({ xml: null, omr: null });
   const [sheetPref, setSheetPref] = useState(loadSheetPref);
   const [fallingPref, setFallingPref] = useState(() => loadFlag(FALLING_KEY, false));
+  // Đàn 3D: 'auto' = hiện, trừ khi mở cùng lúc bản nhạc và nốt rơi (dải phím của nốt rơi thay cho đàn);
+  // 'hidden' / 'shown' = người dùng bấm nút Đàn 3D.
+  const [pianoPref, setPianoPref] = useState<'auto' | 'hidden' | 'shown'>(() => {
+    try {
+      const v = localStorage.getItem(PIANO_VIEW_KEY);
+      return v === 'hidden' || v === 'shown' ? v : 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
   const toggleFalling = useCallback(() => {
     setFallingPref((v) => {
       saveFlag(FALLING_KEY, !v);
@@ -670,6 +683,16 @@ export function App() {
   const fallingOpen = !composing && !!song && fallingPref;
   // Bản nhạc và nốt rơi hiện cùng lúc được: bản nhạc ở trên, nốt rơi xếp ngay dưới (vị trí do App đo, xem --falling-top).
   const sheetOpen = hasSheet && sheetPref;
+  const pianoHidden = !composing && (pianoPref === 'hidden' || (pianoPref === 'auto' && sheetOpen && fallingOpen && !trainerActive));
+  const togglePiano = useCallback(() => {
+    const next = pianoHidden ? 'shown' : 'hidden';
+    setPianoPref(next);
+    try {
+      localStorage.setItem(PIANO_VIEW_KEY, next);
+    } catch {
+      // bỏ qua
+    }
+  }, [pianoHidden]);
   const composeSheetOpen = composing && composeSheet;
   const toggleComposeSheet = useCallback(() => {
     setComposeSheet((v) => {
@@ -940,7 +963,7 @@ export function App() {
       // Thẻ Tìm phím nằm ngay dưới hàng trên cùng.
       app.style.setProperty('--top-bottom', `${Math.round(topBottom)}px`);
       // Màn thấp mở cả bản nhạc lẫn nốt rơi: dải phím của nốt rơi thay cho đàn 3D → chừa ít cho đàn.
-      const pianoShare = s.height <= 600 ? (sheet && falling ? PIANO_MIN_SHARE_STACKED : PIANO_MIN_SHARE_COMPACT) : PIANO_MIN_SHARE;
+      const pianoShare = pianoHidden ? 0 : s.height <= 600 ? (sheet && falling ? PIANO_MIN_SHARE_STACKED : PIANO_MIN_SHARE_COMPACT) : PIANO_MIN_SHARE;
       if (sheet) {
         // Bảng nằm ngay dưới hàng trên cùng, trải hết bề ngang (thẳng mép phải với nút Cài đặt).
         const gap = s.height <= 600 ? 4 : 8;
@@ -962,7 +985,9 @@ export function App() {
         const fTop = Math.round(above + gap);
         const dockTop = dock.getBoundingClientRect().top - s.top;
         app.style.setProperty('--falling-top', `${fTop}px`);
-        app.style.setProperty('--falling-max-h', `${Math.max(72, Math.round(dockTop - fTop - gap - pianoShare * s.height))}px`);
+        const fallingRoom = dockTop - fTop - gap - pianoShare * s.height;
+        const fallingMax = pianoHidden ? fallingRoom : Math.min(fallingRoom, FALLING_MAX_SHARE * s.height);
+        app.style.setProperty('--falling-max-h', `${Math.max(72, Math.round(fallingMax))}px`);
         if (!sheet) app.style.setProperty('--sheet-right', `${Math.round(Math.max(6, s.right - tr.right))}px`);
       }
       // Sáng tác + ẩn đàn 3D: màn hình Sáng tác kéo lên tới ngay dưới hàng trên cùng / bảng bản nhạc.
@@ -1000,7 +1025,7 @@ export function App() {
       ro.disconnect();
       sheet?.removeEventListener('sheetgeometry', update);
     };
-  }, [engine, sheetOpen, fallingOpen, trainerActive, composeView, composeSheetOpen, composePianoHiddenEff, composeLayout]);
+  }, [engine, sheetOpen, fallingOpen, trainerActive, composeView, composeSheetOpen, composePianoHiddenEff, composeLayout, pianoHidden]);
 
   // Dev hook cho test tự động (Playwright) và gỡ lỗi trong console.
   useEffect(() => {
@@ -1423,7 +1448,7 @@ export function App() {
   return (
     <div
       ref={appRef}
-      className={`app${(sheetOpen || fallingOpen) && !trainerActive ? ' sheet-open' : ''}${trainerActive ? ' finding' : ''}${composing ? ' composing' : ''}${composeSheetOpen ? ' sheet-open' : ''}`}
+      className={`app${(sheetOpen || fallingOpen) && !trainerActive ? ' sheet-open' : ''}${trainerActive ? ' finding' : ''}${composing ? ' composing' : ''}${composeSheetOpen ? ' sheet-open' : ''}${pianoHidden ? ' piano-hidden' : ''}`}
     >
       <div ref={hostRef} className="stage" />
       <header ref={hudRef} className="hud">
@@ -1450,8 +1475,8 @@ export function App() {
             thiếu chỗ thì thanh luyện tập xuống dòng dưới, vẫn căn phải. */}
         <div className="top-row">
           <div className="top-cluster">
-            {engine && <MicStatusButton mic={engine.mic} onOpen={() => openSettings('mic')} />}
             {engine && midiButton}
+            {engine && <EarButton mic={engine.mic} midiConnected={() => !!engine.midi.input} onOpenMidi={() => openSettings('midi')} />}
             {engine && !composing && <PracticeModeSwitch controller={engine.practice} />}
             <button
               type="button"
@@ -1562,6 +1587,7 @@ export function App() {
             onReview={score.omr ? reopenReview : null}
             metronome={engine.metronome}
             practice={engine.practice}
+            piano={{ hidden: pianoHidden, onToggle: togglePiano }}
             learn={
               <>
                 <FallingButton on={fallingOpen} disabled={!song} onClick={toggleFalling} />

@@ -238,6 +238,7 @@ body,
 }
 
 .top-right .top-cluster .btn.settings-btn,
+.top-right .top-cluster .btn.ear-btn,
 .top-right .top-cluster .btn.mic-btn {
   width: 40px;
   height: 40px;
@@ -3300,8 +3301,44 @@ kbd {
   height: calc(var(--sheet-fit-h, 160px) + 41px);
 }
 
+/* Nút tai (nghe qua micro): xanh khi đang nghe, vòng sáng theo mức âm; xám khi đang dùng đàn MIDI. */
+.btn.ear-btn {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+  color: var(--muted);
+}
+
+.btn.ear-btn.on {
+  color: #60a5fa;
+}
+
+.btn.ear-btn.error {
+  color: var(--danger);
+}
+
+.ear-level {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, #60a5fa 35%, transparent);
+  opacity: 0.15;
+  transition: transform 0.08s linear, opacity 0.08s linear;
+  pointer-events: none;
+}
+
+.btn.ear-btn svg {
+  position: relative;
+}
+
+/* Đàn 3D đang ẩn (nút Đàn 3D, hoặc mở cùng lúc bản nhạc + nốt rơi): bỏ cảnh 3D, các bảng dùng hết chỗ. */
+.app.piano-hidden .stage {
+  visibility: hidden;
+}
+
 /* Nốt rơi: xếp ngay dưới bảng bản nhạc (App đặt --falling-top / --falling-max-h theo đáy bảng và đỉnh dock). */
 .sheet-panel.falling-panel {
+  height: clamp(140px, 30vh, 300px);
   top: var(--falling-top, var(--sheet-top, 84px));
   max-height: var(--falling-max-h, none);
 }
@@ -4927,6 +4964,7 @@ kbd {
   }
 
   .top-right .top-cluster .btn.settings-btn,
+  .top-right .top-cluster .btn.ear-btn,
   .top-right .top-cluster .btn.mic-btn,
   .top-right .top-cluster .btn.midi-btn {
     width: 32px;
@@ -5091,4 +5129,9 @@ kbd {
   .sheet-panel.falling-panel {
     height: var(--falling-max-h, 100px);
   }
+}
+
+/* Đàn 3D ẩn: nốt rơi lấp hết phần chỗ còn lại. */
+.app.piano-hidden .sheet-panel.falling-panel {
+  height: var(--falling-max-h, 300px);
 }

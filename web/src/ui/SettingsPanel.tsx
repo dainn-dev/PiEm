@@ -26,6 +26,9 @@ export type SettingsSection = 'lang' | 'account' | 'view' | 'names' | 'progress'
  */
 export const PIANO_SECTIONS: ReadonlySet<SettingsSection> = new Set<SettingsSection>(['view', 'names', 'sheet', 'midi', 'mic', 'audio', 'keys']);
 
+/** Không hiện ở đâu nữa: Bản nhạc (nút ở thanh phát + đầu bảng), Nghe qua micro (nút tai cạnh nút đàn MIDI). */
+const REMOVED_SECTIONS: ReadonlySet<SettingsSection> = new Set<SettingsSection>(['sheet', 'mic']);
+
 /** Mục nào được vẽ (theo variant: ngăn ⚙ ở màn đàn hay trang Cài đặt). */
 const SectionFilter = createContext<(id: SettingsSection) => boolean>(() => true);
 
@@ -127,7 +130,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
   return (
     <>
       {!page && <div className={`settings-backdrop${open ? ' open' : ''}`} onPointerDown={onClose} aria-hidden="true" />}
-      <SectionFilter.Provider value={page ? (id) => !PIANO_SECTIONS.has(id) : (id) => PIANO_SECTIONS.has(id)}>
+      <SectionFilter.Provider value={page ? (id) => !PIANO_SECTIONS.has(id) : (id) => PIANO_SECTIONS.has(id) && !REMOVED_SECTIONS.has(id)}>
       <aside className={page ? 'settings settings-page' : `settings${open ? ' open' : ''}`} aria-label={t('Cài đặt')} aria-hidden={!open} inert={!open}>
         {!page && <header className="settings-head">
           <span className="settings-title">{t('Cài đặt đàn')}</span>

@@ -114,6 +114,63 @@ export function MicSettings({ mic }: { mic: MicListener }) {
 }
 
 /** Nút trạng thái micro (cạnh nút đàn MIDI), chỉ hiện khi đang bật nghe qua micro. */
+/**
+ * Nút tai ở màn đàn (cạnh nút đàn MIDI): xanh = đang nghe tiếng đàn qua micro (mặc định), vòng sáng theo mức âm.
+ * Bấm khi đang nghe → tắt micro, chuyển sang đàn MIDI (chưa kết nối đàn MIDI thì mở cài đặt đàn MIDI). Bấm khi đang
+ * tắt → nghe qua micro lại.
+ */
+export function EarButton({ mic, midiConnected, onOpenMidi }: { mic: MicListener; midiConnected: () => boolean; onOpenMidi: () => void }) {
+  useMic(mic);
+  const ringRef = useRef<HTMLSpanElement>(null);
+  const on = mic.settings.enabled;
+  useEffect(() => {
+    if (!on) return;
+    let raf = 0;
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
+      if (!ringRef.current) return;
+      const level = Math.max(0, Math.min(1, (mic.levelDb + 60) / 50));
+      ringRef.current.style.transform = `scale(${0.7 + level * 0.5})`;
+      ringRef.current.style.opacity = String(0.15 + level * 0.6);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [mic, on]);
+  const status = mic.status;
+  const error = on && status === 'error';
+  return (
+    <button
+      type="button"
+      className={`btn ear-btn${on ? ' on' : ''}${error ? ' error' : ''}`}
+      aria-pressed={on}
+      title={
+        error
+          ? `Micro: ${mic.error}`
+          : on
+            ? t('Đang nghe qua micro — bấm để dùng đàn MIDI')
+            : t('Đang dùng đàn MIDI — bấm để nghe qua micro')
+      }
+      onClick={(e) => {
+        e.currentTarget.blur();
+        if (on) {
+          mic.set({ enabled: false });
+          if (!midiConnected()) onOpenMidi();
+        } else mic.set({ enabled: true });
+      }}
+    >
+      {on && <span ref={ringRef} className="ear-level" aria-hidden />}
+      <IconEar />
+    </button>
+  );
+}
+
+const IconEar = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M6 9a6 6 0 1 1 12 0c0 3.2-2.3 4.3-3.4 5.9-.9 1.3-1 2.6-2.1 3.6A3 3 0 0 1 7.5 17" />
+    <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.6-1.6 2.1-1.6 3.6" />
+  </svg>
+);
+
 export function MicStatusButton({ mic, onOpen }: { mic: MicListener; onOpen: () => void }) {
   useMic(mic);
   const dotRef = useRef<HTMLSpanElement>(null);

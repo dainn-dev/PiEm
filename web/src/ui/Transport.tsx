@@ -40,6 +40,8 @@ interface TransportProps {
    * tập). Chế độ Nghe: hai nút tay bật/tắt tiếng như cũ.
    */
   practice?: PracticeController;
+  /** Nút bật / tắt đàn 3D (đàn đang ẩn: hidden = true). */
+  piano?: { hidden: boolean; onToggle: () => void };
 }
 
 /** Thanh điều khiển phát phía dưới: mở bài, phát/dừng, tua, tốc độ, loop A–B, tắt từng tay. */
@@ -55,6 +57,7 @@ export function Transport({
   metronome,
   learn,
   practice,
+  piano,
 }: TransportProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const compact = useMediaQuery(COMPACT_QUERY);
@@ -248,6 +251,11 @@ export function Transport({
               )}
               {!compact && metronome && <MetronomeButton controller={metronome} />}
               {learn}
+              {piano && (
+                <Btn title={t('Hiện/ẩn đàn 3D')} onClick={piano.onToggle} active={!piano.hidden}>
+                  <IconKeys /> {t('Đàn 3D')}
+                </Btn>
+              )}
             </div>
           </div>
           <input
@@ -480,6 +488,13 @@ const IconSheet = () => (
     <path d="M3 7h18M3 10.5h18M3 14h18M3 17.5h18" stroke="currentColor" strokeWidth="1.2" fill="none" opacity="0.7" />
     <ellipse cx="9" cy="15.8" rx="2.2" ry="1.6" fill="currentColor" transform="rotate(-20 9 15.8)" />
     <path d="M11 15.4V5.5l4 1.5" stroke="currentColor" strokeWidth="1.6" fill="none" />
+  </svg>
+);
+
+const IconKeys = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M8 5v9M12 5v9M16 5v9M8 14v5M12 14v5M16 14v5" />
   </svg>
 );
 
