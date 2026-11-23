@@ -2,8 +2,8 @@
 //! Claude rồi trả về **đề xuất** (người dùng tự Nhận / Bỏ trong màn hình kiểm tra — không bao giờ tự áp dụng).
 //!
 //! Điểm gọi, khoá API, mô hình **chỉ nằm trên máy chủ** (biến môi trường, PLAN.md → "AI soát bản nhận dạng PDF"):
-//! `ANTHROPIC_BASE_URL` (mặc định `https://api.anthropic.com`), `ANTHROPIC_API_KEY` (thiếu → 503 `ai_unavailable`,
-//! app ẩn nút), `PIEM_AI_MODEL` (mặc định `claude-opus-5-5`), `PIEM_AI_MONTHLY` (số ô mỗi tháng cho Pro, mặc định 300).
+//! `ANTHROPIC_BASE_URL` (mặc định `https://api.anthropic.com`), `ANTHROPIC_API_KEY` (gửi `x-api-key`) hoặc
+//! `ANTHROPIC_AUTH_TOKEN` (gửi `Authorization: Bearer`, vd qua proxy) — thiếu cả hai → 503 `ai_unavailable`, app ẩn nút; `PIEM_AI_MODEL` (mặc định `claude-opus-5-5`), `PIEM_AI_MONTHLY` (số ô mỗi tháng cho Pro, mặc định 300).
 //! App không biết gì về nhà cung cấp: bản desktop nhận dạng trên máy nên app tự cắt ảnh ô và gửi lên (máy chủ không có
 //! job OMR của nó).
 //!
@@ -49,6 +49,8 @@ const DEFAULT_MONTHLY: i64 = 300;
 pub struct AiConfig {
     pub base_url: String,
     pub api_key: Option<String>,
+    /// Khoá lấy từ `ANTHROPIC_AUTH_TOKEN` → gửi `Authorization: Bearer` thay vì `x-api-key`.
+    pub bearer: bool,
     pub model: String,
     /// Số ô được soát mỗi tháng (Pro / dùng thử).
     pub monthly: i64,
@@ -57,9 +59,14 @@ pub struct AiConfig {
 impl AiConfig {
     pub fn from_env() -> Self {
         let var = |k: &str| std::env::var(k).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+        let (api_key, bearer) = match var("ANTHROPIC_API_KEY") {
+            Some(k) => (Some(k), false),
+            None => (var("ANTHROPIC_AUTH_TOKEN"), true),
+        };
         Self {
             base_url: var("ANTHROPIC_BASE_URL").unwrap_or_else(|| "https://api.anthropic.com".into()),
-            api_key: var("ANTHROPIC_API_KEY"),
+            api_key,
+            bearer,
             model: var("PIEM_AI_MODEL").unwrap_or_else(|| "claude-opus-5-5".into()),
             monthly: var("PIEM_AI_MONTHLY").and_then(|v| v.parse().ok()).unwrap_or(DEFAULT_MONTHLY),
         }
@@ -381,10 +388,11 @@ async fn call_model(state: &AiState, req: &MeasureRequest, image_b64: &str) -> A
         }]
     });
     let url = format!("{}/v1/messages", state.cfg.base_url.trim_end_matches('/'));
+    let auth = if state.cfg.bearer { ("authorization", format!("Bearer {key}")) } else { ("x-api-key", key.to_string()) };
     let res = state
         .http
         .post(&url)
-        .header("x-api-key", key)
+        .header(auth.0, auth.1)
         .header("anthropic-version", "2023-06-01")
         .header("anthropic-beta", "server-side-fallback-2026-07-01")
         .json(&body)
@@ -396,7 +404,8 @@ async fn call_model(state: &AiState, req: &MeasureRequest, image_b64: &str) -> A
     if !status.is_success() {
         let msg = value.pointer("/error/message").and_then(Value::as_str).unwrap_or("không rõ");
         eprintln!("AI: {status} {msg}");
-        return Err(if status.as_u16() == 429 || status.as_u16() == 529 {
+        // 503: proxy báo dịch vụ phía sau đang giới hạn tần suất / quá tải.
+        return Err(if matches!(status.as_u16(), 429 | 503 | 529) {
             ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "Dịch vụ AI đang bận, thử lại sau ít phút.").coded("ai_busy")
         } else {
             upstream("Dịch vụ AI báo lỗi, thử lại sau.")

@@ -117,7 +117,8 @@ async fn main() {
     );
     state.clone().spawn_expiry();
 
-    // AI soát bản nhận dạng: điểm gọi / khoá / mô hình chỉ ở máy chủ (ANTHROPIC_BASE_URL, ANTHROPIC_API_KEY, PIEM_AI_MODEL).
+    // AI soát bản nhận dạng: điểm gọi / khoá / mô hình chỉ ở máy chủ (ANTHROPIC_BASE_URL, ANTHROPIC_API_KEY hoặc
+    // ANTHROPIC_AUTH_TOKEN, PIEM_AI_MODEL).
     let ai = piem_server::ai::AiConfig::from_env();
     match &ai.api_key {
         Some(_) => eprintln!("AI: {} qua {}", ai.model, ai.base_url),

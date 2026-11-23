@@ -68,7 +68,7 @@ async fn setup(base_url: &str, key: Option<&str>, monthly: i64) -> T {
     cfg.trust_proxy = true;
     cfg.content_dir = dir.join("content");
     let state = AccountState::new(cfg, db, Mailer::Log, GoogleVerifier::new(None));
-    let ai = AiConfig { base_url: base_url.into(), api_key: key.map(String::from), model: "claude-opus-5-5".into(), monthly };
+    let ai = AiConfig { base_url: base_url.into(), api_key: key.map(String::from), bearer: false, model: "claude-opus-5-5".into(), monthly };
     let app = piem_server::ai::router(AiState::new(ai, state.clone())).merge(account::router(state.clone()));
     T { app, state, dir }
 }
@@ -204,7 +204,7 @@ async fn pro_gets_validated_fix_cache_and_quota() {
 #[tokio::test]
 async fn upstream_errors_refund_and_bad_input_is_rejected() {
     let mock = Mock::default();
-    *mock.reply.lock().unwrap() = (529, json!({ "type": "error", "error": { "type": "overloaded_error", "message": "Overloaded" } }));
+    *mock.reply.lock().unwrap() = (503, json!({ "error": { "message": "[claude/claude-opus-5-5] [429]: rate_limit_error" } }));
     let base = start_mock(mock.clone()).await;
     let t = setup(&base, Some("sk-test"), 300).await;
     let tok = t.login("p@example.com").await;
