@@ -412,6 +412,7 @@ pub fn apply_successful_payment(
         params![user_id, new_expires, now],
     )?;
 
+    super::notify::emit(c, &user_id, &super::events::payment_ok(order_code), now)?;
     Ok(Some((Some(user_id), plan, true)))
 }
 
@@ -566,6 +567,7 @@ pub fn refund_order(c: &Connection, order_code: i64, note: Option<&str>, now: i6
         params![now, note, order_code],
     )?;
     let Some(uid) = user_id else { return Ok(Some(true)) };
+    super::notify::emit(c, &uid, &super::events::refunded(order_code), now)?;
     let ent: Option<(Option<i64>, Option<String>)> = c
         .query_row("SELECT expires, source FROM entitlements WHERE user_id = ?1", [&uid], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;

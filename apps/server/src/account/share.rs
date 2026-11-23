@@ -272,6 +272,7 @@ pub async fn add_collaborator(
     let now = state.now();
     let max = state.cfg.max_collaborators;
     let (em, owner_email) = (email.clone(), user.email.clone());
+    let owner_name = owner_email.clone();
     let (title, inserted) = state
         .db
         .call(move |c| {
@@ -291,6 +292,12 @@ pub async fn add_collaborator(
                 params![id, em, now],
             )? > 0;
             let title: String = tx.query_row("SELECT title FROM pieces WHERE id = ?1", [&id], |r| r.get(0))?;
+            if inserted {
+                let invitee: Option<String> = tx.query_row("SELECT id FROM users WHERE email = ?1", [&em], |r| r.get(0)).optional()?;
+                if let Some(uid) = invitee {
+                    super::notify::emit(&tx, &uid, &super::events::collab_invite(&owner_name, &title), now)?;
+                }
+            }
             tx.commit()?;
             Ok((title, inserted))
         })

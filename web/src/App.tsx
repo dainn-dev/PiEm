@@ -80,6 +80,9 @@ import { SyncActions } from './ui/compose/SyncActions';
 import { ShareDialog } from './ui/compose/ShareDialog';
 import { SharedView, clearShareLocation, getShareCodeFromLocation } from './ui/compose/SharedView';
 import { getSession, initSession, onSessionChange, requestCode, signInWithCode, signOut, type SessionState } from './account/session';
+import { startNotifications } from './notify/store';
+import { startLocalReminders } from './notify/local';
+import { startReminderSync } from './notify/prefs';
 import { startComposeSync } from './compose/sync';
 import { startProgressSync } from './learn/progressSync';
 import { autoConnect, createMidiService } from './input/midi';
@@ -890,6 +893,9 @@ export function App() {
     };
     const off = onSessionChange(apply);
     apply(getSession());
+    startNotifications();
+    startReminderSync();
+    startLocalReminders(engine.trainer);
     initSession()
       .then(apply)
       .catch((err) => console.warn('Không đọc được phiên đăng nhập', err));

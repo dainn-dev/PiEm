@@ -5,23 +5,32 @@ import {
   addAssignment,
   classAssignments,
   classMembers,
+  classSessions,
   createClass,
+  createClassSession,
   deleteAssignment,
   deleteClass,
+  deleteClassSession,
   isApiError,
   joinClass,
   leaveClass,
   listClasses,
   myAssignments,
+  mySchedule,
   regenerateClassCode,
   removeClassMember,
   updateClass,
+  updateClassSession,
   type Assignment,
   type ClassInfo,
   type ClassMember,
+  type ClassSession,
+  type ClassSessionInput,
   type JoinedClass,
   type MyAssignment,
+  type ScheduleOccurrence,
 } from '../../account/api';
+import { refreshClassReminders } from '../../notify/local';
 import { useSession } from '../../account/session';
 import { describeTarget, targetDone, targetGroups } from '../../learn/assignments';
 import { findLesson } from '../../learn/courses';
@@ -37,6 +46,60 @@ const DAY = 86_400_000;
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+const fmtTime = (ms: number) => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+/** "T5, 27 thg 11 · 18:00". */
+const fmtWhen = (ms: number) =>
+  `${new Date(ms).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(ms)}`;
+const WEEK = 7 * DAY;
+
+/** Các buổi của một lịch trong [from, to) (như `Session::occurrences` của máy chủ). */
+function occurrences(s: ClassSession, from: number, to: number): number[] {
+  if (!s.weekly) return s.startsAt >= from && s.startsAt < to && !s.skipped.includes(s.startsAt) ? [s.startsAt] : [];
+  const out: number[] = [];
+  for (let k = from > s.startsAt ? Math.ceil((from - s.startsAt) / WEEK) : 0; ; k++) {
+    const at = s.startsAt + k * WEEK;
+    if (at >= to || (s.until !== null && at > s.until)) break;
+    if (!s.skipped.includes(at)) out.push(at);
+  }
+  return out;
+}
+
+/** Buổi học 14 ngày tới của mọi lớp mình dạy / học; null khi chưa đăng nhập / chưa tải. */
+function useUpcoming(n: number): ScheduleOccurrence[] | null {
+  const session = useSession();
+  const signedIn = session.status === 'signedIn';
+  const [list, setList] = useState<ScheduleOccurrence[] | null>(null);
+  useEffect(() => {
+    if (!signedIn) return;
+    const ctrl = new AbortController();
+    mySchedule(undefined, undefined, { signal: ctrl.signal })
+      .then(setList)
+      .catch(() => setList(null));
+    return () => ctrl.abort();
+  }, [signedIn, n]);
+  return list;
+}
+
+function UpcomingClasses({ nav, list }: { nav: LibraryNav; list: ScheduleOccurrence[] }) {
+  return (
+    <ul className="lib-class-assigns lib-class-upcoming">
+      {list.slice(0, 6).map((o) => (
+        <li key={`${o.sessionId}-${o.startsAt}`} className="lib-class-assign">
+          <span className="lib-class-when">{fmtWhen(o.startsAt)}</span>
+          <span className="lib-class-assign-text">
+            <b>{o.className}</b>
+            <small>{[o.title, t('{m} phút', { m: o.durationMin }), o.note].filter(Boolean).join(' · ')}</small>
+          </span>
+          {o.role === 'teacher' && (
+            <button type="button" className="lib-btn tiny" onClick={() => nav.go({ tab: 'classes', classId: o.classId })}>
+              {t('Quản lý')}
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Mở mục được giao: bài học → trang bài; bài hát / bài tập → chơi luôn, xong về trang Lớp học. */
 export function openTarget(nav: LibraryNav, target: string): void {
@@ -115,6 +178,7 @@ export function ClassesPage({ nav }: { nav: LibraryNav }) {
   const [n, setN] = useState(0);
   const reload = () => setN((x) => x + 1);
   const mine = useMyAssignments();
+  const upcoming = useUpcoming(n);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -146,6 +210,13 @@ export function ClassesPage({ nav }: { nav: LibraryNav }) {
     <div className="lib-classes">
       <Head />
       {error && <p className="lib-class-error">{error}</p>}
+
+      {upcoming && upcoming.length > 0 && (
+        <>
+          <h2 className="lib-section-title">{t('Buổi học tới')}</h2>
+          <UpcomingClasses nav={nav} list={upcoming} />
+        </>
+      )}
 
       <h2 className="lib-section-title">{t('Bài được giao')}</h2>
       {mine.list && mine.list.length ? (
@@ -355,18 +426,31 @@ export function ClassDetailPage({ nav, classId }: { nav: LibraryNav; classId: st
   const [info, setInfo] = useState<ClassInfo | null>(null);
   const [members, setMembers] = useState<ClassMember[] | null>(null);
   const [assigns, setAssigns] = useState<Assignment[] | null>(null);
+  const [sessions, setSessions] = useState<ClassSession[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [n, setN] = useState(0);
   const reload = () => setN((x) => x + 1);
+  // Mở thẳng trang này lúc khởi động (route đã lưu, bấm thông báo): chờ phiên đăng nhập nạp xong rồi mới gọi máy chủ.
+  const signedIn = useSession().status === 'signedIn';
 
   useEffect(() => {
+    if (!signedIn) return;
     const ctrl = new AbortController();
     const o = { signal: ctrl.signal };
-    Promise.all([listClasses(o), classMembers(classId, o), classAssignments(classId, o)])
-      .then(([list, m, a]) => {
-        setInfo(list.teaching.find((c) => c.id === classId) ?? null);
+    listClasses(o)
+      .then(async (list) => {
+        const mine = list.teaching.find((c) => c.id === classId);
+        if (!mine) {
+          // Học trò mở từ thông báo: trang lớp của học trò là trang Lớp học.
+          if (list.joined.some((c) => c.id === classId)) nav.go({ tab: 'classes' });
+          else setError(t('Không tìm thấy lớp.'));
+          return;
+        }
+        const [m, a, s] = await Promise.all([classMembers(classId, o), classAssignments(classId, o), classSessions(classId, o)]);
+        setInfo(mine);
         setMembers(m);
         setAssigns(a);
+        setSessions(s);
         setError(null);
       })
       .catch((e) => {
@@ -374,7 +458,8 @@ export function ClassDetailPage({ nav, classId }: { nav: LibraryNav; classId: st
         setError(isApiError(e) && e.status === 404 ? t('Không tìm thấy lớp.') : errText(e));
       });
     return () => ctrl.abort();
-  }, [classId, n]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [classId, n, signedIn]);
 
   const act = (fn: () => Promise<unknown>) => () => {
     fn()
@@ -417,6 +502,17 @@ export function ClassDetailPage({ nav, classId }: { nav: LibraryNav; classId: st
             />
           </div>
         </header>
+      )}
+
+      {info && !info.archived && (
+        <SessionsSection
+          classId={classId}
+          sessions={sessions}
+          onChanged={() => {
+            reload();
+            refreshClassReminders();
+          }}
+        />
       )}
 
       <h2 className="lib-section-title">{t('Bài đã giao')}</h2>
@@ -550,7 +646,10 @@ function AssignForm({ classId, onAdded }: { classId: string; onAdded: () => void
         ))}
       </select>
       <input value={title} maxLength={80} placeholder={t('Tên hiển thị (tuỳ chọn)')} onChange={(e) => setTitle(e.target.value)} />
-      <input type="date" value={due} aria-label={t('Hạn')} onChange={(e) => setDue(e.target.value)} />
+      <div className="lib-class-date-wrap">
+        <span className="lib-class-date-label">{t('Hạn')}:</span>
+        <input type="date" value={due} aria-label={t('Hạn')} onChange={(e) => setDue(e.target.value)} />
+      </div>
       <input value={note} maxLength={200} placeholder={t('Lời dặn (tuỳ chọn)')} onChange={(e) => setNote(e.target.value)} />
       <button type="submit" className="lib-btn primary" disabled={busy || !target}>
         {t('Giao bài')}
@@ -560,3 +659,172 @@ function AssignForm({ classId, onAdded }: { classId: string; onAdded: () => void
   );
 }
 
+
+// ================================================================= lịch học (giáo viên)
+
+function SessionsSection({ classId, sessions, onChanged }: { classId: string; sessions: ClassSession[] | null; onChanged: () => void }) {
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const now = Date.now();
+  return (
+    <>
+      <h2 className="lib-section-title">{t('Lịch học')}</h2>
+      {sessions?.length ? (
+        <ul className="lib-class-assigns">
+          {sessions.map((s) => {
+            const next = occurrences(s, now, now + 60 * DAY).slice(0, 3);
+            if (editing === s.id) {
+              return (
+                <li key={s.id} className="lib-class-assign">
+                  <SessionForm
+                    classId={classId}
+                    initial={s}
+                    onDone={() => {
+                      setEditing(null);
+                      onChanged();
+                    }}
+                    onCancel={() => setEditing(null)}
+                  />
+                </li>
+              );
+            }
+            return (
+              <li key={s.id} className="lib-class-assign lib-class-session">
+                <span className="lib-class-assign-text">
+                  <b>{s.title || t('Buổi học')}</b>
+                  <small>
+                    {s.weekly
+                      ? s.until
+                        ? t('Hằng tuần từ {d}, tới {u} · {m} phút', { d: fmtWhen(s.startsAt), u: fmtDate(s.until), m: s.durationMin })
+                        : t('Hằng tuần từ {d} · {m} phút', { d: fmtWhen(s.startsAt), m: s.durationMin })
+                      : t('{d} · {m} phút', { d: fmtWhen(s.startsAt), m: s.durationMin })}
+                    {s.note ? ` · ${s.note}` : ''}
+                  </small>
+                  {s.weekly && next.length > 0 && (
+                    <span className="lib-class-next">
+                      {next.map((at) => (
+                        <ConfirmButton
+                          key={at}
+                          label={t('Nghỉ {d}', { d: fmtDate(at) })}
+                          confirm={t('Cho lớp nghỉ buổi {d}? Học sinh sẽ được báo.', { d: fmtWhen(at) })}
+                          onConfirm={async () => {
+                            await deleteClassSession(classId, s.id, at);
+                            onChanged();
+                          }}
+                        />
+                      ))}
+                    </span>
+                  )}
+                  {!s.weekly && next.length === 0 && <small>{t('Đã qua')}</small>}
+                </span>
+                <button type="button" className="lib-btn tiny" onClick={() => setEditing(s.id)}>
+                  {t('Sửa')}
+                </button>
+                <ConfirmButton
+                  label={t('Bỏ lịch')}
+                  confirm={s.weekly ? t('Bỏ cả lịch hằng tuần này? Học sinh sẽ được báo.') : t('Bỏ buổi học này? Học sinh sẽ được báo.')}
+                  onConfirm={async () => {
+                    await deleteClassSession(classId, s.id);
+                    onChanged();
+                  }}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        sessions && <p className="lib-empty">{t('Chưa có lịch học. Đặt lịch để học sinh được nhắc trước giờ học.')}</p>
+      )}
+      {adding ? (
+        <SessionForm
+          classId={classId}
+          onDone={() => {
+            setAdding(false);
+            onChanged();
+          }}
+          onCancel={() => setAdding(false)}
+        />
+      ) : (
+        <button type="button" className="lib-btn" onClick={() => setAdding(true)}>
+          {t('Thêm lịch học')}
+        </button>
+      )}
+    </>
+  );
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const dateInput = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+const timeInput = (ms: number) => {
+  const d = new Date(ms);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const DURATIONS = [30, 45, 60, 90, 120];
+
+function SessionForm({ classId, initial, onDone, onCancel }: { classId: string; initial?: ClassSession; onDone: () => void; onCancel: () => void }) {
+  const tomorrow = Date.now() + DAY;
+  const [date, setDate] = useState(dateInput(initial?.startsAt ?? tomorrow));
+  const [time, setTime] = useState(initial ? timeInput(initial.startsAt) : '18:00');
+  const [duration, setDuration] = useState(initial?.durationMin ?? 60);
+  const [weekly, setWeekly] = useState(initial?.weekly ?? true);
+  const [until, setUntil] = useState(initial?.until ? dateInput(initial.until) : '');
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const startsAt = new Date(`${date}T${time}:00`).getTime();
+      const body: ClassSessionInput = {
+        startsAt,
+        durationMin: duration,
+        title: title.trim() || undefined,
+        weekly,
+        // Lặp tới hết ngày đã chọn (giờ máy).
+        until: weekly && until ? new Date(`${until}T23:59:59`).getTime() : null,
+      };
+      if (initial) await updateClassSession(classId, initial.id, body);
+      else await createClassSession(classId, body);
+      onDone();
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="lib-card lib-class-form session"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <input type="date" value={date} required aria-label={t('Ngày học')} onChange={(e) => setDate(e.target.value)} />
+      <input type="time" value={time} required aria-label={t('Giờ học')} onChange={(e) => setTime(e.target.value)} />
+      <select value={duration} aria-label={t('Thời lượng')} onChange={(e) => setDuration(Number(e.target.value))}>
+        {DURATIONS.map((m) => (
+          <option key={m} value={m}>
+            {t('{m} phút', { m })}
+          </option>
+        ))}
+      </select>
+      <label className="lib-class-check">
+        <input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} /> {t('Lặp hằng tuần')}
+      </label>
+      {weekly && <input type="date" value={until} aria-label={t('Lặp tới ngày (tuỳ chọn)')} title={t('Lặp tới ngày (tuỳ chọn)')} onChange={(e) => setUntil(e.target.value)} />}
+      <input value={title} maxLength={80} placeholder={t('Tên buổi học (tuỳ chọn)')} onChange={(e) => setTitle(e.target.value)} />
+      <button type="submit" className="lib-btn primary" disabled={busy || !date || !time}>
+        {initial ? t('Lưu lịch') : t('Thêm lịch')}
+      </button>
+      <button type="button" className="lib-btn" onClick={onCancel}>
+        {t('Huỷ')}
+      </button>
+      {error && <small className="lib-class-error">{error}</small>}
+    </form>
+  );
+}

@@ -48,8 +48,11 @@ services:
       PIEM_TRUST_PROXY: "1"
       # Đồng bộ Khách hàng / Đơn hàng sang Strapi (cần PIEM_ADMIN_TOKEN giống CMS; không chạy CMS thì chỉ log lỗi kết nối).
       PIEM_CMS_URL: ${PIEM_CMS_URL:-http://cms:1337}
+      # Push: các khoá riêng chỉ nằm trên host triển khai, không nằm trong image / repo.
+      PIEM_FCM_SERVICE_ACCOUNT: ${PIEM_FCM_SERVICE_ACCOUNT:-/run/secrets/fcm-service-account.json}
     volumes:
       - piem-data:/data
+      - ${PIEM_FCM_SERVICE_ACCOUNT_HOST:-./secrets/fcm-service-account.json}:/run/secrets/fcm-service-account.json:ro
 
   # PostgreSQL riêng cho CMS. PiEm server vẫn dùng SQLite riêng trong piem-data.
   cms-db:

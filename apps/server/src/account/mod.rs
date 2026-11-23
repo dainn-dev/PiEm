@@ -30,6 +30,8 @@
 //! Mọi giới hạn Free / Pro chỉ áp khi `PIEM_CONTENT_OPEN` tắt ([`license::enforced`]). Sáng tác chỉ dành cho Pro: lưu bài,
 //! tạo link, mời sửa → Free 403 `pro_required`; đọc / danh sách / lịch sử / xoá bài, `GET /api/me/export`, tiến độ học
 //! (`/api/progress`) vẫn mở cho mọi gói.
+//! | `GET /api/notifications` · `POST /api/notifications/read` · `DELETE /api/notifications/{id}` · `/api/admin/broadcasts…` · `GET/PUT /api/me/notification-prefs` | hộp thư, tin quản trị gửi từ CMS, cài đặt nhắc luyện tập / giữ chuỗi (xem `notify.rs`) |
+//! | `GET/POST /api/classes/{id}/sessions` · `PUT/DELETE …/sessions/{sid}` · `GET /api/me/schedule` | lịch học của lớp (xem `schedule.rs`) |
 //! | `GET /api/content/catalog` · `GET /api/content/packs/{id}` · `PUT /api/content/publish` | nội dung học (xem `content.rs`) |
 
 pub mod admin;
@@ -51,6 +53,10 @@ mod limit;
 mod recaptcha;
 mod mail;
 pub mod mail_templates;
+pub mod notify;
+pub mod events;
+pub mod schedule;
+pub mod push;
 mod pieces;
 pub mod profile;
 mod progress;
@@ -130,6 +136,12 @@ pub struct Config {
     /// Google reCAPTCHA v2 (`PIEM_RECAPTCHA_SITE_KEY` + `PIEM_RECAPTCHA_SECRET`; xem `recaptcha.rs`). Chỉ bật khi có cả hai.
     pub recaptcha_site_key: Option<String>,
     pub recaptcha_secret: Option<String>,
+    /// VAPID ES256 private key dạng base64url không padding (Web Push).
+    pub vapid_private_key: Option<String>,
+    /// Subject VAPID, thường là `mailto:push@example.com`.
+    pub vapid_subject: String,
+    /// Tệp service-account Firebase dùng để lấy OAuth token gửi FCM HTTP v1.
+    pub fcm_service_account: Option<PathBuf>,
 }
 
 impl Config {
@@ -168,6 +180,9 @@ impl Config {
             cms_url: None,
             recaptcha_site_key: None,
             recaptcha_secret: None,
+            vapid_private_key: None,
+            vapid_subject: "mailto:push@piano.dainn.online".into(),
+            fcm_service_account: None,
         }
     }
 
@@ -193,6 +208,11 @@ impl Config {
             (None, None) => {}
             _ => eprintln!("CẢNH BÁO: cần cả PIEM_RECAPTCHA_SITE_KEY và PIEM_RECAPTCHA_SECRET — reCAPTCHA đang tắt"),
         }
+        cfg.vapid_private_key = env("PIEM_VAPID_PRIVATE_KEY");
+        if let Some(subject) = env("PIEM_VAPID_SUBJECT") {
+            cfg.vapid_subject = subject;
+        }
+        cfg.fcm_service_account = env("PIEM_FCM_SERVICE_ACCOUNT").map(PathBuf::from);
         if let Some(list) = env("PIEM_ADMIN_EMAILS") {
             cfg.admin_emails = list.split(',').filter_map(util::normalize_email).collect();
         }
@@ -331,6 +351,7 @@ impl AccountState {
                 c.execute("DELETE FROM pieces WHERE deleted = 1 AND deleted_at < ?1", [cutoff])?;
                 c.execute("DELETE FROM sessions WHERE expires < ?1", [now])?;
                 c.execute("DELETE FROM login_codes WHERE expires < ?1", [now])?;
+                notify::purge(c, now)?;
                 Ok(())
             })
             .await
@@ -380,6 +401,10 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/me/sessions", get(devices::list).delete(devices::revoke_others))
         .route("/api/me/sessions/{id}", delete(devices::revoke))
         .route("/api/me/export", get(export::export))
+        .route("/api/me/notification-prefs", get(notify::get_prefs).put(notify::put_prefs))
+        .route("/api/push/vapid-public-key", get(push::vapid_public_key))
+        .route("/api/push/web", put(push::register_web).delete(push::remove_web))
+        .route("/api/push/fcm", put(push::register_fcm).delete(push::remove_fcm))
         .route("/api/me/password", axum::routing::put(auth_password::change_password))
         .route("/api/pieces", get(pieces::list))
         .route("/api/pieces/{id}", get(pieces::get).put(pieces::put).delete(pieces::delete))
@@ -392,6 +417,9 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/pieces/{id}/collaborators", get(share::list_collaborators).post(share::add_collaborator))
         .route("/api/pieces/{id}/collaborators/{email}", delete(share::remove_collaborator))
         .route("/api/progress", get(progress::get).put(progress::put))
+        .route("/api/notifications", get(notify::list))
+        .route("/api/notifications/read", post(notify::read))
+        .route("/api/notifications/{id}", delete(notify::remove))
         .route("/api/classes", get(classes::list).post(classes::create))
         .route("/api/classes/join", post(classes::join))
         .route("/api/classes/{id}", patch(classes::update).delete(classes::delete))
@@ -401,6 +429,9 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/classes/{id}/members/{user_id}", delete(classes::remove_member))
         .route("/api/classes/{id}/assignments", get(classes::list_assignments).post(classes::add_assignment))
         .route("/api/classes/{id}/assignments/{aid}", delete(classes::delete_assignment))
+        .route("/api/classes/{id}/sessions", get(schedule::list).post(schedule::create))
+        .route("/api/classes/{id}/sessions/{sid}", put(schedule::update).delete(schedule::remove))
+        .route("/api/me/schedule", get(schedule::my_schedule))
         .route("/api/me/assignments", get(classes::my_assignments))
         .route("/api/license", get(license::get))
         .route("/api/license/trial", post(license::trial))
@@ -421,6 +452,10 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/admin/shares/{code}", delete(admin::remove_shared_content))
         .route("/api/admin/logs", get(admin::list_logs))
         .route("/api/admin/orders/{orderCode}/refund", post(billing::admin_refund))
+        .route("/api/admin/broadcasts", get(notify::admin_list).post(notify::admin_create))
+        .route("/api/admin/broadcasts/audience-count", post(notify::admin_audience_count))
+        .route("/api/admin/broadcasts/test", post(notify::admin_test))
+        .route("/api/admin/broadcasts/{id}/cancel", post(notify::admin_cancel))
         .route("/api/campaigns/active", get(campaign::get_active_campaign))
         .route("/api/content/catalog", get(content::catalog))
         .route("/api/content/packs/{id}", get(content::pack))

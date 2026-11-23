@@ -25,6 +25,9 @@ device only — **never recorded or sent**. You can remove it by clearing site d
 | One-time email sign-in code (hashed) | Email verification | 15 minutes |
 | Compositions and edit history; invited collaborators (email); share links | Sync, sharing, co-editing | Until you delete them; deleted pieces stay in the trash for 30 days |
 | Learning progress | Sync between devices | Until you delete your account |
+| In-app notifications: messages sent to you personally (new exercises, class schedule, Pro plan ending, sign-in on a new device — with the device / browser type taken from the User-Agent, password changes…), read / hidden state of announcements | Tell you about things concerning your account and classes | Personal messages 90 days; announcement state until you delete your account |
+| Reminder settings: practice schedule, streak reminder time, whether you get class emails | Share settings across your devices. Reminders are scheduled by your own device; the "remind me on this device" choice stays on that device | Until you delete your account |
+| Classes: classes, students, exercises, class times set by the teacher | Learning in a class, reminders before class | Until the teacher deletes the class / time, or you leave the class / delete your account |
 | PDF / image files sent for recognition (web) and results | Sheet-music recognition | 30 days |
 | Server technical logs (IP address, time, request path) | Security, abuse prevention, debugging | 30 days |
 | Pro orders: order code, plan, amount, status, time, email at purchase — **card / bank details are never stored** | Pro entitlement, receipts, refunds, accounting / tax obligations | For the period required by accounting and tax law, including after account deletion |
@@ -38,7 +41,9 @@ request), under Decree 13/2023/ND-CP. We do **not** process sensitive personal d
 - **Cloudflare** (tunnel / delivery network for https://piano.dainn.online) — forwards traffic.
 - **Google** — only if you choose Google sign-in.
 - **Resend** (email delivery service, servers abroad) — receives your email address and the message content to send
-  sign-in codes and co-editing invitations.
+  sign-in codes, co-editing invitations, payment receipts and notification emails: Pro plan ending / ended, sign-in on a
+  new device, password changed, share link removed, refunds; new exercises and class time changes / cancellations (can
+  be turned off in Settings → Notifications).
 - **jsDelivr** (CDN) — the app downloads instrument samples when a piece needs them; **GitHub** — update checks and
   downloads. These services see your IP address when serving files, not your account data.
 - **PayOS** (VietQR / bank-transfer payment gateway) — receives the order code, amount and plan description when you

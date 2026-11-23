@@ -483,6 +483,7 @@
   background: var(--surface-2);
   color: var(--lib-fg);
   font: inherit;
+  color-scheme: dark;
 }
 
 .lib-class-form.assign select {
@@ -491,6 +492,37 @@
 
 .lib-class-form.assign input {
   flex: 1 1 140px;
+}
+
+.lib-class-date-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--lib-fg);
+  font: inherit;
+  flex: 1 1 180px;
+  box-sizing: border-box;
+}
+
+.lib-class-date-label {
+  font-size: 13px;
+  color: var(--lib-muted);
+  white-space: nowrap;
+}
+
+.lib-class-date-wrap input[type='date'] {
+  flex: 1;
+  min-width: 0;
+  border: none !important;
+  background: transparent !important;
+  padding: 8px 0 !important;
+  color: inherit;
+  font: inherit;
+  color-scheme: dark;
 }
 
 .lib-class-list,
@@ -3146,3 +3178,368 @@
   background: rgba(248, 113, 113, 0.12);
   color: #fecaca;
 }
+
+/* ---------------------------------------------------------------- thông báo (chuông + hộp thư, ui/InboxPanel.tsx) */
+
+.lib-unread {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lib-appbar-btn .lib-unread {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  margin: 0;
+}
+
+.lib-inbox-back {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: flex-end;
+  background: var(--scrim);
+  animation: lib-fade 0.18s ease;
+}
+
+.lib-inbox {
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  height: 100%;
+  border-left: 1px solid var(--hairline);
+  background: var(--surface);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.45);
+  animation: lib-inbox-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes lib-inbox-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.lib-inbox-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) 16px 12px 20px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.lib-inbox-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+}
+
+.lib-inbox-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--lib-muted);
+  cursor: pointer;
+}
+
+.lib-inbox-close:hover {
+  background: var(--surface-2);
+  color: var(--lib-fg);
+}
+
+.lib-inbox-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 8px max(16px, env(safe-area-inset-bottom));
+}
+
+.lib-inbox-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  color: var(--lib-muted);
+  text-align: center;
+}
+
+.lib-inbox-empty p {
+  margin: 0;
+}
+
+.lib-inbox-error {
+  margin: 4px 8px 8px;
+  padding: 8px 12px;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  color: var(--lib-warn);
+  font-size: 13px;
+}
+
+.lib-inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lib-inbox-item {
+  position: relative;
+  border-radius: var(--r-lg);
+}
+
+.lib-inbox-item:hover,
+.lib-inbox-item.open {
+  background: var(--surface-2);
+}
+
+.lib-inbox-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 40px 12px 26px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--lib-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lib-inbox-dot {
+  position: absolute;
+  top: 18px;
+  left: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.lib-inbox-meta {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.lib-inbox-title {
+  font-weight: 500;
+}
+
+.lib-inbox-item.unread .lib-inbox-title {
+  font-weight: 700;
+}
+
+.lib-inbox-body {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--lib-muted);
+  font-size: 14px;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.lib-inbox-item.open .lib-inbox-body {
+  display: block;
+}
+
+.lib-inbox-img {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  margin: 6px 0;
+  border-radius: var(--r-lg);
+  object-fit: cover;
+}
+
+.lib-inbox-actions {
+  padding: 0 16px 12px 26px;
+}
+
+.lib-inbox-hide {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.lib-inbox-item:hover .lib-inbox-hide,
+.lib-inbox-item.open .lib-inbox-hide,
+.lib-inbox-hide:focus-visible {
+  opacity: 1;
+}
+
+.lib-inbox-hide:hover {
+  background: var(--surface-3);
+  color: var(--lib-fg);
+}
+
+.lib-inbox-more {
+  display: block;
+  margin: 12px auto 0;
+}
+
+/* Màn cảm ứng không có hover: luôn hiện nút ẩn. */
+@media (hover: none) {
+  .lib-inbox-hide {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- lịch học của lớp (ClassesPage: SessionsSection, UpcomingClasses) */
+
+.lib-class-form.session input,
+.lib-class-form.session select {
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--lib-fg);
+  font: inherit;
+  color-scheme: dark;
+}
+
+.lib-class-form.session input[type='date'],
+.lib-class-form.session input[type='time'] {
+  flex: 0 1 auto;
+}
+
+.lib-class-form.session input:not([type]) {
+  flex: 1 1 180px;
+}
+
+.lib-class-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lib-fg);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.lib-class-assign .lib-class-form {
+  flex: 1;
+  padding: 0;
+  background: none;
+}
+
+.lib-class-when {
+  flex: none;
+  min-width: 150px;
+  color: var(--lib-fg);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-class-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.lib-class-session > .lib-btn,
+.lib-class-session > .lib-class-confirm {
+  flex: none;
+}
+
+@media (max-width: 860px) {
+  .lib-class-upcoming .lib-class-assign {
+    flex-wrap: wrap;
+  }
+
+  .lib-class-when {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+}
+
+/* Banner cảnh báo gói Pro / Dùng thử sắp hết hạn */
+.lib-expiry-banner {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 24px;
+  background: var(--amber-3, #fef3c7);
+  color: var(--amber-11, #92400e);
+  border-bottom: 1px solid var(--amber-6, #fde68a);
+  font-size: 0.88rem;
+  font-weight: 500;
+  z-index: 10;
+}
+
+.lib-expiry-banner.urgent {
+  background: var(--red-3, #fee2e2);
+  color: var(--red-11, #991b1b);
+  border-bottom-color: var(--red-6, #fecaca);
+}
+
+.lib-expiry-renew {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  background: var(--amber-9, #d97706);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.lib-expiry-banner.urgent .lib-expiry-renew {
+  background: var(--red-9, #dc2626);
+}
+
+.lib-expiry-renew:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 860px) {
+  .lib-expiry-banner {
+    padding: 8px 16px;
+    font-size: 0.8rem;
+    gap: 10px;
+  }
+
+  .lib-expiry-renew {
+    padding: 4px 10px;
+    font-size: 0.78rem;
+  }
+}
+

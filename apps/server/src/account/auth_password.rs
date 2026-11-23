@@ -311,6 +311,7 @@ pub async fn reset_password(
                         None => VerifyOutcome::Expired,
                         Some(uid) => {
                             tx.execute("UPDATE users SET password_hash = ?1 WHERE id = ?2", params![hash, uid])?;
+                            super::notify::emit(&tx, &uid, &super::events::password_changed(now), now)?;
                             tx.execute("DELETE FROM sessions WHERE user_id = ?1", [&uid])?;
                             tx.execute("DELETE FROM login_codes WHERE email = ?1", [&email])?;
                             let user = load_user(&tx, &uid)?;
@@ -371,12 +372,13 @@ pub async fn change_password(
         }
     }
     let hash = password::hash(body.new_password).await?;
-    let (uid, keep) = (user.id.clone(), user.token_hash().to_vec());
+    let (uid, keep, now) = (user.id.clone(), user.token_hash().to_vec(), state.now());
     let updated = state
         .db
         .call(move |c| {
             let tx = c.transaction()?;
             tx.execute("UPDATE users SET password_hash = ?1 WHERE id = ?2", params![hash, uid])?;
+            super::notify::emit(&tx, &uid, &super::events::password_changed(now), now)?;
             tx.execute("DELETE FROM sessions WHERE user_id = ?1 AND token_hash != ?2", params![uid, keep])?;
             let u = load_user(&tx, &uid)?;
             tx.commit()?;

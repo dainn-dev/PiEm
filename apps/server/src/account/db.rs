@@ -308,6 +308,101 @@ const MIGRATIONS: &[&str] = &[
         used_at    INTEGER NOT NULL
     );
     "#,
+    // 12: thông báo (xem `notify.rs`): tin cá nhân, tin quản trị gửi từ CMS (một bản, đối tượng xét lúc đọc) và trạng
+    // thái đã đọc / đã ẩn của từng người với tin quản trị.
+    r#"
+    CREATE TABLE notifications (
+        id          TEXT PRIMARY KEY,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind        TEXT NOT NULL,
+        title_vi    TEXT NOT NULL,
+        body_vi     TEXT NOT NULL,
+        title_en    TEXT,
+        body_en     TEXT,
+        action      TEXT,
+        image_url   TEXT,
+        dedupe_key  TEXT,
+        created     INTEGER NOT NULL,
+        read_at     INTEGER
+    );
+    CREATE INDEX notifications_user ON notifications(user_id, created);
+    CREATE UNIQUE INDEX notifications_dedupe ON notifications(user_id, dedupe_key) WHERE dedupe_key IS NOT NULL;
+    CREATE TABLE broadcasts (
+        id           TEXT PRIMARY KEY,
+        kind         TEXT NOT NULL,
+        title_vi     TEXT NOT NULL,
+        body_vi      TEXT NOT NULL,
+        title_en     TEXT,
+        body_en      TEXT,
+        action       TEXT,
+        image_url    TEXT,
+        audience     TEXT NOT NULL,
+        send_at      INTEGER NOT NULL,
+        expires_at   INTEGER NOT NULL,
+        status       TEXT NOT NULL DEFAULT 'active',
+        recipients   INTEGER NOT NULL DEFAULT 0,
+        pushed_at    INTEGER,
+        created      INTEGER NOT NULL,
+        created_by   TEXT NOT NULL,
+        cancelled_at INTEGER,
+        cancelled_by TEXT
+    );
+    CREATE INDEX broadcasts_live ON broadcasts(status, send_at);
+    CREATE TABLE broadcast_reads (
+        broadcast_id TEXT NOT NULL REFERENCES broadcasts(id) ON DELETE CASCADE,
+        user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        read_at      INTEGER,
+        hidden       INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (broadcast_id, user_id)
+    );
+    CREATE INDEX broadcast_reads_user ON broadcast_reads(user_id);
+    "#,
+    // 13: cài đặt nhắc của tài khoản (lịch luyện tập, nhắc giữ chuỗi — JSON, xem `notify::Prefs`).
+    r#"
+    CREATE TABLE notification_prefs (
+        user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        data        TEXT NOT NULL,
+        updated     INTEGER NOT NULL
+    );
+    "#,
+    // 14: email kèm thông báo (`email_state`: pending → sent / failed / skipped, tác vụ định kỳ gửi) và lịch học của lớp
+    // (buổi một lần hoặc lặp hằng tuần tới `until`; `skipped` = JSON các buổi nghỉ, theo giờ bắt đầu ms — xem `schedule.rs`).
+    r#"
+    ALTER TABLE notifications ADD COLUMN email_state TEXT;
+    CREATE INDEX notifications_email ON notifications(email_state) WHERE email_state = 'pending';
+    CREATE TABLE class_sessions (
+        id           TEXT PRIMARY KEY,
+        class_id     TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+        starts_at    INTEGER NOT NULL,
+        duration_min INTEGER NOT NULL,
+        title        TEXT,
+        note         TEXT,
+        weekly       INTEGER NOT NULL DEFAULT 0,
+        until        INTEGER,
+        skipped      TEXT NOT NULL DEFAULT '[]',
+        created      INTEGER NOT NULL,
+        updated      INTEGER NOT NULL
+    );
+    CREATE INDEX class_sessions_class ON class_sessions(class_id);
+    "#,
+    // 15: kênh đẩy khi app / tab đã đóng: Web Push (endpoint + khoá mã hoá) và FCM Android (token).
+    // `push_state` chỉ áp dụng cho tin cá nhân; broadcasts dùng `pushed_at` để không đẩy lặp.
+    r#"
+    ALTER TABLE notifications ADD COLUMN push_state TEXT;
+    CREATE INDEX notifications_push ON notifications(push_state, created) WHERE push_state = 'pending';
+    CREATE TABLE push_subscriptions (
+        id          TEXT PRIMARY KEY,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        platform    TEXT NOT NULL,
+        endpoint    TEXT NOT NULL,
+        p256dh     TEXT,
+        auth        TEXT,
+        created     INTEGER NOT NULL,
+        updated     INTEGER NOT NULL,
+        UNIQUE (user_id, platform, endpoint)
+    );
+    CREATE INDEX push_subscriptions_user ON push_subscriptions(user_id);
+    "#,
 ];
 
 #[derive(Clone)]

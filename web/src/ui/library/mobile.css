@@ -372,6 +372,106 @@
     min-height: 36px;
     flex: none;
   }
+
+  /* ---------------------------------------------------------- lớp học (Classes) */
+
+  .lib-class-form.assign,
+  .lib-class-form.session {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .lib-class-form.assign select,
+  .lib-class-form.assign input,
+  .lib-class-form.assign .lib-class-date-wrap {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .lib-class-form.assign button[type='submit'] {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 4px;
+  }
+
+  .lib-class-form.session select,
+  .lib-class-form.session input:not([type='checkbox']) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .lib-class-form.session > button {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+
+  .lib-class-assign {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .lib-class-assign-text {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .lib-class-assign-text b {
+    font-size: 15px;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  .lib-class-assign-text small {
+    margin-top: 4px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  .lib-class-chip {
+    margin-top: 2px;
+  }
+
+  .lib-class-assign > .lib-btn {
+    margin-left: auto;
+  }
+
+  .lib-class-confirm {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--lib-line, rgba(255, 255, 255, 0.12));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .lib-class-confirm small {
+    flex: 1 1 100%;
+    font-size: 13px;
+    color: var(--danger, #f87171);
+    margin-bottom: 2px;
+  }
+
+  .lib-class-item {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .lib-class-item > span:first-child {
+    flex: 1 1 100%;
+    width: 100%;
+  }
 }
 
 /* Điện thoại dọc phổ thông: lưới bài hát / phương pháp 2 cột, bảng lớp học gọn. */

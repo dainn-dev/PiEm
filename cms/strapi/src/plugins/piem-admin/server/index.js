@@ -7,11 +7,13 @@
 const PLUGIN = 'piem-admin';
 const sync = require('./sync');
 
-/** Quyền: xem (thống kê, người dùng, báo cáo, nhật ký) · cấp / thu Pro · kiểm duyệt (bỏ qua báo cáo, gỡ link). */
+/** Quyền: xem (thống kê, người dùng, báo cáo, nhật ký, tin đã gửi) · cấp / thu Pro · kiểm duyệt (bỏ qua báo cáo, gỡ
+ *  link) · gửi / thu hồi thông báo tới người dùng app. */
 const ACTIONS = [
   { section: 'plugins', displayName: 'View PiEm admin', uid: 'read', pluginName: PLUGIN },
   { section: 'plugins', displayName: 'Grant / revoke Pro', uid: 'grant', pluginName: PLUGIN },
   { section: 'plugins', displayName: 'Moderate share links', uid: 'moderate', pluginName: PLUGIN },
+  { section: 'plugins', displayName: 'Send notifications', uid: 'notify', pluginName: PLUGIN },
 ];
 
 const policy = (uid) => ({
@@ -29,6 +31,11 @@ const routes = {
       { method: 'POST', path: '/reports/:id/dismiss', handler: 'admin.dismiss', config: policy('moderate') },
       { method: 'DELETE', path: '/shares/:code', handler: 'admin.removeShare', config: policy('moderate') },
       { method: 'GET', path: '/logs', handler: 'admin.logs', config: policy('read') },
+      { method: 'GET', path: '/broadcasts', handler: 'admin.broadcasts', config: policy('read') },
+      { method: 'POST', path: '/broadcasts', handler: 'admin.createBroadcast', config: policy('notify') },
+      { method: 'POST', path: '/broadcasts/audience-count', handler: 'admin.audienceCount', config: policy('notify') },
+      { method: 'POST', path: '/broadcasts/test', handler: 'admin.testBroadcast', config: policy('notify') },
+      { method: 'POST', path: '/broadcasts/:id/cancel', handler: 'admin.cancelBroadcast', config: policy('notify') },
     ],
   },
   // piem-server đẩy Khách hàng / Đơn hàng sang (POST /api/piem-admin/sync, Bearer PIEM_ADMIN_TOKEN — xem sync.js).
@@ -86,6 +93,13 @@ async function forward(ctx, method, path, body) {
 
 const enc = encodeURIComponent;
 
+/** Chỉ chuyển các trường của một tin (máy chủ PiEm kiểm tra chi tiết và trả lỗi rõ ràng). */
+const BROADCAST_FIELDS = ['kind', 'titleVi', 'bodyVi', 'titleEn', 'bodyEn', 'imageUrl', 'action', 'audience', 'sendAt', 'expiresAt'];
+function broadcastBody(ctx) {
+  const b = ctx.request.body ?? {};
+  return Object.fromEntries(BROADCAST_FIELDS.filter((k) => b[k] !== undefined && b[k] !== null && b[k] !== '').map((k) => [k, b[k]]));
+}
+
 const controllers = {
   admin: () => ({
     stats: (ctx) => forward(ctx, 'GET', '/api/admin/stats'),
@@ -105,6 +119,11 @@ const controllers = {
     dismiss: (ctx) => forward(ctx, 'POST', `/api/admin/reports/${enc(ctx.params.id)}/dismiss`),
     removeShare: (ctx) => forward(ctx, 'DELETE', `/api/admin/shares/${enc(ctx.params.code)}`),
     logs: (ctx) => forward(ctx, 'GET', '/api/admin/logs'),
+    broadcasts: (ctx) => forward(ctx, 'GET', '/api/admin/broadcasts'),
+    createBroadcast: (ctx) => forward(ctx, 'POST', '/api/admin/broadcasts', broadcastBody(ctx)),
+    audienceCount: (ctx) => forward(ctx, 'POST', '/api/admin/broadcasts/audience-count', { audience: ctx.request.body?.audience ?? {} }),
+    testBroadcast: (ctx) => forward(ctx, 'POST', '/api/admin/broadcasts/test', broadcastBody(ctx)),
+    cancelBroadcast: (ctx) => forward(ctx, 'POST', `/api/admin/broadcasts/${enc(ctx.params.id)}/cancel`, {}),
   }),
   sync: sync.controller,
 };

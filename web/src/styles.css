@@ -5154,3 +5154,84 @@ kbd {
 .app.piano-hidden .sheet-panel.falling-panel {
   height: var(--falling-max-h, 300px);
 }
+
+/* ---------------------------------------------------------------- Cài đặt → Thông báo (ui/NotificationSettings.tsx) */
+
+.notify-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notify-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.notify-row > .toggle {
+  flex: 1;
+  min-width: 0;
+}
+
+.notify-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notify-label {
+  font-size: 14px;
+}
+
+.notify-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.notify-day {
+  min-width: 40px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.notify-day.on {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-primary);
+}
+
+.notify-time {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  background: rgba(255, 245, 230, 0.06);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  color-scheme: dark;
+}
+
+.notify-days .notify-time {
+  margin-left: auto;
+}
+
+.notify-time:disabled {
+  opacity: 0.45;
+}
+
+.settings-note.warn {
+  color: var(--warning);
+}

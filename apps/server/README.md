@@ -108,6 +108,54 @@ người dùng đăng nhập có email trong `PIEM_ADMIN_EMAILS`. Không phải 
 | `POST /api/admin/reports/{id}/dismiss` | | 204 — báo cáo không vi phạm, giữ link |
 | `DELETE /api/admin/shares/{code}` | | 204 — gỡ link vi phạm, các báo cáo của link → đã xử lý |
 | `GET /api/admin/logs` | | `[{ id, adminEmail, action, target, details, createdAt }]` |
+| `GET /api/admin/broadcasts` | | `{ broadcasts: [{ id, kind, titleVi, bodyVi, titleEn, bodyEn, imageUrl, action, audience, sendAt, expiresAt, status, recipients, reads, created, createdBy, … }] }` (100 mới nhất) |
+| `POST /api/admin/broadcasts` | `{ kind, titleVi, bodyVi, titleEn?, bodyEn?, imageUrl?, action?, audience?, sendAt?, expiresAt? }` | 201 tin vừa tạo; không ai khớp đối tượng → 400 |
+| `POST /api/admin/broadcasts/audience-count` | `{ audience }` | `{ count }` |
+| `POST /api/admin/broadcasts/test` | như tạo tin | gửi bản thử cho chính người thao tác → `{ email }`; email chưa có tài khoản → 404 |
+| `POST /api/admin/broadcasts/{id}/cancel` | | thu hồi (tin biến khỏi mọi hộp thư); đã thu hồi → 409 |
+
+### Thông báo (`src/account/notify.rs`, migration 12)
+
+Hộp thư trong app (chuông 🔔): tin cá nhân (`notifications`, tạo bằng `notify::emit` có `dedupe_key`, giữ 90 ngày)
+gộp với tin quản trị gửi từ CMS (`broadcasts`, một bản cho mọi người; đối tượng — gói `free`/`trial`/`pro`, danh sách
+email — xét lúc đọc). Loại tin quản trị: `news` · `update` · `maintenance` · `promo`; hẹn giờ bằng `sendAt`, mặc định
+hiện 30 ngày (tối đa 1 năm). Tiêu đề / nội dung tiếng Việt bắt buộc, tiếng Anh tuỳ chọn (app gửi `?lang=`).
+
+| | | |
+|---|---|---|
+| `GET /api/notifications?lang=&before=&limit=` | | `{ items: [{ id, kind, title, body, action?, imageUrl?, created, read }], unread, more }` |
+| `POST /api/notifications/read` | `{ ids?: string[], all?: bool }` (≤ 200 mã) | `{ unread }` |
+| `DELETE /api/notifications/{id}` | | 204 — ẩn khỏi hộp thư của mình |
+| `GET /api/me/notification-prefs` | | `{ prefs: { practice: { days, time } \| null, streak: { on, time } }, updated }` (`updated` 0 = mặc định) |
+| `PUT /api/me/notification-prefs` | `{ practice, streak }` (`days` 0 = CN … 6 = T7, giờ `HH:MM` của máy) | `{ prefs, updated }` |
+
+`action`: `{ kind: 'url', url: 'https://…' }` · `{ kind: 'upgrade', promoCode? }` · `{ kind: 'course'|'lesson'|'song'|'class', id }` ·
+`{ kind: 'classes' }` · `{ kind: 'settings' }`.
+
+Cài đặt nhắc (migration 13): lịch luyện tập + nhắc giữ chuỗi của tài khoản, app tự hẹn giờ (máy chủ chỉ lưu để đồng bộ
+giữa các máy). Lưu tiến độ (`PUT /api/progress`) mà chuỗi ngày kết thúc hôm nay chạm 7 / 30 / 100 / 365 → tin cá nhân
+`streak_milestone` (mỗi chuỗi một lần mỗi mốc).
+
+Tin sự kiện (`src/account/events.rs`, nội dung vi + en): lớp học — bài giao mới (email theo cài đặt `emailClasses`),
+bài sắp tới hạn (≤ 24 giờ, chưa xong), bị cho rời lớp, lớp lưu trữ / bị xoá, học trò mới vào lớp (giáo viên); lịch học
+— lịch mới / đổi / nghỉ một buổi / bỏ lịch (email theo `emailClasses`), sắp tới giờ học (≤ 60 phút, cả giáo viên);
+tài khoản — Pro / dùng thử còn ≤ 3 ngày (email), còn 1 ngày, vừa hết (email), thanh toán xong, hoàn tiền (email),
+được cấp Pro; bảo mật — đăng nhập trên máy mới (`x-device-id` chưa có phiên trong khi tài khoản đang đăng nhập ở máy
+khác; email), đổi / đặt lại mật khẩu (email); sáng tác — được mời sửa chung, link chia sẻ bị gỡ (email).
+Email: tin có cờ email ghi `email_state = 'pending'`; tác vụ mỗi phút (`notify::run_jobs`, cũng nhắc buổi học / bài sắp
+hạn / gói sắp hết) gửi bằng mẫu `mail_templates::notice` → `sent` / `failed`; chưa cấu hình Resend / SMTP → `skipped`.
+
+### Lịch học (`src/account/schedule.rs`, migration 14)
+
+| | | |
+|---|---|---|
+| `GET /api/classes/{id}/sessions` | | `{ sessions: [{ id, startsAt, durationMin, title, note, weekly, until, skipped }] }` (giáo viên / học trò) |
+| `POST /api/classes/{id}/sessions` | `{ startsAt, durationMin, title?, note?, weekly?, until? }` | 201 lịch (chỉ giáo viên; 10 – 480 phút; `until` ≤ 1 năm; tối đa 50 lịch / lớp) |
+| `PUT /api/classes/{id}/sessions/{sid}` | như trên | lịch (đổi giờ / lặp → bỏ danh sách buổi nghỉ cũ) |
+| `DELETE /api/classes/{id}/sessions/{sid}?at=` | | 204 — có `at`: nghỉ buổi đó; không: bỏ cả lịch |
+| `GET /api/me/schedule?from=&to=` | | `{ occurrences: [{ classId, className, sessionId, startsAt, durationMin, title, note, role }] }` (mặc định 14 ngày, tối đa 62) |
+
+Chưa có đẩy (push) — xem "Kế hoạch: thông báo" trong PLAN.md.
 
 Giới hạn: bài ≤ 5 MB (nén gzip trong DB), 500 bài / người, 64 bè, 20 người mời / bài, 50 link / bài; lịch sử giữ 100
 bản mới nhất / bài và ≤ 32 MB / bài (mỗi lần PUT là một bản đầy đủ). Giới hạn tần suất (token bucket trong RAM) theo

@@ -241,6 +241,30 @@ impl ContentStore {
         self.current.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
+    /// Đếm nội dung có id mới trong bản phát hành, dùng để phát một tin N5. None = lần phát hành đầu tiên.
+    pub fn new_item_count(&self, raw_catalog: &[u8]) -> Option<usize> {
+        fn collect(v: &serde_json::Value, out: &mut std::collections::HashSet<String>) {
+            match v {
+                serde_json::Value::Object(map) => {
+                    if let Some(id) = map.get("id").and_then(serde_json::Value::as_str) {
+                        out.insert(id.to_string());
+                    }
+                    for child in map.values() { collect(child, out); }
+                }
+                serde_json::Value::Array(items) => for item in items { collect(item, out); },
+                _ => {}
+            }
+        }
+        let old = self.get()?;
+        let old_value: serde_json::Value = serde_json::from_slice(&old.catalog).ok()?;
+        let new_value: serde_json::Value = serde_json::from_slice(raw_catalog).ok()?;
+        let mut old_ids = std::collections::HashSet::new();
+        let mut new_ids = std::collections::HashSet::new();
+        collect(&old_value, &mut old_ids);
+        collect(&new_value, &mut new_ids);
+        Some(new_ids.difference(&old_ids).count())
+    }
+
     fn set(&self, rel: Release) {
         *self.current.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(rel));
     }
@@ -361,6 +385,7 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
     .map_err(ApiError::internal)?
     .map_err(|e| ApiError::internal(format!("ghi bản nội dung: {e}")))?;
     let (version, packs) = (rel.version.clone(), rel.packs.len());
+    let new_item_count = state.content.new_item_count(&rel.catalog);
     state.content.set(rel);
     eprintln!("nội dung: đã phát hành bản {version} ({packs} gói)");
     if let Some(p) = prices {
@@ -386,6 +411,23 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
             })
             .await?;
         eprintln!("CMS: đồng bộ {n_camp:?} chiến dịch, {n_promo:?} mã khuyến mãi");
+    }
+
+    if let Some(count) = new_item_count.filter(|n| *n > 0) {
+        let version_for_notice = version.clone();
+        let app_url = state.cfg.public_url.clone();
+        let notice_now = state.now();
+        state.db.call(move |c| {
+            let tx = c.transaction()?;
+            let mut st = tx.prepare("SELECT id FROM users")?;
+            let ids: Vec<String> = st.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+            drop(st);
+            for uid in ids {
+                super::notify::emit(&tx, &uid, &super::events::content_new(&version_for_notice, count, &app_url), notice_now)?;
+            }
+            tx.commit()?;
+            Ok(())
+        }).await?;
     }
 
     Ok(Json(json!({ "version": version, "packs": packs, "campaigns": n_camp, "promoCodes": n_promo, "prices": prices.is_some() })).into_response())

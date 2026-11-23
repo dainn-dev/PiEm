@@ -209,6 +209,26 @@ pub(crate) fn create_session(
         params![user_id, now],
     )?;
 
+    // Máy mới: tài khoản đang đăng nhập ở máy khác mà máy này chưa có phiên → tin + email bảo mật (lần đăng nhập đầu
+    // tiên của tài khoản không báo).
+    if let Some(did) = device_id.filter(|s| !s.is_empty()) {
+        let known: bool = c
+            .query_row("SELECT 1 FROM sessions WHERE user_id = ?1 AND device_id = ?2 LIMIT 1", params![user_id, did], |_| Ok(()))
+            .optional()?
+            .is_some();
+        let others: bool = c
+            .query_row(
+                "SELECT 1 FROM sessions WHERE user_id = ?1 AND (device_id IS NULL OR device_id != ?2) LIMIT 1",
+                params![user_id, did],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some();
+        if !known && others {
+            super::notify::emit(c, user_id, &super::events::new_device(user_agent, now), now)?;
+        }
+    }
+
     // 2. Nếu cùng device_id đã có phiên trên thiết bị này, xoá phiên cũ để thay phiên mới
     if let Some(did) = device_id.filter(|s| !s.is_empty()) {
         c.execute(

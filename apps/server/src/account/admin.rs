@@ -241,6 +241,14 @@ pub async fn admin_grant(
         .call(move |c| {
             let msg = license_grant(c, &target_email, &plan, days, now).map_err(|e| ApiError::bad_request(e))?;
             log_action(c, &admin_email, "grant", Some(&target_email), Some(&msg), now)?;
+            if plan == "pro" {
+                let uid: Option<String> = c
+                    .query_row("SELECT id FROM users WHERE email = ?1", [super::util::normalize_email(&target_email).unwrap_or_default()], |r| r.get(0))
+                    .optional()?;
+                if let Some(uid) = uid {
+                    super::notify::emit(c, &uid, &super::events::pro_granted(days), now)?;
+                }
+            }
             Ok(msg)
         })
         .await?;
@@ -516,7 +524,17 @@ pub async fn remove_shared_content(
         .db
         .call(move |c| {
             let tx = c.transaction()?;
+            let owner: Option<(String, String)> = tx
+                .query_row(
+                    "SELECT p.owner, COALESCE(s.title, p.title) FROM shares s JOIN pieces p ON p.id = s.piece_id WHERE s.code = ?1",
+                    [&cd],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
             let n = tx.execute("DELETE FROM shares WHERE code = ?1", [&cd])?;
+            if let (true, Some((uid, title))) = (n > 0, &owner) {
+                super::notify::emit(&tx, uid, &super::events::share_removed(title), now)?;
+            }
             if n > 0 {
                 tx.execute("UPDATE reports SET resolved = 1 WHERE share_code = ?1", [&cd])?;
                 log_action(&tx, &admin_email, "remove_share", Some(&cd), None, now)?;

@@ -1070,15 +1070,84 @@ Super Admin thấy form cấp Pro và thu hồi được, Biên tập không th�
 - Đăng ký kinh doanh / hoá đơn điện tử để nhận thanh toán ở Việt Nam (chặn L3).
 - Giá cụ thể (VND / USD) cho tháng / năm / mua đứt.
 
-## Kế hoạch: thông báo (chưa làm, lập 2026-11-23)
+## Kế hoạch: thông báo (đã làm N1–N3, lập 2026-11-23)
+
+### Trạng thái (2026-11-23)
+
+- **N1 xong (chưa phát hành)**: migration 12 (`notifications`, `broadcasts`, `broadcast_reads`), `account/notify.rs`
+  (hộp thư, `emit` có dedupe, tin quản trị: đối tượng theo gói / email xét lúc đọc, hẹn giờ, hết hạn, thu hồi, gửi thử
+  cho chính người soạn), xuất dữ liệu có thông báo, dọn tin cá nhân sau 90 ngày. CMS: tab **Notifications** trong
+  "PiEm · Quản trị" (quyền mới `Send notifications` — mặc định chỉ Super Admin, gán thêm cho vai trò khác trong Settings
+  → Roles). App: chuông 🔔 ở thanh bên (máy tính) / thanh trên (điện thoại) có số chưa đọc, hộp thư trượt từ phải,
+  bấm tin → đọc + mở rộng, nút hành động điều hướng (bài học, khoá học, bài hát, lớp, Cài đặt, bảng nâng cấp kèm mã, link).
+- Kiểm chứng: 4 test đơn vị + 6 test tích hợp (`tests/notifications.rs`); build trang admin Strapi; E2E máy chủ cục bộ
+  + Edge headless (desktop 1280 và điện thoại 412): 4 tin → số 4, đọc một tin → 3, nút "Mở bài học" sang đúng bài,
+  tiếng Anh dùng bản dịch của tin, đọc hết → 0, ẩn tin.
+- **N2 xong (chưa phát hành)**: `tauri-plugin-notification` (desktop + Android, quyền `notification:default`; web gọi
+  thẳng `plugin:notification|…` qua `@tauri-apps/api`, không thêm gói npm). Migration 13 `notification_prefs` +
+  `GET/PUT /api/me/notification-prefs` (lịch luyện tập: thứ + giờ; nhắc giữ chuỗi: bật/tắt + giờ — đồng bộ theo tài
+  khoản, bản sửa sau thắng); cờ "Nhắc trên thiết bị này" chỉ ở máy (mặc định bật trên Android, tắt nơi khác).
+  `notify/plan.ts` lập nhắc 7 ngày (hôm nay đã đạt mục tiêu → không nhắc tập hôm nay; nhắc chuỗi chỉ hôm nay / ngày mai
+  vì bỏ một ngày là đứt chuỗi); `notify/local.ts`: Android hẹn bằng AlarmManager (plugin tự hẹn lại sau khởi động máy;
+  không có quyền báo thức chính xác thì `setAndAllowWhileIdle`, lệch vài phút), máy tính / trình duyệt hẹn giờ trong
+  app và tới giờ thì xét lại tiến độ. Cài đặt → **Thông báo** (bật + xin quyền, giờ nhắc chuỗi, chọn ngày + giờ tập,
+  gửi thử). Máy chủ: lưu tiến độ mà chuỗi kết thúc hôm nay chạm 7 / 30 / 100 / 365 → tin chúc mừng vào hộp thư (dedupe
+  theo ngày bắt đầu chuỗi).
+- Kiểm chứng N2: 2 test tích hợp mới (cài đặt nhắc, mốc chuỗi) + 1 test đơn vị; 8 tình huống của `planReminders`
+  (esbuild + node); E2E Edge headless: bật nhắc → lịch lên máy chủ, gửi thử hiện thông báo, nhắc lịch luyện tập bật
+  đúng phút đã đặt khi tab mở; giao diện vi / en / điện thoại. `cargo build -p piem-desktop` + `licenses.mjs --check` qua.
+  **Chưa thử trên Android thật**: hẹn 2 phút → tắt app → nhận; khởi động lại máy → vẫn nhận; Android 13+ hỏi quyền.
+- **N3 xong (chưa phát hành)** — "lịch học" làm theo giả định: buổi học do giáo viên đặt cho lớp. Migration 14
+  (`notifications.email_state`, `class_sessions`); `schedule.rs` (lịch một lần / hằng tuần tới ngày, nghỉ từng buổi,
+  `/api/me/schedule`); `events.rs` (mọi câu chữ tin sự kiện, vi + en); `notify::run_jobs` mỗi phút: nhắc buổi học ≤ 60
+  phút, bài giao ≤ 24 giờ chưa xong, Pro / dùng thử còn 3 / 1 ngày / vừa hết, rồi gửi email đang chờ (mẫu
+  `mail_templates::notice`). Gắn sự kiện: giao bài, rời / lưu trữ / xoá lớp, vào lớp, lịch học, thanh toán, hoàn tiền,
+  cấp Pro, máy mới, đổi mật khẩu, mời sửa chung, gỡ link. Cài đặt nhắc thêm `emailClasses` (Cài đặt → Thông báo →
+  "Email về lớp học"). App: trang lớp của giáo viên có **Lịch học** (thêm / sửa / nghỉ buổi / bỏ), trang Lớp học có
+  **Buổi học tới**; máy tự nhắc 30 phút trước buổi học (Android hẹn sẵn, nơi khác khi app mở); hộp thư có nhãn nhóm
+  (Lớp học, Tài khoản, Bảo mật…); học trò bấm tin lớp → trang Lớp học. Chính sách quyền riêng tư (vi + en) thêm thông
+  báo, cài đặt nhắc, lịch học, các thư Resend gửi.
+- Sửa lỗi có từ trước: mở app thẳng vào trang một lớp (route đã lưu) làm **đăng xuất** người dùng — request gửi trước
+  khi phiên nạp xong bị 401 rồi `api.ts` bỏ phiên. Giờ chỉ bỏ phiên khi request đó có mang phiên; trang lớp chờ đăng nhập.
+- Kiểm chứng N3: 5 test tích hợp (`tests/events.rs`: sự kiện lớp + cài đặt email, lịch học CRUD + `/api/me/schedule` +
+  nhắc 60 phút một lần, bài sắp hạn chỉ cho học trò chưa xong, gói hết hạn 3/1/0 + email, máy mới / mật khẩu / cấp Pro)
+  + test đơn vị (lặp tuần, nhãn thiết bị, mẫu thư); `planReminders` thêm 2 tình huống buổi học; E2E Edge hai tài khoản:
+  giáo viên thêm lịch qua form + nghỉ một buổi, học trò thấy "Buổi học tới", nhận 3 tin, bấm "Mở lớp học" về trang Lớp
+  học; điện thoại 412 px.
+- Firebase: dự án `piem-515609`, khoá tài khoản dịch vụ `piem-fcm-sender` đã chép lên Pi
+  (`~/piem-web/secrets/fcm-service-account.json`, chưa gắn vào container); `google-services.json` chưa tải về.
+
+### N4–N5 (đã có một phần trong code, chưa phát hành; cập nhật 2026-11-23)
+
+- **Đã triển khai trong code, chưa deploy/phát hành**: server Web Push (VAPID), API đăng ký/huỷ subscription trình duyệt,
+  service worker nhận và mở tin; hàng đợi gửi push cho tin cá nhân và broadcast; nội dung mới từ CMS phát sinh tin sau khi
+  publish; nhắc quay lại sau 3/7 ngày; tổng kết tuần cho học trò và giáo viên; email nhắc Pro/dùng thử ở mốc còn 3 ngày,
+  còn 1 ngày và vừa hết hạn. Cảnh báo còn 1 ngày có cả tin trong hộp thư và email.
+- **Chưa triển khai — FCM native Android**: chưa có `google-services.json`, Gradle/Firebase Messaging, dịch vụ nhận tin và
+  cầu nối lấy token/đăng ký token từ app. Backend có endpoint và sender FCM HTTP v1, nhưng chưa thể gửi tới app Android;
+  file service-account trên Pi cũng chưa được mount vào container. Không đưa khoá Firebase vào git.
+- **Chưa xác minh trên môi trường thật**: chưa cấu hình/kiểm tra VAPID production, chưa thử push khi trình duyệt đóng,
+  chưa thử FCM Android; Web Push hiện mới kiểm tra kiểu dữ liệu/build, không thay cho kiểm thử end-to-end với trình duyệt
+  và subscription thật.
+- **N5 cần hoàn thiện trước khi coi là hoàn tất**:
+  - Tổng kết tuần đang được xét mỗi phút và dựa vào dedupe để tránh gửi trùng, chưa có cổng chạy đúng một lần/tuần.
+  - Tổng kết giáo viên có thể đếm trùng học trò và số phút khi một học trò ở nhiều lớp.
+  - Phát hiện nội dung mới so sánh ID lồng nhau toàn bộ catalog, không giới hạn rõ loại bài học/bài hát; gửi cho mọi tài khoản,
+    chưa có tuỳ chọn đối tượng hoặc bật/tắt thông báo xuất bản trong CMS. Hành động tin hiện mở URL web app, chưa điều hướng
+    tới đúng mục nội dung trong app.
+- **Tài liệu còn thiếu**: cập nhật README server và chính sách quyền riêng tư vi/en về Web Push/FCM, subscription, nhắc quay lại,
+  tổng kết tuần và tin nội dung mới.
+- **Kiểm thử**: `cargo test -p piem-server` pass (65 test) và `npm --prefix web run typecheck` pass ngày 2026-11-23.
+  Chưa có kiểm thử tích hợp chuyên biệt cho đăng ký/huỷ push, xoá subscription hỏng, các nhắc N5, dedupe nội dung mới,
+  cũng chưa kiểm chứng gửi push thực tế.
+- **Chưa commit, chưa deploy**. Phát hành N4/N5 cần xử lý các mục trên, cấu hình bí mật ngoài repo, cập nhật tài liệu,
+  sao lưu dữ liệu theo quy trình hiện có và kiểm thử sau deploy.
 
 ### Hiện trạng
 
-- Chưa có thông báo nào. Đang có: popup chiến dịch (`campaigns`, CMS → `cms.mjs release` → `PUT /api/content/publish`),
-  email (Resend / SMTP, `mail_templates.rs` vi/en), lớp học + bài giao có hạn (`classes.rs`), chuỗi ngày tính được ở
-  máy chủ từ bản tiến độ đồng bộ (`classes::summarize`, giờ Việt Nam, cùng quy tắc `Trainer.today()`).
-- Thiếu: Tauri chưa có `tauri-plugin-notification`; web chưa có service worker; `users` chưa có ngôn ngữ / múi giờ;
-  lớp học chưa có **lịch buổi học** (chỉ có hạn bài giao).
+- N1–N5 đã có phần lớn tính năng trong working tree nhưng **chưa phát hành**. N4 chỉ hoàn chỉnh cho trình duyệt khi server
+  production được cấu hình VAPID; FCM native Android chưa hoàn chỉnh. Xem mục **N4–N5** ở trên để biết các phần còn thiếu.
+- Các nội dung dưới đây mô tả thiết kế ban đầu; nếu khác với mục trạng thái N1–N5 mới nhất thì ưu tiên trạng thái mới.
 
 ### Loại thông báo
 

@@ -200,8 +200,11 @@ async function call(method: string, path: string, opts: CallOptions = {}, retrie
   const serverMsg = typeof body?.error === 'string' ? body.error : null;
 
   if (res.status === 401) {
-    // Phiên hết hạn / bị thu hồi (đăng xuất ở máy khác, xoá tài khoản): bỏ phiên ở máy này.
-    if (auth && getState().status === 'signedIn') clearSession();
+    // Phiên hết hạn / bị thu hồi (đăng xuất ở máy khác, xoá tài khoản): bỏ phiên ở máy này. Chỉ khi chính request này
+    // mang phiên (token, hoặc cookie khi phiên là cookie): request gửi lúc phiên chưa nạp xong (vd trang mở thẳng lúc khởi
+    // động) mà về sau khi đã đăng nhập thì không được đăng xuất người dùng.
+    const sentSession = token !== null || (credentials !== 'omit' && getState().via === 'cookie');
+    if (auth && sentSession && getState().status === 'signedIn') clearSession();
     throw new ApiError(401, auth ? t('Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.') : (serverMsg ?? t('Chưa đăng nhập')), body);
   }
   if (res.status === 429) {
@@ -676,4 +679,157 @@ export async function deleteAssignment(id: string, aid: string, opts?: RequestOp
 }
 export async function myAssignments(opts?: RequestOptions): Promise<MyAssignment[]> {
   return (await json<{ assignments: MyAssignment[] }>('GET', '/api/me/assignments', opts)).assignments;
+}
+
+// --- Thông báo (hộp thư trong app) — xem apps/server/src/account/notify.rs ---------------------------------------------
+
+/** Bấm vào tin thì làm gì (máy chủ đã kiểm tra: link luôn là https://, mã chỉ gồm chữ / số / `._:-`). */
+export type NotificationAction =
+  | { kind: 'url'; url: string }
+  | { kind: 'upgrade'; promoCode?: string }
+  | { kind: 'course' | 'lesson' | 'song' | 'class'; id: string }
+  | { kind: 'classes' }
+  | { kind: 'settings' };
+
+export interface InboxItem {
+  /** `n_…` tin cá nhân, `b_…` tin quản trị gửi từ CMS. */
+  id: string;
+  /** Tin quản trị: news · update · maintenance · promo; tin cá nhân: loại sự kiện (vd class_assignment). */
+  kind: string;
+  /** Đã chọn theo ngôn ngữ của app (thiếu bản tiếng Anh thì là tiếng Việt). */
+  title: string;
+  body: string;
+  action?: NotificationAction;
+  imageUrl?: string;
+  created: number;
+  read: boolean;
+}
+
+export interface InboxPage {
+  items: InboxItem[];
+  /** Tổng số tin chưa đọc (cả những tin ngoài trang này). */
+  unread: number;
+  /** Còn tin cũ hơn: gọi lại với `before` = `created` của tin cuối. */
+  more: boolean;
+}
+
+export function listNotifications(before?: number, opts?: RequestOptions): Promise<InboxPage> {
+  const q = new URLSearchParams({ lang: getLang(), limit: '30' });
+  if (before !== undefined) q.set('before', String(before));
+  return json('GET', `/api/notifications?${q}`, opts);
+}
+
+/** Đánh dấu đã đọc (`ids`, hoặc `all`) → số tin chưa đọc còn lại. */
+export async function markNotificationsRead(target: { ids: string[] } | { all: true }, opts?: RequestOptions): Promise<number> {
+  return (await json<{ unread: number }>('POST', '/api/notifications/read', { ...opts, body: target })).unread;
+}
+
+export async function deleteNotification(id: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', `/api/notifications/${enc(id)}`, opts);
+}
+
+/** Cài đặt nhắc của tài khoản (đồng bộ giữa các máy) — như `notify::Prefs` của máy chủ. */
+export interface NotificationPrefs {
+  /** Lịch luyện tập: thứ trong tuần (0 = Chủ nhật … 6 = Thứ bảy, như Date.getDay()) + giờ "HH:MM"; null = không đặt. */
+  practice: { days: number[]; time: string } | null;
+  /** Nhắc giữ chuỗi ngày khi tới giờ mà hôm nay chưa đạt mục tiêu. */
+  streak: { on: boolean; time: string };
+  /** Email khi có bài giao mới / lịch học đổi (email tài khoản, bảo mật luôn gửi). */
+  emailClasses: boolean;
+}
+
+export interface StoredPrefs {
+  prefs: NotificationPrefs;
+  /** ms; 0 = chưa lưu lần nào trên máy chủ. */
+  updated: number;
+}
+
+export function getNotificationPrefs(opts?: RequestOptions): Promise<StoredPrefs> {
+  return json('GET', '/api/me/notification-prefs', opts);
+}
+
+export function putNotificationPrefs(prefs: NotificationPrefs, opts?: RequestOptions): Promise<StoredPrefs> {
+  return json('PUT', '/api/me/notification-prefs', { ...opts, body: prefs });
+}
+
+// --- Push khi app / tab đã đóng (N4) -------------------------------------------------------------------------------
+
+export interface PushConfig { publicKey: string | null; }
+
+export function getPushConfig(opts?: RequestOptions): Promise<PushConfig> {
+  return json('GET', '/api/push/vapid-public-key', { ...opts, auth: false });
+}
+
+export function registerWebPush(body: { endpoint: string; keys: { p256dh: string; auth: string } }, opts?: RequestOptions): Promise<{ ok: boolean }> {
+  return json('PUT', '/api/push/web', { ...opts, body });
+}
+
+export async function removeWebPush(endpoint: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', '/api/push/web', { ...opts, body: { endpoint } });
+}
+
+export function registerFcmPush(token: string, opts?: RequestOptions): Promise<{ ok: boolean }> {
+  return json('PUT', '/api/push/fcm', { ...opts, body: { token } });
+}
+
+export async function removeFcmPush(token: string, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', '/api/push/fcm', { ...opts, body: { token } });
+}
+
+// --- Lịch học của lớp — xem apps/server/src/account/schedule.rs ---------------------------------------------------------
+
+export interface ClassSession {
+  id: string;
+  /** Giờ bắt đầu buổi đầu (ms). */
+  startsAt: number;
+  durationMin: number;
+  title: string | null;
+  note: string | null;
+  /** Lặp hằng tuần (tới `until` nếu có). */
+  weekly: boolean;
+  until: number | null;
+  /** Giờ bắt đầu các buổi được nghỉ. */
+  skipped: number[];
+}
+
+export interface ClassSessionInput {
+  startsAt: number;
+  durationMin: number;
+  title?: string;
+  note?: string;
+  weekly?: boolean;
+  until?: number | null;
+}
+
+export interface ScheduleOccurrence {
+  classId: string;
+  className: string;
+  sessionId: string;
+  startsAt: number;
+  durationMin: number;
+  title: string | null;
+  note: string | null;
+  role: 'teacher' | 'student';
+}
+
+export async function classSessions(id: string, opts?: RequestOptions): Promise<ClassSession[]> {
+  return (await json<{ sessions: ClassSession[] }>('GET', `/api/classes/${enc(id)}/sessions`, opts)).sessions;
+}
+export function createClassSession(id: string, s: ClassSessionInput, opts?: RequestOptions): Promise<ClassSession> {
+  return json('POST', `/api/classes/${enc(id)}/sessions`, { ...opts, body: s });
+}
+export function updateClassSession(id: string, sid: string, s: ClassSessionInput, opts?: RequestOptions): Promise<ClassSession> {
+  return json('PUT', `/api/classes/${enc(id)}/sessions/${enc(sid)}`, { ...opts, body: s });
+}
+/** `at`: nghỉ một buổi (giờ bắt đầu của buổi đó); không có: bỏ cả lịch. */
+export async function deleteClassSession(id: string, sid: string, at?: number, opts?: RequestOptions): Promise<void> {
+  await call('DELETE', `/api/classes/${enc(id)}/sessions/${enc(sid)}${at !== undefined ? `?at=${at}` : ''}`, opts);
+}
+/** Các buổi học trong [from, to) của mọi lớp đang mở mình dạy / học (mặc định 14 ngày tới, tối đa 62 ngày). */
+export async function mySchedule(from?: number, to?: number, opts?: RequestOptions): Promise<ScheduleOccurrence[]> {
+  const q = new URLSearchParams();
+  if (from !== undefined) q.set('from', String(from));
+  if (to !== undefined) q.set('to', String(to));
+  const qs = q.toString();
+  return (await json<{ occurrences: ScheduleOccurrence[] }>('GET', `/api/me/schedule${qs ? `?${qs}` : ''}`, opts)).occurrences;
 }

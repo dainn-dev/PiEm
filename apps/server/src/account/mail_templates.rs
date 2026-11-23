@@ -348,9 +348,38 @@ pub fn invite(owner: &str, title: &str, to: &str, app_url: &str) -> Mail {
     }
 }
 
+/// Thư kèm một thông báo trong app (bài giao mới, gói sắp hết hạn, đăng nhập mới…): tiêu đề + nội dung hai thứ tiếng,
+/// nút mở PiEm. Nội dung là chữ thuần (xuống dòng giữ nguyên).
+pub fn notice(title_vi: &str, body_vi: &str, title_en: Option<&str>, body_en: Option<&str>, app_url: &str) -> Mail {
+    let para = |s: &str| s.split('\n').filter(|l| !l.trim().is_empty()).map(|l| p(&esc(l))).collect::<String>();
+    let vi = [h1(&esc(title_vi)), para(body_vi), button(app_url, "Mở PiEm")].concat();
+    let en_text = match (title_en, body_en) {
+        (Some(t), Some(b)) => format!("{t}. {b}"),
+        (Some(t), None) => t.to_string(),
+        _ => String::new(),
+    };
+    let en = if en_text.is_empty() { String::new() } else { en_block(&esc(&en_text)) };
+    Mail {
+        subject: title_vi.to_string(),
+        text: format!(
+            "{title_vi}\n\n{body_vi}\n\nMở PiEm: {app_url}\n{en}",
+            en = if en_text.is_empty() { String::new() } else { format!("\n---\n{en_text}\n") }
+        ),
+        html: layout(body_vi.lines().next().unwrap_or(title_vi), &vi, &en, app_url),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notice_escapes_and_keeps_lines() {
+        let m = notice("Bài mới <b>", "Dòng 1\nDòng 2", Some("New"), Some("Line"), "https://piano.example.com");
+        assert_eq!(m.subject, "Bài mới <b>");
+        assert!(m.html.contains("Bài mới &lt;b&gt;") && m.html.contains(">Dòng 1</p>") && m.html.contains(">Dòng 2</p>"));
+        assert!(m.text.contains("New. Line"));
+    }
 
     #[test]
     fn money_and_dates() {

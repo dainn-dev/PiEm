@@ -6,7 +6,9 @@ import type { CourseId } from '../../learn/courses';
 import type { NoteNameSettings } from '../../learn/notes';
 import type { Text } from '../../learn/text';
 import type { Trainer } from '../../learn/Trainer';
-import { getActiveCampaign, type Campaign } from '../../account/api';
+import { getActiveCampaign, type Campaign, type NotificationAction } from '../../account/api';
+import { useInbox } from '../../notify/store';
+import { InboxPanel, UnreadBadge } from '../InboxPanel';
 import { useSession } from '../../account/session';
 import { t, type MsgKey } from '../../i18n';
 import { daysLeft, has, useLicense } from '../../license/entitlements';
@@ -17,7 +19,7 @@ import { planLabel, UpgradeSheet } from '../../license/UpgradeSheet';
 import { CourseHome, CoursePage, LessonPage } from './CoursePages';
 import { SongPage, SongsPage } from './SongPages';
 import { TutorPage, TutorSongPage } from './TutorPages';
-import { IconClass, IconClose, IconCompose, IconCourses, IconCrown, IconMenu, IconPiano, IconSettings, IconSongs, IconTutor, IconUser } from './icons';
+import { IconBell, IconClass, IconClose, IconCompose, IconCourses, IconCrown, IconMenu, IconPiano, IconSettings, IconSongs, IconTutor, IconUser } from './icons';
 import { AccountModal } from '../AccountModal';
 import { ClassDetailPage, ClassesPage } from './ClassesPage';
 import { CampaignModal } from '../CampaignModal';
@@ -117,6 +119,8 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
   const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountIntent, setAccountIntent] = useState<'signin' | 'signup'>('signin');
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const inbox = useInbox();
   const session = useSession();
   const lic = useLicense();
   // Mọi lượt chơi từ thư viện đi qua đây: có hoạt động Pro mà chưa có quyền → bảng nâng cấp (dùng thử xong thì chạy tiếp).
@@ -182,6 +186,36 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
     upgrade: (reason) => setUpgrade({ reason: reason ?? null }),
     signIn: () => setAccountOpen(true),
     locked: (pro) => pro && !has('learn.pro'),
+  };
+
+  // Nút trong một thông báo (mã do máy chủ kiểm tra; mã không còn tồn tại thì trang tương ứng báo "Không tìm thấy").
+  const runAction = (a: NotificationAction): void => {
+    switch (a.kind) {
+      case 'url':
+        window.open(a.url, '_blank', 'noopener,noreferrer');
+        break;
+      case 'upgrade':
+        setUpgrade({ reason: null, initialPromoCode: a.promoCode ?? null });
+        break;
+      case 'course':
+        onRoute({ tab: 'courses', course: a.id as CourseId });
+        break;
+      case 'lesson':
+        onRoute({ tab: 'courses', lesson: a.id });
+        break;
+      case 'song':
+        onRoute({ tab: 'songs', song: a.id });
+        break;
+      case 'class':
+        onRoute({ tab: 'classes', classId: a.id });
+        break;
+      case 'classes':
+        onRoute({ tab: 'classes' });
+        break;
+      case 'settings':
+        onRoute({ tab: 'settings' });
+        break;
+    }
   };
 
   // Đổi trang → cuộn lên đầu.
@@ -280,6 +314,11 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
           </span>
         </button>
         <nav className="lib-nav">
+          <button type="button" className={`lib-nav-item${inboxOpen ? ' active' : ''}`} onClick={() => setInboxOpen(true)}>
+            <IconBell />
+            <span>{t('Thông báo')}</span>
+            <UnreadBadge n={inbox.unread} />
+          </button>
           {/* Tài khoản trên Cài đặt; không có nút Đăng ký riêng — hộp đăng nhập có tab Đăng ký. */}
           <button type="button" className="lib-nav-item lib-account" onClick={() => { setAccountIntent('signin'); setAccountOpen(true); }}>
             <IconUser />
@@ -303,6 +342,10 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
         <button type="button" className={`lib-appbar-btn lib-appbar-plan ${lic.plan}`} onClick={() => setUpgrade({ reason: null })} aria-label={t(planLabel(lic.plan))} title={t(planLabel(lic.plan))}>
           <IconCrown size={20} />
         </button>
+        <button type="button" className={`lib-appbar-btn${inboxOpen ? ' active' : ''}`} onClick={() => setInboxOpen(true)} aria-label={t('Thông báo')}>
+          <IconBell size={22} />
+          <UnreadBadge n={inbox.unread} />
+        </button>
         <button type="button" className={`lib-appbar-btn${route.tab === 'settings' ? ' active' : ''}`} onClick={() => onRoute({ tab: 'settings' })} aria-label={t('Cài đặt')}>
           <IconSettings size={22} />
           {hasUpdate && <i className="lib-dot" aria-label={t('Có bản cập nhật')} />}
@@ -311,6 +354,19 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
           {user ? <span>{(user.name ?? user.email).trim().charAt(0).toUpperCase()}</span> : <IconUser size={20} />}
         </button>
       </header>
+      {/* Banner cảnh báo gói Pro/Trial sắp hết hạn trong vòng 3 ngày */}
+      {(lic.plan === 'pro' || lic.plan === 'trial') && daysLeft(lic) <= 3 && daysLeft(lic) >= 0 && (
+        <div className={`lib-expiry-banner${daysLeft(lic) <= 1 ? ' urgent' : ''}`} role="alert">
+          <span>
+            {daysLeft(lic) === 0
+              ? t('Gói {plan} hết hạn hôm nay — gia hạn để không mất quyền truy cập.', { plan: t(planLabel(lic.plan)) })
+              : t('Gói {plan} sắp hết hạn trong {n} ngày — gia hạn để không mất quyền truy cập.', { plan: t(planLabel(lic.plan)), n: daysLeft(lic) })}
+          </span>
+          <button type="button" className="lib-expiry-renew" onClick={() => setUpgrade({ reason: null })}>
+            {t('Gia hạn ngay')}
+          </button>
+        </div>
+      )}
       <main className="lib-main" ref={mainRef}>
         <div className="lib-page">{page}</div>
       </main>
@@ -349,6 +405,17 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
           onUpgrade={(promoCode) => {
             setActiveCampaign(null);
             setUpgrade({ reason: null, initialPromoCode: promoCode });
+          }}
+        />
+      )}
+      {inboxOpen && (
+        <InboxPanel
+          onClose={() => setInboxOpen(false)}
+          onAction={runAction}
+          onSignIn={() => {
+            setInboxOpen(false);
+            setAccountIntent('signin');
+            setAccountOpen(true);
           }}
         />
       )}

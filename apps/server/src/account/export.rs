@@ -24,6 +24,12 @@ pub struct ExportData {
     pub classes: Value,
     /// Đơn mua gói Pro (mã đơn, gói, số tiền, trạng thái, thời điểm tạo / thanh toán).
     pub orders: Vec<Value>,
+    /// Thông báo cá nhân đang giữ (tiếng Việt + tiếng Anh nếu có, đã đọc lúc nào) — xem `notify::export_data`.
+    pub notifications: Vec<Value>,
+    /// Cài đặt nhắc (lịch luyện tập, giờ nhắc giữ chuỗi); null = chưa lưu.
+    pub notification_prefs: Option<Value>,
+    /// Lịch học của các lớp mình dạy / học.
+    pub class_sessions: Vec<Value>,
 }
 
 #[derive(Serialize)]
@@ -140,6 +146,9 @@ pub async fn export(
                 license: lic,
                 classes,
                 orders,
+                notifications: super::notify::export_data(c, &uid)?,
+                notification_prefs: super::notify::export_prefs(c, &uid)?,
+                class_sessions: super::schedule::export_data(c, &uid)?,
             })
         })
         .await?;

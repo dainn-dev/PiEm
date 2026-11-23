@@ -68,6 +68,12 @@ export const IconMenu = (p: P) => (
     <path d="M4 6h16M4 12h16M4 18h16" />
   </Icon>
 );
+export const IconBell = (p: P) => (
+  <Icon {...p}>
+    <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z" />
+    <path d="M10 19a2 2 0 0 0 4 0" />
+  </Icon>
+);
 export const IconClose = (p: P) => (
   <Icon {...p}>
     <path d="M6 6l12 12M18 6L6 18" />

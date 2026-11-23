@@ -31,8 +31,9 @@ getrandom = "0.3"
 base64 = "0.22"
 tower-http = { version = "0.6", features = ["cors"] }
 jsonwebtoken = { version = "12", features = ["rust_crypto"] }
-reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json", "form"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+web-push = { package = "sad-web-push", version = "0.12", default-features = false, features = ["hyper-client"] }
 lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls", "hostname"] }
 # Đếm số trang PDF cho hạn mức OMR (MIT; tắt rayon / chrono mặc định).
 lopdf = { version = "0.47", default-features = false }

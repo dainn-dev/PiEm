@@ -13,12 +13,13 @@ import { MicSettings } from './MicPanel';
 import { NoteNameControls } from './NoteFinderPanel';
 import type { NoteNameSettings } from '../learn/notes';
 import type { Trainer } from '../learn/Trainer';
+import { NotificationSettings } from './NotificationSettings';
 import { ProgressSettings } from './ProgressSettings';
 import { ContentSettings } from './ContentSettings';
 import { AccountPanel } from './AccountPanel';
 import { t, setLang, useLang, type Lang } from '../i18n';
 
-export type SettingsSection = 'lang' | 'account' | 'view' | 'names' | 'progress' | 'content' | 'sheet' | 'midi' | 'mic' | 'audio' | 'keys' | 'about';
+export type SettingsSection = 'lang' | 'account' | 'view' | 'names' | 'progress' | 'notify' | 'content' | 'sheet' | 'midi' | 'mic' | 'audio' | 'keys' | 'about';
 
 /**
  * Mục về đàn: chỉ hiện trong ngăn ⚙ ở màn đàn. Các mục còn lại (ngôn ngữ, tài khoản, tiến độ, nội dung, thông tin &
@@ -170,6 +171,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
           <Section id="progress" title={t('Tiến độ học')}>
             <ProgressSettings trainer={trainer} />
+          </Section>
+
+          <Section id="notify" title={t('Thông báo')}>
+            <NotificationSettings />
           </Section>
 
           <Section id="content" title={t('Nội dung bài học')}>

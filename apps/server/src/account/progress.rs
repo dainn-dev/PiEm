@@ -59,6 +59,8 @@ pub async fn put(State(state): State<AccountState>, user: AuthUser, body: Bytes)
         return Err(ApiError::too_large("Dữ liệu tiến độ quá lớn (tối đa 1 MB)"));
     }
     let blob = gzip(raw.as_bytes());
+    // Chuỗi ngày kết thúc hôm nay (nếu có) → tin chúc mừng khi chạm mốc 7 / 30 / 100 / 365 (xem notify::streak_milestone).
+    let streak = serde_json::from_str::<serde_json::Value>(raw).ok().and_then(|doc| super::classes::current_streak(&doc, state.now()));
     let base_rev = body.base_rev;
     let now = state.now();
     let res = state
@@ -78,6 +80,9 @@ pub async fn put(State(state): State<AccountState>, user: AuthUser, body: Bytes)
                  ON CONFLICT(user_id) DO UPDATE SET rev = ?2, modified = ?3, data = ?4",
                 params![user.id, rev, now, blob],
             )?;
+            if let Some((n, start)) = &streak {
+                super::notify::streak_milestone(&tx, &user.id, *n, start, now)?;
+            }
             tx.commit()?;
             Ok(Ok(rev))
         })

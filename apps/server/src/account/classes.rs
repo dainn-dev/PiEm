@@ -43,6 +43,7 @@ use serde_json::{Map, Value, json};
 
 use super::AccountState;
 use super::auth::{AuthUser, parse_json};
+use super::events;
 use super::error::{ApiError, ApiResult};
 use super::license::require_pro;
 use super::limit::Rate;
@@ -149,7 +150,7 @@ struct MemberSummary {
 
 // --- Tiện ích ---------------------------------------------------------------------------------------------------------
 
-fn not_found() -> ApiError {
+pub(crate) fn not_found() -> ApiError {
     ApiError::not_found("Không tìm thấy lớp (hoặc bạn không ở trong lớp này)")
 }
 
@@ -158,14 +159,14 @@ fn code_not_found() -> ApiError {
 }
 
 /// Id trong đường dẫn: chỉ chữ / số / `_` (id do máy chủ sinh); sai dạng → 404 như không có.
-fn check_id(id: &str) -> ApiResult<()> {
+pub(crate) fn check_id(id: &str) -> ApiResult<()> {
     if id.is_empty() || id.len() > 64 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
         return Err(not_found());
     }
     Ok(())
 }
 
-fn new_id(prefix: &str) -> String {
+pub(crate) fn new_id(prefix: &str) -> String {
     format!("{prefix}_{}", uuid::Uuid::new_v4().simple())
 }
 
@@ -202,7 +203,7 @@ fn clean_name(s: &str) -> ApiResult<String> {
 }
 
 /// Chuỗi tuỳ chọn: cắt khoảng trắng, rỗng → None, dài quá → 400.
-fn clean_opt(s: Option<String>, max: usize, what: &str) -> ApiResult<Option<String>> {
+pub(crate) fn clean_opt(s: Option<String>, max: usize, what: &str) -> ApiResult<Option<String>> {
     let s = s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
     if s.as_ref().is_some_and(|s| s.chars().count() > max) {
         return Err(ApiError::bad_request(format!("{what} tối đa {max} ký tự")));
@@ -220,19 +221,19 @@ fn check_target(s: &str) -> ApiResult<String> {
 }
 
 /// Tên hiển thị cho người khác thấy: tên đã đặt, không có thì phần trước `@` của email.
-fn display_name(name: Option<String>, email: &str) -> String {
+pub(crate) fn display_name(name: Option<String>, email: &str) -> String {
     name.map(|n| n.trim().to_string())
         .filter(|n| !n.is_empty())
         .unwrap_or_else(|| email.split('@').next().unwrap_or_default().to_string())
 }
 
-enum Access {
+pub(crate) enum Access {
     Owner,
     Member,
 }
 
 /// Quyền của `user` với lớp `id`; không có lớp / không ở trong lớp → 404.
-fn access(c: &Connection, id: &str, user: &str) -> ApiResult<Access> {
+pub(crate) fn access(c: &Connection, id: &str, user: &str) -> ApiResult<Access> {
     let owner: Option<String> = c.query_row("SELECT owner_id FROM classes WHERE id = ?1", [id], |r| r.get(0)).optional()?;
     match owner {
         Some(o) if o == user => Ok(Access::Owner),
@@ -242,7 +243,7 @@ fn access(c: &Connection, id: &str, user: &str) -> ApiResult<Access> {
 }
 
 /// Chỉ giáo viên: học trò → 403, người ngoài → 404.
-fn owner_only(c: &Connection, id: &str, user: &str) -> ApiResult<()> {
+pub(crate) fn owner_only(c: &Connection, id: &str, user: &str) -> ApiResult<()> {
     match access(c, id, user)? {
         Access::Owner => Ok(()),
         Access::Member => Err(ApiError::forbidden("Chỉ giáo viên của lớp mới làm được việc này")),
@@ -253,6 +254,35 @@ fn is_member(c: &Connection, id: &str, user: &str) -> rusqlite::Result<bool> {
     Ok(c.query_row("SELECT 1 FROM class_members WHERE class_id = ?1 AND user_id = ?2", params![id, user], |_| Ok(()))
         .optional()?
         .is_some())
+}
+
+/// Học trò của lớp (mã tài khoản).
+pub(crate) fn member_ids(c: &Connection, class_id: &str) -> rusqlite::Result<Vec<String>> {
+    let mut st = c.prepare("SELECT user_id FROM class_members WHERE class_id = ?1")?;
+    st.query_map([class_id], |r| r.get(0))?.collect()
+}
+
+/// (tên lớp, mã giáo viên, tên hiển thị của giáo viên).
+pub(crate) fn class_head(c: &Connection, class_id: &str) -> rusqlite::Result<(String, String, String)> {
+    c.query_row(
+        "SELECT c.name, c.owner_id, u.name, u.email FROM classes c JOIN users u ON u.id = c.owner_id WHERE c.id = ?1",
+        [class_id],
+        |r| Ok((r.get(0)?, r.get(1)?, display_name(r.get(2)?, &r.get::<_, String>(3)?))),
+    )
+}
+
+/// Gửi một tin cho mọi học trò của lớp (`make(conn, uid)` dựng tin cho từng người, vd theo cài đặt email của họ).
+pub(crate) fn notify_members(
+    c: &Connection,
+    class_id: &str,
+    now: i64,
+    make: impl Fn(&Connection, &str) -> rusqlite::Result<super::notify::NewNotification>,
+) -> rusqlite::Result<()> {
+    for uid in member_ids(c, class_id)? {
+        let n = make(c, &uid)?;
+        super::notify::emit(c, &uid, &n, now)?;
+    }
+    Ok(())
 }
 
 fn active_classes(c: &Connection, user: &str) -> rusqlite::Result<i64> {
@@ -361,6 +391,7 @@ pub async fn update(State(state): State<AccountState>, user: AuthUser, Path(id):
     check_id(&id)?;
     let body: UpdateBody = parse_json(&body)?;
     let name = body.name.as_deref().map(clean_name).transpose()?;
+    let now = state.now();
     let info = state
         .db
         .call(move |c| {
@@ -375,6 +406,10 @@ pub async fn update(State(state): State<AccountState>, user: AuthUser, Path(id):
                     return Err(too_many_classes());
                 }
                 tx.execute("UPDATE classes SET archived = ?1 WHERE id = ?2", params![archived, id])?;
+                if archived && !was {
+                    let (name, _, _) = class_head(&tx, &id)?;
+                    notify_members(&tx, &id, now, |_, _| Ok(events::class_archived(&id, &name)))?;
+                }
             }
             let info = load_class(&tx, &id)?;
             tx.commit()?;
@@ -387,11 +422,16 @@ pub async fn update(State(state): State<AccountState>, user: AuthUser, Path(id):
 /// Xoá lớp (chỉ giáo viên; xoá cả danh sách học trò và bài giao) → 204.
 pub async fn delete(State(state): State<AccountState>, user: AuthUser, Path(id): Path<String>) -> ApiResult<Response> {
     check_id(&id)?;
+    let now = state.now();
     state
         .db
         .call(move |c| {
-            owner_only(c, &id, &user.id)?;
-            c.execute("DELETE FROM classes WHERE id = ?1", [&id])?;
+            let tx = c.transaction()?;
+            owner_only(&tx, &id, &user.id)?;
+            let (name, _, _) = class_head(&tx, &id)?;
+            notify_members(&tx, &id, now, |_, _| Ok(events::class_deleted(&name)))?;
+            tx.execute("DELETE FROM classes WHERE id = ?1", [&id])?;
+            tx.commit()?;
             Ok(())
         })
         .await?;
@@ -449,6 +489,11 @@ pub async fn join(State(state): State<AccountState>, user: AuthUser, body: Bytes
                     return Err(ApiError::new(StatusCode::CONFLICT, format!("Lớp đã đủ {MAX_MEMBERS} học trò, hãy báo giáo viên")));
                 }
                 tx.execute("INSERT INTO class_members (class_id, user_id, joined) VALUES (?1, ?2, ?3)", params![id, user.id, now])?;
+                let (class_name, _, _) = class_head(&tx, &id)?;
+                let student: (Option<String>, String) =
+                    tx.query_row("SELECT name, email FROM users WHERE id = ?1", [&user.id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+                let n = events::class_joined(&id, &class_name, &display_name(student.0, &student.1));
+                super::notify::emit(&tx, &owner, &n, now)?;
             }
             let info = tx.query_row(&format!("{JOINED_SQL} WHERE m.class_id = ?1 AND m.user_id = ?2"), params![id, user.id], joined_from_row)?;
             tx.commit()?;
@@ -513,11 +558,19 @@ pub async fn remove_member(
     Path((id, member)): Path<(String, String)>,
 ) -> ApiResult<Response> {
     check_id(&id)?;
+    let now = state.now();
     let n = state
         .db
         .call(move |c| {
-            owner_only(c, &id, &user.id)?;
-            Ok(c.execute("DELETE FROM class_members WHERE class_id = ?1 AND user_id = ?2", params![id, member])?)
+            let tx = c.transaction()?;
+            owner_only(&tx, &id, &user.id)?;
+            let n = tx.execute("DELETE FROM class_members WHERE class_id = ?1 AND user_id = ?2", params![id, member])?;
+            if n > 0 {
+                let (name, _, _) = class_head(&tx, &id)?;
+                super::notify::emit(&tx, &member, &events::class_removed(&name), now)?;
+            }
+            tx.commit()?;
+            Ok(n)
         })
         .await?;
     if n == 0 {
@@ -573,6 +626,11 @@ pub async fn add_assignment(State(state): State<AccountState>, user: AuthUser, P
                 "INSERT INTO class_assignments (id, class_id, target, title, note, due, created) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params![a.id, id, a.target, a.title, a.note, a.due, a.created],
             )?;
+            let (class_name, _, teacher) = class_head(&tx, &id)?;
+            notify_members(&tx, &id, a.created, |c, uid| {
+                let email = super::notify::wants_class_email(c, uid)?;
+                Ok(events::assignment_new(&id, &class_name, &teacher, &a.id, a.title.as_deref(), a.due, a.note.as_deref(), email))
+            })?;
             tx.commit()?;
             Ok(a)
         })
@@ -640,7 +698,7 @@ pub fn export_data(c: &Connection, user: &str) -> rusqlite::Result<Value> {
 // --- Tóm tắt tiến độ --------------------------------------------------------------------------------------------------
 
 /// Số ngày từ 1970-01-01 theo giờ Việt Nam của thời điểm `ms`.
-fn vn_day(ms: i64) -> i64 {
+pub(crate) fn vn_day(ms: i64) -> i64 {
     (ms + TZ_OFFSET_MS).div_euclid(DAY_MS)
 }
 
@@ -653,6 +711,104 @@ fn day_key(day: i64) -> String {
 fn is_day_key(k: &str) -> bool {
     let b = k.as_bytes();
     b.len() == 10 && b[4] == b'-' && b[7] == b'-' && b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+}
+
+/// Bài giao còn hạn: (user_id, class_id, class_name, assignment_id, title, due).
+pub(crate) type DueRow = (String, String, String, String, Option<String>, i64);
+
+/// Bài giao của các lớp đang mở có hạn trong (now, now + 24 h], giao trước đó ít nhất 6 giờ (vừa giao thì đã có tin
+/// "bài mới"), mà học trò chưa xong — cho nhắc "sắp tới hạn" (`notify::run_jobs`).
+pub(crate) fn due_soon(c: &Connection, now: i64) -> rusqlite::Result<Vec<DueRow>> {
+    let mut st = c.prepare(
+        "SELECT a.id, a.class_id, c.name, a.target, a.title, a.due FROM class_assignments a JOIN classes c ON c.id = a.class_id
+         WHERE c.archived = 0 AND a.due > ?1 AND a.due <= ?2 AND a.created <= ?3",
+    )?;
+    let rows: Vec<(String, String, String, String, Option<String>, i64)> = st
+        .query_map(params![now, now + DAY_MS, now - 6 * 3_600_000], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    let today = vn_day(now);
+    let mut out = Vec::new();
+    for (aid, class_id, class_name, target, title, due) in rows {
+        let mut m = c.prepare(
+            "SELECT m.user_id, p.data FROM class_members m LEFT JOIN progress p ON p.user_id = m.user_id WHERE m.class_id = ?1",
+        )?;
+        let members: Vec<(String, Option<Vec<u8>>)> =
+            m.query_map([&class_id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+        let targets = [(aid.clone(), target.clone())];
+        for (uid, blob) in members {
+            let doc = blob.and_then(|b| gunzip(&b, UNZIP_LIMIT).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+            let done = summarize(doc.as_ref(), today, &targets).assignments.get(&aid).is_some_and(|s| s.done);
+            if !done {
+                out.push((uid, class_id.clone(), class_name.clone(), aid.clone(), title.clone(), due));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Chuỗi ngày **kết thúc hôm nay** (giờ VN) của tài liệu tiến độ: `Some((số ngày, ngày bắt đầu YYYY-MM-DD))`; hôm nay
+/// chưa đạt mục tiêu → None. Dùng cho tin chúc mừng mốc chuỗi (`notify::streak_milestone`).
+pub(crate) fn current_streak(doc: &Value, now_ms: i64) -> Option<(i64, String)> {
+    let today = vn_day(now_ms);
+    // Tính như thể đang là ngày mai (chưa có dữ liệu → chưa đạt): chuỗi đếm từ hôm nay, nên > 0 chỉ khi hôm nay đã đạt.
+    let streak = summarize(Some(doc), today + 1, &[]).streak;
+    (streak > 0).then(|| (streak, day_key(today - streak + 1)))
+}
+
+/// Các số liệu gọn cho tổng kết tuần / nhắc quay lại. Không trả raw progress ra ngoài module.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct PracticeStats {
+    pub minutes: i64,
+    pub active_days: i64,
+    pub goal_days: i64,
+    pub lessons_done: i64,
+}
+
+/// Thống kê các ngày `[start, end)` theo đúng định nghĩa mục tiêu hằng ngày của Trainer.
+pub(crate) fn practice_stats(doc: &Value, start: i64, end: i64) -> PracticeStats {
+    let empty = Map::new();
+    let store = doc.get("learn").unwrap_or(doc);
+    let days = store.get("days").and_then(Value::as_object).unwrap_or(&empty);
+    let lessons = store.get("lessons").and_then(Value::as_object).unwrap_or(&empty);
+    let mut out = PracticeStats { lessons_done: lessons.len() as i64, ..PracticeStats::default() };
+    for day in start..end {
+        let key = day_key(day);
+        let Some(entry) = days.get(&key) else { continue };
+        let ms = entry.get("ms").and_then(Value::as_f64).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(0.0);
+        if ms > 0.0 { out.active_days += 1; }
+        out.minutes += (ms / 60_000.0).floor() as i64;
+        if ms >= DAILY_GOAL_MS || entry.get("session").and_then(Value::as_bool) == Some(true) { out.goal_days += 1; }
+    }
+    out
+}
+
+/// Ngày gần nhất hoàn thành mục tiêu (giờ Việt Nam), dùng làm mốc chu kỳ quay lại.
+pub(crate) fn latest_goal_day(doc: &Value) -> Option<i64> {
+    let empty = Map::new();
+    let store = doc.get("learn").unwrap_or(doc);
+    let days = store.get("days").and_then(Value::as_object).unwrap_or(&empty);
+    days.iter().filter_map(|(key, entry)| {
+        if !is_day_key(key) { return None; }
+        let ms = entry.get("ms").and_then(Value::as_f64).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(0.0);
+        if ms < DAILY_GOAL_MS && entry.get("session").and_then(Value::as_bool) != Some(true) { return None; }
+        let y = key[0..4].parse::<i32>().ok()?;
+        let m = key[5..7].parse::<u32>().ok()?;
+        let d = key[8..10].parse::<u32>().ok()?;
+        Some(days_from_civil(y, m, d))
+    }).max()
+}
+
+/// Số ngày từ 1970-01-01 cho một ngày YYYY-MM-DD.
+fn days_from_civil(year: i32, month: u32, day: u32) -> i64 {
+    let y = year as i64 - i64::from(month <= 2);
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = month as i64 + if month > 2 { -3 } else { 9 };
+    let doy = (153 * mp + 2) / 5 + day as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
 }
 
 /// Tóm tắt tài liệu tiến độ `{ v: 1, learn: Store }` (đọc lỏng: thiếu / sai kiểu coi như chưa có). `today`: ngày hôm

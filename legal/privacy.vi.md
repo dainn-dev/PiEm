@@ -25,6 +25,9 @@ lại, không gửi đi**. Bạn xoá được bằng cách xoá dữ liệu tra
 | Mã đăng nhập một lần qua email (đã băm) | Xác minh email | 15 phút |
 | Bài sáng tác và lịch sử sửa; danh sách người được mời (email); link chia sẻ | Đồng bộ, chia sẻ, sửa chung | Tới khi bạn xoá; bài đã xoá nằm trong thùng rác 30 ngày |
 | Tiến độ học | Đồng bộ giữa các thiết bị | Tới khi bạn xoá tài khoản |
+| Thông báo trong app: tin gửi riêng cho bạn (bài giao mới, lịch học, gói Pro sắp hết hạn, đăng nhập trên thiết bị mới — kèm loại thiết bị / trình duyệt lấy từ User-Agent, đổi mật khẩu…), trạng thái đã đọc / đã ẩn của tin chung | Báo cho bạn việc liên quan tới tài khoản, lớp học | Tin riêng 90 ngày; trạng thái tin chung tới khi bạn xoá tài khoản |
+| Cài đặt nhắc: lịch luyện tập, giờ nhắc giữ chuỗi, có nhận email lớp học hay không | Dùng chung cài đặt trên các thiết bị. Thông báo nhắc do chính thiết bị của bạn hẹn giờ; lựa chọn "nhắc trên thiết bị này" chỉ lưu trên thiết bị | Tới khi bạn xoá tài khoản |
+| Lớp học: lớp, học sinh, bài giao, lịch học do giáo viên đặt | Học theo lớp, nhắc trước giờ học | Tới khi giáo viên xoá lớp / lịch, hoặc bạn rời lớp / xoá tài khoản |
 | Tệp PDF / ảnh gửi để nhận dạng (bản web) và kết quả | Nhận dạng bản nhạc | 30 ngày |
 | Nhật ký kỹ thuật của máy chủ (địa chỉ IP, thời điểm, đường dẫn yêu cầu) | An ninh, chống lạm dụng, sửa lỗi | 30 ngày |
 | Đơn mua Pro: mã đơn hàng, gói, số tiền, trạng thái, thời điểm, email lúc mua — **không lưu số thẻ / tài khoản ngân hàng** | Cấp quyền Pro, chứng từ, hoàn tiền, nghĩa vụ kế toán / thuế | Theo thời hạn pháp luật kế toán, thuế quy định, kể cả sau khi xoá tài khoản |
@@ -36,8 +39,9 @@ Cơ sở xử lý: sự đồng ý của bạn khi tạo tài khoản và thực
 
 - **Cloudflare** (đường hầm / mạng phân phối cho https://piano.dainn.online) — chuyển tiếp lưu lượng.
 - **Google** — chỉ khi bạn chọn đăng nhập bằng Google.
-- **Resend** (dịch vụ gửi email, máy chủ ở nước ngoài) — nhận địa chỉ email và nội dung thư để gửi mã đăng nhập và
-  lời mời sửa chung.
+- **Resend** (dịch vụ gửi email, máy chủ ở nước ngoài) — nhận địa chỉ email và nội dung thư để gửi mã đăng nhập, lời
+  mời sửa chung, biên nhận thanh toán và thư thông báo: gói Pro sắp / đã hết hạn, đăng nhập trên thiết bị mới, đổi mật
+  khẩu, link chia sẻ bị gỡ, hoàn tiền; bài giao mới và lịch học đổi / nghỉ (tắt được ở Cài đặt → Thông báo).
 - **jsDelivr** (CDN) — ứng dụng tải âm mẫu nhạc cụ khi bài cần; **GitHub** — kiểm tra và tải bản cập nhật. Các dịch vụ
   này thấy địa chỉ IP của bạn khi tải tệp, không nhận dữ liệu tài khoản.
 - **PayOS** (cổng thanh toán VietQR / chuyển khoản) — nhận mã đơn hàng, số tiền và mô tả gói khi bạn mua Pro. Chúng

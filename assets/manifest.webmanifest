@@ -1,0 +1,11 @@
+{
+  "name": "PiEm — Học piano mỗi ngày",
+  "short_name": "PiEm",
+  "start_url": "/?app",
+  "display": "standalone",
+  "background_color": "#121214",
+  "theme_color": "#121214",
+  "icons": [
+    { "src": "/icons/icon-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
