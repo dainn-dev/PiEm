@@ -7,7 +7,8 @@
 //       Đặt phiên bản → kiểm giấy phép (scripts/licenses.mjs --check, có vấn đề thì dừng) → build bộ cài NSIS có ký
 //       (hiện EULA khi cài) → release/<version>/ (bộ cài, .sig, latest.json, THIRD_PARTY_NOTICES.txt, LICENSE, EULA.txt).
 //       --publish: tạo GitHub Release v<version> và tải các file đó lên (latest.json được gắn vào release mới nhất,
-//       nên endpoint .../releases/latest/download/latest.json luôn trỏ tới bản mới).
+//       nên endpoint .../releases/latest/download/latest.json luôn trỏ tới bản mới), rồi gắn + đẩy tag v<version>
+//       lên repo mã nguồn để workflow macOS build (sau đó chạy scripts/release-macos.mjs).
 //   node scripts/release.mjs --version 0.2.0 --only-version   # chỉ đặt phiên bản
 //   --skip-build  dùng bộ cài đã build · --base-url <url>  đặt bộ cài ở máy chủ khác thay vì GitHub
 //
@@ -193,6 +194,29 @@ for (const [src, name] of LEGAL_FILES) {
 }
 console.log(`✔ ${join('release', version)}: ${installer}, ${installer}.sig, latest.json, ${LEGAL_FILES.map(([, n]) => n).join(', ')}`);
 
+/**
+ * Gắn tag v<version> lên HEAD của repo mã nguồn và đẩy lên origin: tag `v*` kích hoạt .github/workflows/macos.yml
+ * (bản macOS), sau đó `node scripts/release-macos.mjs` đưa .dmg + gói cập nhật vào cùng Release.
+ * Chỉ gắn khi HEAD đã commit đúng phiên bản (workflow build từ commit được tag, không thấy thay đổi chưa commit).
+ */
+function tagSource(tag) {
+  const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' });
+  const manual = `commit rồi chạy: git tag -a ${tag} -m "PiEm ${version}" && git push origin ${tag}`;
+  if (git('rev-parse', '-q', '--verify', `refs/tags/${tag}`).status !== 0) {
+    const conf = git('show', 'HEAD:apps/desktop/src-tauri/tauri.conf.json');
+    const committed = conf.status === 0 ? JSON.parse(conf.stdout).version : null;
+    if (committed !== version) {
+      console.warn(`⚠ HEAD đang ở phiên bản ${committed ?? '?'}, chưa có ${version} → chưa gắn tag (bản macOS chưa build). ${manual}`);
+      return;
+    }
+    const t = git('tag', '-a', tag, '-m', `PiEm ${version}`);
+    if (t.status !== 0) return console.warn(`⚠ không gắn được tag ${tag}: ${t.stderr.trim()}`);
+  }
+  const p = git('push', 'origin', tag);
+  if (p.status !== 0) return console.warn(`⚠ không đẩy được tag ${tag}: ${p.stderr.trim()} — chạy: git push origin ${tag}`);
+  console.log(`✔ đã đẩy tag ${tag} → workflow macOS đang build; xong thì chạy: node scripts/release-macos.mjs`);
+}
+
 // ── 4. GitHub Release ──
 if (flag('publish')) {
   if (!repo) die('chưa cấu hình GitHub: node scripts/release.mjs setup-github');
@@ -206,6 +230,7 @@ if (flag('publish')) {
   const r = gh(['release', 'create', tag, ...files, '--repo', repo, '--title', `PiEm ${version}`, '--notes-file', notesFile, '--latest'], { stdio: 'inherit' });
   if (!r.ok) die(`không tạo được GitHub Release ${tag} (đã có tag này? dùng phiên bản mới)`);
   console.log(`✔ https://github.com/${repo}/releases/tag/${tag}`);
+  tagSource(tag);
 } else {
   console.log(repo ? '  Thêm --publish để tải lên GitHub Releases.' : `  Tải lên: bộ cài tại ${baseUrl}/, latest.json tại endpoint updater.`);
 }
