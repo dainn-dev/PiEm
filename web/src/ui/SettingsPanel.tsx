@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Player } from '../audio/Player';
 import type { MidiService } from '../input/types';
 import type { CameraRigApi } from '../scene/cameraTypes';
@@ -19,6 +19,15 @@ import { AccountPanel } from './AccountPanel';
 import { t, setLang, useLang, type Lang } from '../i18n';
 
 export type SettingsSection = 'lang' | 'account' | 'view' | 'names' | 'progress' | 'content' | 'sheet' | 'midi' | 'mic' | 'audio' | 'keys' | 'about';
+
+/**
+ * Mục về đàn: chỉ hiện trong ngăn ⚙ ở màn đàn. Các mục còn lại (ngôn ngữ, tài khoản, tiến độ, nội dung, thông tin &
+ * cập nhật) chỉ hiện ở trang Cài đặt của thư viện — hai nơi không trùng nhau.
+ */
+export const PIANO_SECTIONS: ReadonlySet<SettingsSection> = new Set<SettingsSection>(['view', 'names', 'sheet', 'midi', 'mic', 'audio', 'keys']);
+
+/** Mục nào được vẽ (theo variant: ngăn ⚙ ở màn đàn hay trang Cài đặt). */
+const SectionFilter = createContext<(id: SettingsSection) => boolean>(() => true);
 
 const LATENCY_KEY = 'piem.latencyMs';
 const LATENCY_MIN = -100;
@@ -118,9 +127,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
   return (
     <>
       {!page && <div className={`settings-backdrop${open ? ' open' : ''}`} onPointerDown={onClose} aria-hidden="true" />}
+      <SectionFilter.Provider value={page ? (id) => !PIANO_SECTIONS.has(id) : (id) => PIANO_SECTIONS.has(id)}>
       <aside className={page ? 'settings settings-page' : `settings${open ? ' open' : ''}`} aria-label={t('Cài đặt')} aria-hidden={!open} inert={!open}>
         {!page && <header className="settings-head">
-          <span className="settings-title">{t('Cài đặt')}</span>
+          <span className="settings-title">{t('Cài đặt đàn')}</span>
           <button
             type="button"
             className="btn tiny"
@@ -246,11 +256,14 @@ export function SettingsPanel(props: SettingsPanelProps) {
           </Section>
         </div>
       </aside>
+      </SectionFilter.Provider>
     </>
   );
 }
 
 function Section({ id, title, children }: { id: SettingsSection; title: string; children: ReactNode }) {
+  const show = useContext(SectionFilter);
+  if (!show(id)) return null;
   return (
     <section className="settings-section" data-section={id}>
       <h3>{title}</h3>

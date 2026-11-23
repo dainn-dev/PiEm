@@ -210,7 +210,8 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
         <div className="lib-settings">
           <header className="lib-head">
             <h1>{t('Cài đặt')}</h1>
-            <p className="lib-lead">{t('Âm thanh, đàn MIDI, micro, tên nốt, tài khoản và cập nhật.')}</p>
+            <p className="lib-lead">{t('Ngôn ngữ, tài khoản, tiến độ học, nội dung bài học và cập nhật.')}</p>
+            <p className="lib-settings-hint">{t('Cài đặt về đàn (camera, tên nốt, bản nhạc, đàn MIDI, micro, âm thanh) nằm ở nút ⚙ trong màn đàn.')}</p>
           </header>
           {settings}
         </div>

@@ -1927,4 +1927,8 @@ export const EN = {
   "App đang phát tay trái (1) — bấm để tự chơi tay này": "The app plays the left hand (1) — click to play it yourself",
   "Bạn đang chơi tay phải (2) — bấm để app phát tay này": "You play the right hand (2) — click to let the app play it",
   "App đang phát tay phải (2) — bấm để tự chơi tay này": "The app plays the right hand (2) — click to play it yourself",
+  // Trang Cài đặt tách khỏi ngăn ⚙ của màn đàn
+  "Ngôn ngữ, tài khoản, tiến độ học, nội dung bài học và cập nhật.": "Language, account, learning progress, lesson content and updates.",
+  "Cài đặt về đàn (camera, tên nốt, bản nhạc, đàn MIDI, micro, âm thanh) nằm ở nút ⚙ trong màn đàn.": "Piano settings (camera, note names, sheet music, MIDI keyboard, microphone, sound) are under the ⚙ button on the piano screen.",
+  "Cài đặt đàn": "Piano settings",
 } as const satisfies Record<string, string>;

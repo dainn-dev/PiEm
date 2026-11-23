@@ -2768,6 +2768,15 @@
 
 /* ---------------------------------------------------------------- cài đặt (trang) */
 
+.lib-settings-hint {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--body);
+  font-size: 13.5px;
+}
+
 .settings.settings-page {
   position: static;
   width: auto;

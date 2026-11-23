@@ -1466,7 +1466,6 @@ export function App() {
               }}
             >
               <IconGear />
-              {hasUpdate && <span className="settings-dot" aria-label={t('Có bản cập nhật')} />}
             </button>
           </div>
           {engine && !composing && <PracticeBar controller={engine.practice} hasSong={!!song} />}
@@ -1477,7 +1476,9 @@ export function App() {
             className="btn update-notice"
             onClick={(e) => {
               e.currentTarget.blur();
-              openSettings('about');
+              // Thông tin & cập nhật nằm ở trang Cài đặt của thư viện (không còn trong ngăn ⚙ của màn đàn).
+              setRoute({ tab: 'settings' });
+              setLibraryOpen(true);
             }}
           >
             {t('Có bản mới {v} · Cập nhật', { v: updates.state.info?.version ?? '' })}
