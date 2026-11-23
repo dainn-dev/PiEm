@@ -18,17 +18,19 @@ import { t } from '../i18n';
 import { isTauri } from '../platform';
 
 /** Ô nhập chữ cùng kiểu với ô dán mã tiến độ (styles.css chưa có lớp riêng cho ô nhập). */
+/** Ô nhập theo token giao diện (theme.css): nền surface-2, không viền, bo 12px, cao 42px; viền ngà khi focus (CSS). */
 export const fieldStyle: CSSProperties = {
   flex: '1 1 160px',
   minWidth: 0,
+  minHeight: 42,
   boxSizing: 'border-box',
-  padding: '6px 8px',
+  padding: '9px 14px',
   color: 'var(--fg)',
   font: 'inherit',
-  fontSize: 13,
-  background: 'rgba(0, 0, 0, 0.3)',
-  border: '1px solid var(--border-strong)',
-  borderRadius: 8,
+  fontSize: 14,
+  background: 'var(--surface-2)',
+  border: '1px solid transparent',
+  borderRadius: 12,
 };
 
 

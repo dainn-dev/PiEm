@@ -58,115 +58,32 @@ export function CampaignModal({ campaign, onClose, onUpgrade }: CampaignModalPro
   return (
     <div className="lib-modal-back" onPointerDown={handleClose}>
       <div
-        className="lib-modal"
-        style={{ width: 'min(460px, 100%)', padding: 24, overflow: 'hidden' }}
+        className="lib-modal lib-campaign"
         onPointerDown={(e) => e.stopPropagation()}
       >
-        {/* Banner ảnh hoặc gradient */}
+        {/* Banner: ảnh của chiến dịch, hoặc khối Pro mặc định */}
         {campaign.imageUrl ? (
-          <div style={{ margin: '-24px -24px 20px -24px', maxHeight: 180, overflow: 'hidden' }}>
-            <img
-              src={campaign.imageUrl}
-              alt={campaign.title}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-            />
+          <div className="lib-campaign-banner image">
+            <img src={campaign.imageUrl} alt={campaign.title} />
           </div>
         ) : (
-          <div
-            style={{
-              margin: '-24px -24px 20px -24px',
-              padding: '24px 20px',
-              background:
-                'linear-gradient(135deg, rgba(245, 158, 11, 0.2), color-mix(in srgb, var(--accent) 15%, transparent), rgba(168, 85, 247, 0.2))',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-            }}
-          >
-            <div
-              style={{
-                width: 54,
-                height: 54,
-                borderRadius: 16,
-                background: 'linear-gradient(135deg, #f59e0b, #ec4899)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 8px 24px rgba(245, 158, 11, 0.35)',
-                color: '#fff',
-              }}
-            >
-              {campaign.actionType === 'upgrade' ? <IconCrown size={30} /> : <span style={{ fontSize: 28 }}>📢</span>}
-            </div>
+          <div className="lib-campaign-banner">
+            <span className="lib-campaign-icon">{campaign.actionType === 'upgrade' ? <IconCrown size={28} /> : <span aria-hidden>📢</span>}</span>
           </div>
         )}
 
-        {/* Badge */}
-        {campaign.badge && (
-          <div style={{ marginBottom: 10 }}>
-            <span
-              style={{
-                display: 'inline-block',
-                padding: '3px 10px',
-                fontSize: 11,
-                fontWeight: 700,
-                borderRadius: 12,
-                background: 'rgba(245, 158, 11, 0.2)',
-                color: '#fbbf24',
-                border: '1px solid rgba(245, 158, 11, 0.35)',
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
-              }}
-            >
-              {campaign.badge}
-            </span>
-          </div>
-        )}
+        {campaign.badge && <span className="lib-campaign-badge">{campaign.badge}</span>}
 
-        {/* Tiêu đề & nội dung */}
-        <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 10px 0', color: '#f3f4f6', lineHeight: 1.35 }}>
-          {campaign.title}
-        </h2>
+        <h2 className="lib-campaign-title">{campaign.title}</h2>
+        <div className="lib-campaign-body">{campaign.content}</div>
 
-        <div style={{ fontSize: 14, color: '#9ca3af', lineHeight: 1.6, whiteSpace: 'pre-line', marginBottom: 16 }}>
-          {campaign.content}
-        </div>
-
-        {/* Hộp mã khuyến mãi nếu có */}
         {campaign.promoCode && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '10px 14px',
-              borderRadius: 10,
-              background: 'rgba(255, 255, 255, 0.04)',
-              border: '1px dashed rgba(245, 158, 11, 0.5)',
-              marginBottom: 16,
-            }}
-          >
+          <div className="lib-campaign-code">
             <div>
-              <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 2 }}>{t('Mã khuyến mãi')}</div>
-              <div
-                style={{
-                  fontSize: 16,
-                  fontWeight: 700,
-                  letterSpacing: '0.06em',
-                  color: '#fbbf24',
-                  fontFamily: 'monospace',
-                }}
-              >
-                {campaign.promoCode}
-              </div>
+              <small>{t('Mã khuyến mãi')}</small>
+              <b>{campaign.promoCode}</b>
             </div>
-            <button
-              type="button"
-              className="lib-btn"
-              style={{ fontSize: 12, padding: '5px 12px', display: 'flex', alignItems: 'center', gap: 4 }}
-              onClick={copyPromoCode}
-            >
+            <button type="button" className="lib-btn small" onClick={copyPromoCode}>
               {copied ? (
                 <>
                   <IconCheck size={14} />
@@ -179,30 +96,12 @@ export function CampaignModal({ campaign, onClose, onUpgrade }: CampaignModalPro
           </div>
         )}
 
-        {/* Checkbox không hiện lại hôm nay */}
-        <label
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            fontSize: 13,
-            color: '#9ca3af',
-            cursor: 'pointer',
-            userSelect: 'none',
-            marginTop: 8,
-          }}
-        >
-          <input
-            type="checkbox"
-            checked={dismissToday}
-            onChange={(e) => setDismissToday(e.target.checked)}
-            style={{ accentColor: 'var(--accent)' }}
-          />
+        <label className="lib-campaign-dismiss">
+          <input type="checkbox" checked={dismissToday} onChange={(e) => setDismissToday(e.target.checked)} />
           <span>{t('Không hiện lại hôm nay')}</span>
         </label>
 
-        {/* Nút hành động */}
-        <div className="lib-modal-actions" style={{ marginTop: 20 }}>
+        <div className="lib-modal-actions">
           <button type="button" className="lib-btn" onClick={handleClose}>
             {t('Để sau')}
           </button>

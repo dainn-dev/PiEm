@@ -37,10 +37,10 @@ export function OrderList({ version }: { version?: string }) {
               display: 'grid',
               gridTemplateColumns: '1fr auto',
               gap: '2px 10px',
-              padding: '6px 10px',
-              borderRadius: 6,
-              border: '1px solid rgba(255,255,255,0.06)',
-              background: 'rgba(255,255,255,0.02)',
+              padding: '10px 14px',
+              borderRadius: 10,
+              border: '0',
+              background: 'var(--surface-2)',
               fontSize: 12,
             }}
           >
@@ -49,7 +49,7 @@ export function OrderList({ version }: { version?: string }) {
             <span style={{ color: 'var(--muted, #94a3b8)' }}>
               {t('Mã đơn hàng')}: <code>{o.orderCode}</code> · {date(o.paidAt ?? o.created)}
             </span>
-            <span style={{ color: o.status === 'paid' ? '#4ade80' : 'var(--muted, #94a3b8)' }}>{t(STATUS[o.status] ?? 'Chưa thanh toán')}</span>
+            <span style={{ color: o.status === 'paid' ? 'var(--success)' : 'var(--muted, #94a3b8)' }}>{t(STATUS[o.status] ?? 'Chưa thanh toán')}</span>
           </div>
         );
       })}

@@ -20,9 +20,11 @@
   display: flex;
   flex-direction: column;
   height: clamp(300px, 54vh, 640px);
-  background: rgba(22, 22, 24, 0.96);
+  background: rgba(22, 22, 24, 0.94);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -50,15 +52,15 @@
   font: inherit;
   font-size: 13px;
   color: var(--fg);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 245, 230, 0.06);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 10px;
   min-width: 0;
 }
 
 .cmp-screen select option,
 .cmp-modal select option {
-  background: #1d1e23;
+  background: #1e1e21;
 }
 
 /* ---- thanh công cụ ---- */
@@ -157,7 +159,7 @@
 
 .cmp-save.error,
 .cmp-save.memory {
-  color: #fca5a5;
+  color: var(--danger);
 }
 
 .btn.cmp-play {
@@ -185,15 +187,15 @@
 }
 
 .btn.cmp-rec.on {
-  color: #fecaca;
-  border-color: rgba(239, 68, 68, 0.6);
-  background: rgba(239, 68, 68, 0.16);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
   animation: cmp-rec-pulse 1s ease-in-out infinite;
 }
 
 @keyframes cmp-rec-pulse {
   50% {
-    background: rgba(239, 68, 68, 0.32);
+    background: color-mix(in srgb, var(--danger) 32%, transparent);
   }
 }
 
@@ -234,12 +236,12 @@
 }
 
 .btn.danger {
-  color: #fca5a5;
+  color: var(--danger);
 }
 
 .btn.danger:hover:not(:disabled) {
-  border-color: rgba(239, 68, 68, 0.5);
-  background: rgba(239, 68, 68, 0.12);
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
 /* ---- menu "⋯" ---- */
@@ -256,9 +258,9 @@
   min-width: 240px;
   padding: 6px;
   overflow-y: auto;
-  background: #1e1e21;
+  background: var(--surface-2);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: 16px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
@@ -274,12 +276,12 @@
   text-align: left;
   background: none;
   border: none;
-  border-radius: 6px;
+  border-radius: 10px;
   cursor: pointer;
 }
 
 .cmp-menu-item:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 245, 230, 0.08);
 }
 
 .cmp-menu-item:disabled {
@@ -322,8 +324,8 @@
 }
 
 .cmp-banner.rec {
-  color: #fecaca;
-  background: rgba(239, 68, 68, 0.12);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
 .cmp-banner.free {
@@ -333,7 +335,7 @@
   justify-content: space-between;
   gap: 6px 12px;
   color: #ddd6fe;
-  background: rgba(139, 92, 246, 0.12);
+  background: color-mix(in srgb, var(--loop) 12%, transparent);
 }
 
 .cmp-free-actions {
@@ -349,7 +351,7 @@
   color: inherit;
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 .cmp-sheet-drag {
@@ -361,12 +363,12 @@
   color: var(--on-accent);
   pointer-events: none;
   background: var(--accent);
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 .cmp-banner.warn {
-  color: #fde68a;
-  background: rgba(250, 204, 21, 0.1);
+  color: var(--star);
+  background: color-mix(in srgb, var(--star) 10%, transparent);
 }
 
 /* ---- vùng chính: danh sách bè + piano roll + bảng phụ ---- */
@@ -478,12 +480,12 @@
   text-align: left;
   background: none;
   border: none;
-  border-radius: 6px;
+  border-radius: 10px;
   cursor: pointer;
 }
 
 .cmp-part-pick:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 245, 230, 0.06);
 }
 
 .cmp-part-dot {
@@ -521,26 +523,27 @@
   font-size: 11px;
   font-weight: 700;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  background: rgba(255, 245, 230, 0.06);
+  border: 1px solid transparent;
+  border-radius: 12px;
   cursor: pointer;
 }
 
 .cmp-ms.on {
-  color: var(--on-accent);
-  background: #f59e0b;
+  color: #fff;
+  background: var(--brand);
   border-color: transparent;
 }
 
 .cmp-ms.solo.on {
-  background: #facc15;
+  color: #1b1605;
+  background: var(--star);
 }
 
 .cmp-ms.more.on {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--ink);
+  background: var(--surface-3);
+  border-color: transparent;
 }
 
 .cmp-part-props {
@@ -602,9 +605,9 @@
   flex-direction: column;
   width: min(320px, calc(100vw - 24px));
   overflow: hidden;
-  background: #1e1e21;
+  background: var(--surface-2);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: 16px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
@@ -628,7 +631,7 @@
   right: 0;
   bottom: 0;
   z-index: 3;
-  background: #1e1e21;
+  background: var(--surface-2);
   box-shadow: -8px 0 20px rgba(0, 0, 0, 0.4);
 }
 
@@ -722,7 +725,7 @@
   display: grid;
   place-items: center;
   padding: calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
-  background: rgba(8, 9, 12, 0.5);
+  background: var(--scrim);
   user-select: none;
 }
 
@@ -731,9 +734,9 @@
   flex-direction: column;
   width: min(480px, 100%);
   max-height: 100%;
-  background: #1e1e21;
+  background: var(--surface-2);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
 }
 
@@ -833,13 +836,13 @@
 }
 
 .cmp-note.ok {
-  color: #86efac;
+  color: var(--success);
 }
 
 .cmp-warn {
   margin: 0 0 8px;
   font-size: 12px;
-  color: #fde68a;
+  color: var(--star);
 }
 
 .cmp-list {
@@ -903,11 +906,11 @@
 }
 
 .cmp-sync.synced {
-  color: #86efac;
+  color: var(--success);
 }
 
 .cmp-sync.conflict {
-  color: #fca5a5;
+  color: var(--danger);
 }
 
 .cmp-pieces-bar {
@@ -935,7 +938,7 @@
   align-items: center;
   padding: 7px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   cursor: pointer;
 }
 
@@ -985,7 +988,7 @@
   font-size: 12px;
   background: var(--panel);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  border-radius: 10px;
+  border-radius: 16px;
   backdrop-filter: blur(8px);
 }
 
@@ -1001,7 +1004,7 @@
 @media (max-height: 600px) {
   .cmp-screen {
     height: 62vh;
-    border-radius: 10px;
+    border-radius: 16px;
   }
   .cmp-toolbar {
     padding: 4px 6px;
@@ -1052,17 +1055,17 @@
 }
 
 .cmp-sync-btn.synced .cmp-sync-dot {
-  background: #4ade80;
+  background: var(--success);
 }
 
 .cmp-sync-btn.pending .cmp-sync-dot,
 .cmp-sync-btn.syncing .cmp-sync-dot {
-  background: #facc15;
+  background: var(--star);
 }
 
 .cmp-sync-btn.error .cmp-sync-dot,
 .cmp-sync-btn.conflict .cmp-sync-dot {
-  background: #f87171;
+  background: var(--danger);
 }
 
 /* ---- Dấu lặp: trình sửa dấu của một ô (BarMarksEditor) ---- */
@@ -1077,9 +1080,9 @@
   flex-direction: column;
   max-width: calc(100vw - 16px);
   overflow: hidden;
-  background: #1e1e21;
+  background: var(--surface-2);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: 16px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   font-size: 13px;
   user-select: none;
@@ -1126,11 +1129,11 @@
 }
 
 .cmp-bar-ending.bad {
-  border-color: #f87171;
+  border-color: var(--danger);
 }
 
 .cmp-note.warn {
-  color: #fca5a5;
+  color: var(--danger);
 }
 
 .cmp-bar-warn {
@@ -1139,8 +1142,8 @@
   font-size: 12px;
   line-height: 1.45;
   color: #fdba74;
-  background: rgba(251, 146, 60, 0.08);
-  border-radius: 6px;
+  background: color-mix(in srgb, var(--star) 8%, transparent);
+  border-radius: 10px;
 }
 
 .cmp-bar-spacer {

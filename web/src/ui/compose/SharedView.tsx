@@ -83,11 +83,12 @@ const barStyle = {
   display: 'flex',
   flexDirection: 'column',
   gap: 8,
-  padding: '10px 14px',
-  background: 'rgba(24, 25, 30, 0.94)',
-  border: '1px solid var(--border-strong)',
-  borderRadius: 12,
-  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
+  padding: '14px 18px',
+  background: 'var(--glass)',
+  backdropFilter: 'blur(16px) saturate(1.2)',
+  border: '1px solid var(--hairline)',
+  borderRadius: 24,
+  boxShadow: 'var(--shadow-float)',
 } as const;
 
 export function SharedView({ code, onOpen, onCopySaved, onClose, autoOpen = true }: SharedViewProps) {
@@ -272,12 +273,12 @@ export function SharedView({ code, onOpen, onCopySaved, onClose, autoOpen = true
         )}
       </div>
       {reporting && (
-        <div style={{ padding: '10px 12px', background: 'rgba(255, 255, 255, 0.04)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
-          <b style={{ color: '#f87171' }}>{t('Báo cáo nội dung vi phạm')}</b>
+        <div style={{ padding: '12px 14px', background: 'var(--surface-2)', borderRadius: 14, border: '0', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
+          <b style={{ color: 'var(--danger)' }}>{t('Báo cáo nội dung vi phạm')}</b>
           <select
             value={reportReason}
             onChange={(e) => setReportReason(e.target.value)}
-            style={{ padding: '4px 8px', borderRadius: 6, background: '#1c1e28', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', fontSize: 13 }}
+            style={{ padding: '8px 12px', borderRadius: 10, background: 'var(--surface-3)', border: '0', color: 'var(--ink)', fontSize: 13 }}
           >
             <option value="Vi phạm bản quyền">{t('Vi phạm bản quyền')}</option>
             <option value="Nội dung phản cảm">{t('Nội dung phản cảm')}</option>

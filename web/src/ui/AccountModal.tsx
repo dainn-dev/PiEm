@@ -269,9 +269,9 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                 flexDirection: 'column',
                 gap: 10,
                 padding: '12px 14px',
-                borderRadius: 10,
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid var(--lib-line, rgba(255, 255, 255, 0.1))',
+                borderRadius: 16,
+                background: 'var(--surface-2)',
+                border: '0',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -280,7 +280,7 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{t(planLabel(lic.plan))}</span>
                 </div>
                 {lic.plan === 'trial' && (
-                  <span style={{ fontSize: 12, color: 'var(--accent)' }}>
+                  <span style={{ fontSize: 12, color: 'var(--ink)' }}>
                     {t('Còn {n} ngày', { n: lic.trialDays })}
                   </span>
                 )}
@@ -293,7 +293,7 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
               )}
 
               {lic.plan === 'free' && !lic.trialUsed && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--hairline)', paddingTop: 10 }}>
                   <span style={{ fontSize: 13, color: 'var(--muted, #94a3b8)' }}>{t('Trải nghiệm toàn bộ khoá học & tính năng Pro')}</span>
                   <button type="button" className="lib-btn tiny" disabled={busy} onClick={() => void handleStartTrial()}>
                     {t('Dùng thử 14 ngày')}
@@ -302,7 +302,7 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
               )}
 
               {/* Promo Code Redemption */}
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center', borderTop: '1px solid var(--hairline)', paddingTop: 10 }}>
                 <input
                   type="text"
                   className="input"
@@ -323,13 +323,13 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
             </div>
 
             {actionMsg && (
-              <div style={{ padding: '8px 12px', background: 'var(--surface-2)', color: 'var(--ink)', borderRadius: 8, fontSize: 13 }}>
+              <div style={{ padding: '8px 12px', background: 'var(--surface-2)', color: 'var(--ink)', borderRadius: 12, fontSize: 13 }}>
                 {actionMsg}
               </div>
             )}
 
             {/* Mật khẩu */}
-            <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
+            <div style={{ borderTop: '1px solid var(--hairline)', paddingTop: 10 }}>
               <PasswordSettings />
             </div>
 
@@ -345,7 +345,7 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                     {t('Xem danh sách')}
                   </button>
                 ) : (
-                  <button type="button" className="btn tiny ghost" disabled={busy} onClick={() => void handleRevokeOthers()} style={{ fontSize: 12, height: 26, color: '#f87171' }}>
+                  <button type="button" className="btn tiny ghost" disabled={busy} onClick={() => void handleRevokeOthers()} style={{ fontSize: 12, height: 26, color: 'var(--danger)' }}>
                     {t('Đăng xuất thiết bị khác')}
                   </button>
                 )}
@@ -361,16 +361,16 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         padding: '6px 10px',
-                        background: 'rgba(255,255,255,0.02)',
-                        borderRadius: 6,
-                        border: '1px solid rgba(255,255,255,0.06)',
+                        background: 'var(--surface-2)',
+                        borderRadius: 10,
+                        border: '0',
                         fontSize: 12,
                       }}
                     >
                       <div style={{ overflow: 'hidden' }}>
                         <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
                           <span>{s.userAgent ? (s.userAgent.includes('Mobile') ? '📱 Điện thoại' : '💻 Máy tính') : 'Thiết bị'}</span>
-                          {s.isCurrent && <span style={{ color: 'var(--accent)', fontSize: 11 }}>({t('Hiện tại')})</span>}
+                          {s.isCurrent && <span style={{ color: 'var(--ink)', fontSize: 11 }}>({t('Hiện tại')})</span>}
                         </div>
                         <div style={{ color: 'var(--muted, #94a3b8)', fontSize: 11 }}>
                           {new Date(s.lastUsed).toLocaleDateString()}
@@ -383,7 +383,7 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                           title={t('Đăng xuất thiết bị này')}
                           disabled={busy}
                           onClick={() => void handleRevokeOne(s.id)}
-                          style={{ padding: '2px 6px', height: 'auto', color: '#f87171' }}
+                          style={{ padding: '2px 6px', height: 'auto', color: 'var(--danger)' }}
                         >
                           ✕
                         </button>
@@ -395,7 +395,7 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
             </div>
 
             {/* Data Export */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTop: '1px solid var(--hairline)' }}>
               <span style={{ fontSize: 13, color: 'var(--muted, #94a3b8)' }}>{t('Bản sao lưu dữ liệu cá nhân')}</span>
               <button type="button" className="btn tiny ghost" disabled={busy} onClick={() => void handleExportData()} style={{ fontSize: 12, height: 28 }}>
                 📥 {t('Tải dữ liệu (.json)')}

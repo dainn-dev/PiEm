@@ -317,7 +317,6 @@ function QuestionPrompt({ question: q, progress, names, listening, demo, levelTi
     return (
       <div className={`trainer-ear-prompt${listening ? ' listening' : ''}`}>
         <span className="trainer-ear-icon" aria-hidden>♪</span>
-        <b>{q.match === 'chord' ? t('Bấm lại đủ các nốt bạn vừa nghe') : t('Bấm nốt bạn vừa nghe')}</b>
         {q.match === 'chord' && <NoteProgress progress={progress} total={q.answer.length} style={names.style} />}
       </div>
     );

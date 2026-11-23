@@ -314,6 +314,29 @@
     grid-template-columns: 1fr;
   }
 
+  .lib-song-hero {
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px 20px 42px;
+  }
+
+  .lib-song-hero-text {
+    flex: 1 1 160px;
+  }
+
+  .lib-song-hero > .lib-btn.primary {
+    flex: 1 1 100%;
+    min-height: 48px;
+  }
+
+  .lib-tier-card {
+    padding: 16px;
+  }
+
+  .lib-tier-num {
+    margin-top: 14px;
+  }
+
   /* ---------------------------------------------------------- bài hát / Tutor */
 
   .lib-song-card {
@@ -341,6 +364,28 @@
 
 /* Điện thoại dọc phổ thông: lưới bài hát / phương pháp 2 cột, bảng lớp học gọn. */
 @media (max-width: 480px) {
+  .lib-modal {
+    padding: 22px 18px;
+  }
+
+  .lib-pro-hero,
+  .lib-campaign-banner {
+    margin: -22px -18px 16px;
+    padding: 22px 18px;
+  }
+
+  .lib-plan-picks {
+    gap: 8px;
+  }
+
+  .lib-plan-pick {
+    padding: 14px 4px 12px;
+  }
+
+  .lib-plan-pick-price {
+    font-size: 14px;
+  }
+
   .lib-song-grid {
     grid-template-columns: 1fr;
     gap: 8px;

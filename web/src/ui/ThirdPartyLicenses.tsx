@@ -47,8 +47,9 @@ function loadLicenses(): Promise<LicenseData> {
 
 const fieldStyle: CSSProperties = {
   width: '100%',
+  minHeight: 40,
   boxSizing: 'border-box',
-  padding: '6px 8px',
+  padding: '8px 14px',
   color: 'var(--fg)',
   font: 'inherit',
   fontSize: 13,

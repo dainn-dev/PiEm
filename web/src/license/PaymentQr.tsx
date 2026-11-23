@@ -179,7 +179,7 @@ export function TransferDetails({ checkout, className }: { checkout: CheckoutRes
     <div className={className} style={{ textAlign: 'left' }}>
       <div>
         {rows.map((r) => (
-          <div key={r.label} style={{ ...rowStyle, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          <div key={r.label} style={{ ...rowStyle, borderBottom: '1px solid var(--hairline, rgba(255,255,255,0.08))' }}>
             <span style={labelStyle}>{r.label}</span>
             <span style={valueStyle}>
               {r.value}

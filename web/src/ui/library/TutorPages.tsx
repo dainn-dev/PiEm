@@ -203,7 +203,7 @@ export function TutorSongPage({ nav, songId }: { nav: LibraryNav; songId: string
                     ))}
                   </ol>
                   <span className="lib-muted lib-small">♩ = {tier.tempo}</span>
-                  <button type="button" className={`lib-btn${open && !passed ? ' primary' : ''}`} disabled={!open} onClick={() => nav.actions.play(tutorContext(def, tiers, i))}>
+                  <button type="button" className="lib-btn" disabled={!open} onClick={() => nav.actions.play(tutorContext(def, tiers, i))}>
                     {passed ? t('Luyện lại') : open ? t('Bắt đầu') : t('Chưa mở')}
                   </button>
                 </div>
