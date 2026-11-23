@@ -366,9 +366,53 @@ fn user_text(req: &MeasureRequest) -> String {
     t
 }
 
-/// Lỗi gọi mô hình (đã hoàn lượt) → 502 / 503 có `code`.
+/// Lỗi gọi mô hình (đã hoàn lượt) → 503 `ai_failed` (không dùng 502: Cloudflare / WebView có thể nuốt mất thân JSON,
+/// app chỉ thấy "không kết nối được"). Lý do ghi vào log.
 fn upstream(msg: impl Into<String>) -> ApiError {
-    ApiError::new(StatusCode::BAD_GATEWAY, msg).coded("ai_failed")
+    let msg = msg.into();
+    eprintln!("AI: lỗi — {msg}");
+    ApiError::new(StatusCode::SERVICE_UNAVAILABLE, msg).coded("ai_failed")
+}
+
+/// Đọc thân phản hồi của `/v1/messages`. Chấp nhận cả các proxy không chuẩn: JSON kèm đuôi `data: [DONE]`, hoặc luồng
+/// SSE (`event:` / `data:`) — khi đó ghép lại thành một message (nội dung chữ + `stop_reason`).
+pub fn parse_message_body(body: &str) -> Option<Value> {
+    let t = body.trim_start();
+    if t.starts_with('{') {
+        return serde_json::Deserializer::from_str(t).into_iter::<Value>().next()?.ok();
+    }
+    let mut message: Option<Value> = None;
+    let mut text = String::new();
+    let mut stop: Option<Value> = None;
+    for line in t.lines() {
+        let Some(data) = line.strip_prefix("data:").map(str::trim) else { continue };
+        let Ok(ev) = serde_json::from_str::<Value>(data) else { continue };
+        match ev.get("type").and_then(Value::as_str) {
+            Some("message") => return Some(ev),
+            Some("error") => return Some(ev),
+            Some("message_start") => message = ev.get("message").cloned(),
+            Some("content_block_delta") => {
+                if let Some(d) = ev.pointer("/delta/text").and_then(Value::as_str) {
+                    text.push_str(d);
+                }
+            }
+            Some("message_delta") => stop = ev.pointer("/delta/stop_reason").cloned(),
+            _ => {}
+        }
+    }
+    let mut m = message?;
+    m["content"] = json!([{ "type": "text", "text": text }]);
+    if let Some(s) = stop {
+        m["stop_reason"] = s;
+    }
+    Some(m)
+}
+
+/// Khối JSON trong câu trả lời: proxy có thể bỏ qua structured output nên mô hình có thể bọc trong ```json … ``` hoặc
+/// thêm chữ trước / sau — lấy từ `{` đầu tới `}` cuối.
+pub fn review_json(text: &str) -> Option<&str> {
+    let (a, b) = (text.find('{')?, text.rfind('}')?);
+    (a < b).then(|| &text[a..=b])
 }
 
 async fn call_model(state: &AiState, req: &MeasureRequest, image_b64: &str) -> ApiResult<Review> {
@@ -400,7 +444,10 @@ async fn call_model(state: &AiState, req: &MeasureRequest, image_b64: &str) -> A
         .await
         .map_err(|e| upstream(format!("Không gọi được dịch vụ AI: {e}")))?;
     let status = res.status();
-    let value: Value = res.json().await.map_err(|e| upstream(format!("Dịch vụ AI trả về dữ liệu lạ: {e}")))?;
+    let raw = res.text().await.map_err(|e| upstream(format!("Không đọc được phản hồi của dịch vụ AI: {e}")))?;
+    let value = parse_message_body(&raw).ok_or_else(|| {
+        upstream(format!("Dịch vụ AI trả về dữ liệu lạ ({status}): {}", raw.chars().take(200).collect::<String>()))
+    })?;
     if !status.is_success() {
         let msg = value.pointer("/error/message").and_then(Value::as_str).unwrap_or("không rõ");
         eprintln!("AI: {status} {msg}");
@@ -427,7 +474,9 @@ async fn call_model(state: &AiState, req: &MeasureRequest, image_b64: &str) -> A
                 .collect()
         })
         .unwrap_or_default();
-    serde_json::from_str(text.trim()).map_err(|e| upstream(format!("AI trả lời sai định dạng: {e}")))
+    review_json(&text)
+        .and_then(|j| serde_json::from_str(j).ok())
+        .ok_or_else(|| upstream(format!("AI trả lời sai định dạng: {}", text.chars().take(200).collect::<String>())))
 }
 
 fn unavailable() -> ApiError {
@@ -564,6 +613,43 @@ mod tests {
 
     fn fix(notes: Vec<Note>) -> Review {
         Review { verdict: "fix".into(), explanation: "x".into(), notes }
+    }
+
+    #[test]
+    fn parses_proxy_bodies() {
+        let msg = r#"{"type":"message","content":[{"type":"text","text":"x"}],"stop_reason":"end_turn"}"#;
+        // JSON thường, JSON + đuôi "data: [DONE]" (proxy kiểu OpenAI).
+        for body in [msg.to_string(), format!("{msg}data: [DONE]
+
+"), format!("{msg}
+
+data: [DONE]")] {
+            assert_eq!(parse_message_body(&body).unwrap()["stop_reason"], "end_turn", "{body}");
+        }
+        // Luồng SSE.
+        let sse = "event: message_start
+data: {\"type\":\"message_start\",\"message\":{\"type\":\"message\",\"content\":[]}}
+
+                   event: content_block_delta
+data: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"{\\\"a\\\":\"}}
+
+                   event: content_block_delta
+data: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"1}\"}}
+
+                   event: message_delta
+data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}
+
+data: [DONE]
+";
+        let m = parse_message_body(sse).unwrap();
+        assert_eq!((m["content"][0]["text"].as_str(), m["stop_reason"].as_str()), (Some("{\"a\":1}"), Some("end_turn")));
+        assert!(parse_message_body("<html>bad gateway</html>").is_none());
+        // Câu trả lời bọc ```json … ```.
+        assert_eq!(review_json("Đây:
+```json
+{\"verdict\":\"ok\"}
+```"), Some("{\"verdict\":\"ok\"}"));
+        assert_eq!(review_json("không có"), None);
     }
 
     #[test]

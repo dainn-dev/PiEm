@@ -217,7 +217,7 @@ async fn upstream_errors_refund_and_bad_input_is_rejected() {
     // Mô hình từ chối → 502, hoàn lượt.
     *mock.reply.lock().unwrap() = (200, json!({ "type": "message", "role": "assistant", "stop_reason": "refusal", "content": [] }));
     let (s, b) = t.req(Method::POST, "/api/ai/omr-measure", Some(&tok), Some(measure("<note/>"))).await;
-    assert_eq!((s, b["code"].as_str()), (StatusCode::BAD_GATEWAY, Some("ai_failed")));
+    assert_eq!((s, b["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("ai_failed")));
     assert_eq!(t.used(&tok).await, 0);
 
     // Đầu vào sai → 400, không gọi AI.
