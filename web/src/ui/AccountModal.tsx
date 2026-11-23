@@ -286,7 +286,7 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                 )}
               </div>
 
-              {lic.omr && (
+              {lic.omr && lic.omr.limit > 0 && (
                 <div style={{ fontSize: 13, color: 'var(--muted, #94a3b8)' }}>
                   {t('PDF → bản nhạc (OMR): đã dùng {u}/{l} trang tháng này', { u: lic.omr.used, l: lic.omr.limit })}
                 </div>

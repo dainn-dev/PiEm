@@ -4,8 +4,8 @@
 //!
 //! API OMR (JSON lỗi: `{ "error": "…" }`, tiếng Việt):
 //! - `POST   /api/omr`             multipart, trường `file` (PDF/PNG/JPEG/TIFF, ≤ 30 MB) → `{ jobId }`; khi áp gói
-//!   (`PIEM_CONTENT_OPEN` tắt): cần đăng nhập (401 `code: "sign_in_required"`), hạn mức trang / tháng Free 3 · Pro 200
-//!   (403 `code: "omr_quota"`), 202 thêm `pages`, `omrPagesUsed`, `omrPagesLimit` — xem `jobs.rs`, `account/quota.rs`
+//!   (`PIEM_CONTENT_OPEN` tắt): cần đăng nhập (401 `code: "sign_in_required"`), chỉ Pro / dùng thử (Free: 403
+//!   `code: "pro_required"`), Pro 200 trang / tháng (403 `code: "omr_quota"`), 202 thêm `pages`, `omrPagesUsed`, `omrPagesLimit` — xem `jobs.rs`, `account/quota.rs`
 //! - `GET    /api/omr/{id}`        → `OmrProgress` (`{stage, message, fraction?, elapsed}`) + `error?`, `name?`, `cached?`
 //! - `GET    /api/omr/{id}/result` → byte .mxl (`application/vnd.recordare.musicxml`), header `X-Omr-Cached`,
 //!   `X-Omr-Name` (percent-encoded), `X-Omr-Elapsed`; 409 nếu chưa xong

@@ -311,7 +311,8 @@ che màn đàn, vòng render 3D tạm dừng (`PianoScene.setPaused`) để đ�
   (`requestUpgrade`, `gate`, `upgradeFromError`, `requestSignIn`) + `license/UpgradeHost.tsx` dựng một lần trong App.
 - **Máy chủ** (chỉ khi `PIEM_CONTENT_OPEN` tắt): `PUT /api/pieces` (lưu / đồng bộ bài), tạo link chia sẻ, mời sửa chung
   → 403 `code: "pro_required"` cho Free (đọc, xoá, xuất dữ liệu, link cũ vẫn dùng được); OMR cần đăng nhập (401
-  `sign_in_required`) và đếm trang theo tháng giờ Việt Nam — Free 3, Pro 200 (403 `omr_quota`); `GET /api/license` trả
+  `sign_in_required`), chỉ cho Pro / dùng thử (Free 403 `pro_required`, chốt 2026-11-23) và đếm trang theo tháng giờ
+  Việt Nam — Pro 200 (403 `omr_quota`); `GET /api/license` trả
   `omrPagesUsed / omrPagesLimit / omrPagesResets` (Tài khoản hiện "đã dùng x/y trang"). Đồng bộ tiến độ học vẫn miễn phí.
   Lỗi có `code` → app mở bảng nâng cấp / hộp đăng nhập. Trang cộng PDF theo cây trang (`lopdf`), TIFF nhiều trang đếm
   từng trang; hoàn trang khi huỷ lúc đang chờ / máy chủ không nhận / kết quả từ bộ nhớ đệm (`account/quota.rs`).
@@ -752,6 +753,60 @@ Thiết bị **tự vẽ**; app chỉ gửi sự kiện, không gửi khung hìn
 - Bán sẵn bộ 88 phím (4 module) hay chỉ bộ 61 + module mở rộng?
 - Bán ở Việt Nam trước hay cả nước ngoài (ảnh hưởng chứng nhận)?
 - Tên sản phẩm?
+
+## Kế hoạch: AI soát bản nhận dạng PDF (OMR + Claude, chưa làm — lập 2026-11-23)
+
+### Mục tiêu
+
+Audiveris vẫn nhận dạng chính; AI là **người soát thứ hai** cho những ô đáng ngờ: nhìn ảnh gốc của ô, so với bản nhận
+dạng, **đề xuất** bản sửa kèm giải thích ("ô 12: nốt thứ 3 trên bản in là Fa♯, bản nhận dạng thiếu dấu thăng"). Người
+dùng bấm Nhận / Bỏ trên màn hình kiểm tra — không bao giờ tự áp dụng. Bắt được cả lỗi không vi phạm luật nào (sai cao
+độ, thiếu dấu hoá, sai trường độ mà ô vẫn đủ phách).
+
+### Đã chốt
+
+- **Base URL, khoá API, mô hình đều nằm trên máy chủ** (`apps/server`, biến môi trường trong `.env` của máy chủ nhà:
+  `ANTHROPIC_BASE_URL` — mặc định `https://api.anthropic.com`, `ANTHROPIC_API_KEY`, `PIEM_AI_MODEL` — mặc định
+  `claude-opus-5-5`); prompt cũng ở máy chủ. App không biết gì về nhà cung cấp, chỉ gọi `/api/omr/{id}/ai-review`.
+  Lý do: app web / APK / bộ cài đều bị lấy khoá ra được → lạm dụng tốn tiền, đổi khoá là hỏng mọi bản đã cài, không áp
+  được hạn mức; đổi mô hình / prompt / điểm gọi không cần phát hành app. Thiếu khoá → endpoint trả 503 và app ẩn nút AI
+  (như `/api/omr/health`). Tuỳ chọn "dùng khoá của bạn" chỉ làm khi có người cần.
+- Chỉ gửi **ô đáng ngờ** (từ các luật kiểm tra OMR hiện có), không gửi cả trang.
+
+### Đường xử lý
+
+```
+App ──(phiên PiEm)──▶ POST /api/omr/{id}/ai-review { ô… }
+  máy chủ: kiểm tài khoản + Pro + hạn mức (bảng ai_review_usage, như omr_usage)
+         → mỗi ô: ảnh cắt đúng ô (toạ độ từ dự án .omr của Audiveris) + MusicXML của ô
+         → Claude (HTTP thẳng tới /v1/messages — Rust không có SDK chính thức), structured output:
+           { verdict: ok | fix | unsure, notes: [{staff, voice, onset, duration, pitch, chord, tie…}], explanation }
+         → máy chủ tự dựng lại MusicXML từ JSON (không nhận XML mô hình viết), chạy lại luật kiểm tra
+           (đủ phách, tay bấm được) — không qua thì bỏ đề xuất
+  App (ReviewScreen): ảnh gốc | bản hiện tại | bản đề xuất → Nhận / Bỏ
+```
+
+- Mô hình `claude-opus-5-5` (nỗ lực `medium`/`high` theo loại cảnh báo); phần hướng dẫn cố định + ví dụ (~3–5 nghìn
+  token) đặt đầu yêu cầu kèm `cache_control` → các ô cùng bài đọc từ cache. Cache kết quả theo hash (ảnh ô + XML ô).
+- Ước lượng (chưa đo): ~0,05–0,08 USD / ô, một bài 5–10 ô đáng ngờ ~0,3–0,8 USD → tính năng Pro, có hạn mức; đặt giới
+  hạn chi tiêu workspace trong Anthropic Console làm lưới an toàn.
+- Cần đọc thêm toạ độ ô từ dự án `.omr` trong `crates/omr` (MusicXML chỉ có độ rộng ô, không đủ để cắt ảnh).
+
+### Lộ trình
+
+| Giai đoạn | Nội dung | Kiểm chứng |
+|---|---|---|
+| **R0. Thử** | ~10 PDF thật đã OMR + bản đúng; cắt ô có cảnh báo, gọi Claude bằng script ngoài app (**tốn tiền API — hỏi trước khi chạy**) | Tỉ lệ AI tìm ra lỗi thật / báo nhầm; chi phí thật mỗi ô; quyết định làm tiếp hay không |
+| R1. Máy chủ | Toạ độ ô từ `.omr`, cắt ảnh, endpoint + hạn mức + cache, dựng MusicXML từ JSON, chạy lại luật | Test với phản hồi mô hình giả; JSON sai schema / đề xuất không đủ phách → bỏ |
+| R2. App | Nút "AI xem ô này" + "AI soát cả bài" trên ReviewScreen, so sánh 3 khung, Nhận / Bỏ, nâng cấp Pro khi hết hạn mức | Duyệt trọn một bài thật; Nhận xong bản nhạc vẽ lại đúng |
+
+### Rủi ro
+
+- **Độ chính xác chưa biết** — khuông piano dày (hợp âm nhiều nốt, nhiều bè, liên ba) dễ đọc sai → R0 trước khi viết code.
+- **Quyền riêng tư / bản quyền**: ảnh bản nhạc của người dùng gửi sang Anthropic → ghi trong chính sách riêng tư, người
+  dùng chủ động bật.
+- Cần mạng + tốn tiền theo lượt; máy chủ nhà mất mạng thì tính năng tạm không dùng được (OMR vẫn chạy).
+- Hướng bổ sung về sau: mô hình OMR học sâu làm ý kiến thứ hai (ô hai bên không khớp = đáng ngờ) — kiểm giấy phép trọng số.
 
 ## Kế hoạch: tạo bản nhạc từ âm thanh (mp3 → bản nhạc, chưa làm — lập 2026-11-23)
 
@@ -1204,7 +1259,7 @@ bài / chia sẻ / tiến độ học. Phần này mở rộng lên trên, migra
 | Luyện tập, Chờ phím, chấm điểm, đàn MIDI, micro | ✓ | ✓ |
 | Bài học | Chương 0–2 + Tìm phím | Toàn bộ lộ trình, buổi tập hằng ngày, thư viện bài hát |
 | Sáng tác | — (chốt 2026-11-22: Free không dùng Sáng tác; xem link chia sẻ chỉ-xem vẫn được) | Nhiều bè + lời, xuất WAV / PDF |
-| PDF → bản nhạc (OMR) | 3 trang / tháng | 200 trang / tháng (OMR tốn CPU máy chủ) |
+| PDF → bản nhạc (OMR) | — (chốt 2026-11-23: chỉ Pro mở PDF / ảnh, kể cả bản desktop chạy Audiveris trên máy; MIDI / MusicXML vẫn mở tự do) | 200 trang / tháng (OMR tốn CPU máy chủ) |
 | Đồng bộ đám mây | Tiến độ học | Tiến độ học + bài sáng tác |
 | Chia sẻ link | — | Không giới hạn, mời sửa chung |
 | Lớp học | Vào lớp bằng mã, học bài được giao | Mở lớp, giao bài, xem tiến độ học sinh |

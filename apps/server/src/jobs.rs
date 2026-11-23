@@ -2,8 +2,8 @@
 //!
 //! Hạn mức theo gói (chỉ khi áp gói, tức `PIEM_CONTENT_OPEN` tắt — xem `account::license::enforced`):
 //! `POST /api/omr` cần đăng nhập (Bearer hoặc cookie `piem_session`, như API tài khoản) → thiếu / hết phiên: 401
-//! `{ error, code: "sign_in_required" }`; mỗi tháng Free 3 trang, Pro / dùng thử 200 trang → vượt: 403
-//! `{ error, code: "omr_quota", pages, used, limit, remaining, resets }`. Thứ tự kiểm khi áp gói: đăng nhập → đọc file
+//! `{ error, code: "sign_in_required" }`; gói Free → 403 `{ error, code: "pro_required" }`; Pro / dùng thử 200 trang
+//! mỗi tháng → vượt: 403 `{ error, code: "omr_quota", pages, used, limit, remaining, resets }`. Thứ tự kiểm khi áp gói: đăng nhập → đọc file
 //! → đếm trang + trừ lượt → Audiveris sẵn sàng / hàng đợi (lỗi ở bước sau thì hoàn lượt). Quy tắc trừ / hoàn lượt:
 //! `account/quota.rs`. Lượt còn lại: `GET /api/license` (`omrPagesUsed`, `omrPagesLimit`, `omrPagesResets`) và trong
 //! phản hồi 202 (`pages`, `omrPagesUsed`, `omrPagesLimit`).

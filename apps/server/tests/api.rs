@@ -1854,7 +1854,7 @@ async fn content_open_lifts_plan_limits() {
 }
 
 #[tokio::test]
-async fn omr_needs_sign_in_and_monthly_page_quota() {
+async fn omr_needs_sign_in_pro_and_monthly_page_quota() {
     let t = setup();
     // Health vẫn công khai.
     assert_eq!(t.get("/api/omr/health", None).await.status, StatusCode::OK);
@@ -1868,35 +1868,39 @@ async fn omr_needs_sign_in_and_monthly_page_quota() {
 
     let a = t.login("omr@example.com").await;
     let r = t.get("/api/license", Some(&a)).await;
-    assert_eq!((r.body["omrPagesUsed"].as_i64(), r.body["omrPagesLimit"].as_i64()), (Some(0), Some(3)));
-    assert!(r.body["omrPagesResets"].as_i64().unwrap() > t.state.now());
+    assert_eq!((r.body["omrPagesUsed"].as_i64(), r.body["omrPagesLimit"].as_i64()), (Some(0), Some(0)));
 
-    // Free 3 trang / tháng: PDF 4 trang → 403, kiểm trước cả Audiveris.
-    let r = t.omr_upload(Some(&a), "bon-trang.pdf", &test_pdf(4)).await;
+    // Free: OMR chỉ cho Pro → 403 pro_required (PDF lẫn ảnh), kiểm trước cả Audiveris, không trừ lượt.
+    for (name, bytes) in [("bon-trang.pdf", test_pdf(4)), ("anh.png", PNG.to_vec())] {
+        let r = t.omr_upload(Some(&a), name, &bytes).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{:?}", r.body);
+        assert_eq!(r.body["code"], "pro_required");
+        assert!(r.body["error"].as_str().unwrap().contains("Pro"));
+    }
+    assert_eq!(t.get("/api/license", Some(&a)).await.body["omrPagesUsed"], 0);
+
+    // Pro: 200 trang / tháng.
+    t.grant("omr@example.com", "pro").await;
+    let r = t.get("/api/license", Some(&a)).await;
+    assert_eq!(r.body["omrPagesLimit"], 200);
+    assert!(r.body["omrPagesResets"].as_i64().unwrap() > t.state.now());
+    // PDF 201 trang → 403 omr_quota, kiểm trước cả Audiveris.
+    let r = t.omr_upload(Some(&a), "dai.pdf", &test_pdf(201)).await;
     assert_eq!(r.status, StatusCode::FORBIDDEN, "{:?}", r.body);
     assert_eq!(r.body["code"], "omr_quota");
     let got = (r.body["pages"].as_i64(), r.body["used"].as_i64(), r.body["limit"].as_i64(), r.body["remaining"].as_i64());
-    assert_eq!(got, (Some(4), Some(0), Some(3), Some(3)));
+    assert_eq!(got, (Some(201), Some(0), Some(200), Some(200)));
     assert!(r.body["resets"].is_i64());
     // Trong hạn mức → qua kiểm lượt, tới Audiveris (không có → 503) và được hoàn lượt.
     let r = t.omr_upload(Some(&a), "anh.png", PNG).await;
     assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE, "{:?}", r.body);
     assert_eq!(t.get("/api/license", Some(&a)).await.body["omrPagesUsed"], 0);
-
-    // Đã dùng 3 trang → hết lượt, ảnh 1 trang cũng bị chặn.
-    t.use_omr_pages(&a, 3).await;
-    assert_eq!(t.get("/api/license", Some(&a)).await.body["omrPagesUsed"], 3);
+    // Đã dùng hết 200 trang → ảnh 1 trang cũng bị chặn; sang tháng sau → về 0.
+    t.use_omr_pages(&a, 200).await;
     let r = t.omr_upload(Some(&a), "anh.png", PNG).await;
-    assert_eq!(r.status, StatusCode::FORBIDDEN);
     assert_eq!((r.body["code"].as_str(), r.body["remaining"].as_i64()), (Some("omr_quota"), Some(0)));
-    // Sang tháng sau → về 0.
     t.state.advance_clock(32 * 86_400_000);
     assert_eq!(t.get("/api/license", Some(&a)).await.body["omrPagesUsed"], 0);
-    assert_eq!(t.omr_upload(Some(&a), "anh.png", PNG).await.status, StatusCode::SERVICE_UNAVAILABLE);
-
-    // Pro: 200 trang / tháng.
-    t.grant("omr@example.com", "pro").await;
-    assert_eq!(t.get("/api/license", Some(&a)).await.body["omrPagesLimit"], 200);
     t.use_omr_pages(&a, 199).await;
     let r = t.omr_upload(Some(&a), "hai-trang.pdf", &test_pdf(2)).await;
     assert_eq!(r.status, StatusCode::FORBIDDEN);

@@ -16,8 +16,9 @@ import { saveLicenseToken, getSavedLicenseToken, verifyLicenseToken, validateCla
 export type Plan = 'free' | 'trial' | 'pro';
 
 /** Nhóm quyền. 'learn.pro' = nội dung học Pro; 'compose' = cả chế độ Sáng tác (Free không dùng; xem link chia sẻ chỉ-xem
- *  vẫn mở); 'omr.pro' = hạn mức OMR lớn (máy chủ đếm); 'sync' = đồng bộ bài sáng tác (máy chủ chặn). */
-export type Feature = 'learn.pro' | 'compose' | 'compose.multiPart' | 'omr.pro' | 'sync';
+ *  vẫn mở); 'omr' = mở bản nhạc PDF / ảnh (nhận dạng OMR — Free không dùng; máy chủ
+ *  cũng chặn và đếm hạn mức trang của Pro); 'sync' = đồng bộ bài sáng tác (máy chủ chặn). */
+export type Feature = 'learn.pro' | 'compose' | 'compose.multiPart' | 'omr' | 'sync';
 
 export interface LicenseState {
   plan: Plan;

@@ -82,7 +82,7 @@ export const PLAN_ROWS: { feature: MsgKey; free: MsgKey | true; pro: MsgKey | tr
   { feature: 'Khoá Đệm hát', free: 'Chương 1', pro: 'Cả 6 chương' },
   { feature: 'Luyện kỹ năng', free: 'Tìm phím, luyện ngón', pro: 'Cả 7 nhóm' },
   { feature: 'Tutor & bài hát', free: 'Bài Cơ bản', pro: 'Toàn bộ thư viện' },
-  { feature: 'PDF → bản nhạc (OMR)', free: '3 trang / tháng', pro: '200 trang / tháng' },
+  { feature: 'PDF → bản nhạc (OMR)', free: '—', pro: '200 trang / tháng' },
   { feature: 'Sáng tác: nhiều bè, lời, xuất WAV / PDF', free: '—', pro: true },
   { feature: 'Chia sẻ, mời sửa chung, đồng bộ bài sáng tác', free: '—', pro: true },
   { feature: 'Đồng bộ tiến độ học', free: true, pro: true },

@@ -636,6 +636,9 @@ export function App() {
       }
       if (kind === 'pdf' || kind === 'image') {
         setError(null);
+        // Nhận dạng PDF / ảnh chỉ cho gói Pro (cả bản desktop chạy Audiveris trên máy); dùng thử / mua xong thì chạy tiếp.
+        const reason = t('Mở bản nhạc PDF / ảnh (tự nhận dạng thành bài để luyện) thuộc gói Pro. Dùng thử miễn phí hoặc nâng cấp để mở. File MIDI và MusicXML vẫn mở được với gói miễn phí.');
+        if (!gate('omr', reason, () => void startOmr(file))) return;
         await startOmr(file);
         return;
       }

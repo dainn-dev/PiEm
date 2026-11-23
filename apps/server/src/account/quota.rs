@@ -1,5 +1,6 @@
-//! Hạn mức nhận dạng bản nhạc (OMR) trên máy chủ theo tháng: Free [`FREE_OMR_PAGES`] trang, Pro / dùng thử
-//! [`PRO_OMR_PAGES`] trang (PLAN.md, Phần 2). Chỉ áp khi `!cfg.content_open` (xem [`super::license::enforced`]).
+//! Hạn mức nhận dạng bản nhạc (OMR) trên máy chủ theo tháng: OMR chỉ dành cho Pro / dùng thử ([`PRO_OMR_PAGES`] trang);
+//! Free ([`FREE_OMR_PAGES`] = 0) bị chặn bằng 403 `code: "pro_required"` (từ 2026-11-23; trước đó Free có 3 trang). Chỉ áp
+//! khi `!cfg.content_open` (xem [`super::license::enforced`]).
 //!
 //! - Tháng tính theo giờ Việt Nam (UTC+7, không đổi giờ): hạn mức về 0 lúc 0 h ngày 1.
 //! - Số trang = số trang PDF (duyệt cây trang, không tin `/Count`), ảnh TIFF nhiều trang đếm từng trang, PNG / JPEG = 1.
@@ -17,8 +18,8 @@ use serde_json::json;
 use super::error::{ApiError, ApiResult};
 use super::license::active_plan;
 
-/// Số trang OMR mỗi tháng của gói Free.
-pub const FREE_OMR_PAGES: i64 = 3;
+/// Số trang OMR mỗi tháng của gói Free: 0 — OMR chỉ cho Pro / dùng thử.
+pub const FREE_OMR_PAGES: i64 = 0;
 /// Số trang OMR mỗi tháng của gói Pro / dùng thử.
 pub const PRO_OMR_PAGES: i64 = 200;
 
@@ -101,11 +102,17 @@ pub fn omr_quota(c: &Connection, user: &str, now: i64) -> rusqlite::Result<OmrQu
     Ok(OmrQuota { used, limit: omr_limit(active_plan(c, user, now)?), resets: month.end })
 }
 
-/// Kiểm hạn mức và ghi `pages` trang cho job `job_id` (một giao dịch). Vượt hạn mức → 403 `code: "omr_quota"`
-/// kèm `pages`, `used`, `limit`, `remaining`, `resets`.
+/// Kiểm hạn mức và ghi `pages` trang cho job `job_id` (một giao dịch). Gói Free (hạn mức 0) → 403
+/// `code: "pro_required"`; vượt hạn mức → 403 `code: "omr_quota"` kèm `pages`, `used`, `limit`, `remaining`, `resets`.
 pub fn reserve_omr(c: &mut Connection, user: &str, job_id: &str, pages: i64, now: i64) -> ApiResult<OmrQuota> {
     let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let q = omr_quota(&tx, user, now)?;
+    if q.limit <= 0 {
+        return Err(ApiError::forbidden(
+            "Mở bản nhạc PDF / ảnh (nhận dạng OMR) thuộc gói Pro. Dùng thử miễn phí hoặc nâng cấp để mở.",
+        )
+        .coded("pro_required"));
+    }
     if q.used + pages > q.limit {
         let remaining = q.remaining();
         let pro = q.limit >= PRO_OMR_PAGES;
