@@ -186,7 +186,7 @@ PHẦN 1. TÀI NGUYÊN VÀ CHƯƠNG TRÌNH NGOÀI / ASSETS AND EXTERNAL PROGRAMS
     Source code: https://github.com/Audiveris/audiveris — License: https://www.gnu.org/licenses/agpl-3.0.html
 
 ====================================================================================================
-PHẦN 2. THÀNH PHẦN PHẦN MỀM / SOFTWARE COMPONENTS (385 Rust crates, 30 npm packages)
+PHẦN 2. THÀNH PHẦN PHẦN MỀM / SOFTWARE COMPONENTS (410 Rust crates, 30 npm packages)
 ====================================================================================================
 
 npm   @babel/runtime 7.29.15                           MIT                                  dùng theo / used under: MIT
@@ -261,6 +261,8 @@ rust  android_system_properties 0.1.6                  MIT OR Apache-2.0        
       https://github.com/nical/android_system_properties  [#af6e2a74133b]
 rust  anyhow 1.0.104                                   MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/dtolnay/anyhow  [#30fefc3a7d6a]
+rust  async-trait 0.1.92                               MIT OR Apache-2.0                    dùng theo / used under: MIT
+      https://github.com/dtolnay/async-trait  [#30fefc3a7d6a]
 rust  atomic-waker 1.1.2                               Apache-2.0 OR MIT                    dùng theo / used under: MIT
       https://github.com/smol-rs/atomic-waker  [#30fefc3a7d6a #20746cc8a2fd]
 rust  base64 0.21.7                                    MIT OR Apache-2.0                    dùng theo / used under: MIT
@@ -309,6 +311,8 @@ rust  cfb 0.14.0                                       MIT                      
       https://github.com/mdsteele/rust-cfb  [#3ce3e2561c6a]
 rust  cfg-if 1.0.5                                     MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/rust-lang/cfg-if  [#84e1bbfebd74]
+rust  chacha20 0.10.2                                  MIT OR Apache-2.0                    dùng theo / used under: MIT
+      https://github.com/RustCrypto/stream-ciphers  [#1038b7737a0a]
 rust  chrono 0.4.45                                    MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/chronotope/chrono  [#ce4a94c006fa]
 rust  cmov 0.5.4                                       Apache-2.0 OR MIT                    dùng theo / used under: MIT
@@ -401,6 +405,8 @@ rust  dyn-clone 1.0.20                                 MIT OR Apache-2.0        
       https://github.com/dtolnay/dyn-clone  [#30fefc3a7d6a]
 rust  embed_plist 1.2.2                                MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/nvzqz/embed-plist-rs  [#a29c4d8a8e7c]
+rust  endi 1.1.1                                       MIT                                  dùng theo / used under: MIT
+      https://github.com/zeenix/endi  [#30fefc3a7d6a]
 rust  equivalent 1.0.3                                 Apache-2.0 OR MIT                    dùng theo / used under: MIT
       https://github.com/indexmap-rs/equivalent  [#4428cd87371a]
 rust  erased-serde 0.4.11                              MIT OR Apache-2.0                    dùng theo / used under: MIT
@@ -433,6 +439,8 @@ rust  futures-core 0.3.34                              MIT OR Apache-2.0        
       https://github.com/rust-lang/futures-rs  [#b420d8add23b]
 rust  futures-io 0.3.34                                MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/rust-lang/futures-rs  [#b420d8add23b]
+rust  futures-lite 2.6.1                               Apache-2.0 OR MIT                    dùng theo / used under: MIT
+      https://github.com/smol-rs/futures-lite  [#30fefc3a7d6a #20746cc8a2fd]
 rust  futures-macro 0.3.34                             MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/rust-lang/futures-rs  [#b420d8add23b]
 rust  futures-sink 0.3.34                              MIT OR Apache-2.0                    dùng theo / used under: MIT
@@ -451,6 +459,8 @@ rust  getrandom 0.4.3                                  MIT OR Apache-2.0        
       https://github.com/rust-random/getrandom  [#94b1870d380c]
 rust  glob 0.3.4                                       MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/rust-lang/glob  [#14435fbcd271]
+rust  h2 0.4.20                                        MIT                                  dùng theo / used under: MIT
+      https://github.com/hyperium/h2  [#f5352eaa5597]
 rust  hashbrown 0.12.3                                 MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/rust-lang/hashbrown  [#ae9791f02f2b]
 rust  hashbrown 0.17.1                                 MIT OR Apache-2.0                    dùng theo / used under: MIT
@@ -567,12 +577,16 @@ rust  lock_api 0.4.14                                  MIT OR Apache-2.0        
       https://github.com/Amanieu/parking_lot  [#8d1f81ea4e87]
 rust  log 0.4.35                                       MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/rust-lang/log  [#14435fbcd271]
+rust  mac-notification-sys 0.6.15                      MIT/Apache-2.0                       dùng theo / used under: MIT
+      https://github.com/h4llow3En/mac-notification-sys  [#983dc0021143]
 rust  markup5ever 0.39.0                               MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/servo/html5ever  [#35af0fd88338]
 rust  markup5ever 0.40.0                               MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/servo/html5ever  [#35af0fd88338]
 rust  memchr 2.8.3                                     Unlicense OR MIT                     dùng theo / used under: MIT
       https://github.com/BurntSushi/memchr  [#65314a6c9668 #154c1af2b38e]
+rust  memoffset 0.9.1                                  MIT                                  dùng theo / used under: MIT
+      https://github.com/Gilnaa/memoffset  [#3234ac558162]
 rust  midir 0.11.1                                     MIT                                  dùng theo / used under: MIT
       https://github.com/Boddlnagg/midir  [#fa78589859d4]
 rust  midly 0.5.3                                      Unlicense                            dùng theo / used under: Unlicense
@@ -599,6 +613,8 @@ rust  new_debug_unreachable 1.0.6                      MIT                      
       https://github.com/mbrubeck/rust-debug-unreachable  [#42d8a095dbff]
 rust  nix 0.32.0                                       MIT                                  dùng theo / used under: MIT
       https://github.com/nix-rust/nix  [#b9b039b5058c]
+rust  notify-rust 4.19.0                               MIT OR Apache-2.0                    dùng theo / used under: MIT
+      https://github.com/hoodie/notify-rust  [#cf9929833318]
 rust  num_enum 0.7.6                                   BSD-3-Clause OR MIT OR Apache-2.0    dùng theo / used under: MIT
       https://github.com/illicitonion/num_enum  [#30fefc3a7d6a]
 rust  num_enum_derive 0.7.6                            BSD-3-Clause OR MIT OR Apache-2.0    dùng theo / used under: MIT
@@ -631,10 +647,16 @@ rust  objc2-web-kit 0.3.2                              Zlib OR Apache-2.0 OR MIT
       https://github.com/madsmtm/objc2  [#bd9da0e0c543]
 rust  once_cell 1.21.4                                 MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/matklad/once_cell  [#30fefc3a7d6a]
+rust  openssl-probe 0.2.2                              MIT OR Apache-2.0                    dùng theo / used under: MIT
+      https://github.com/rustls/openssl-probe  [#84e1bbfebd74]
 rust  option-ext 0.2.0                                 MPL-2.0                              dùng theo / used under: MPL-2.0
       https://github.com/soc/option-ext.git  [#86cf9656479f]
+rust  ordered-stream 0.2.0                             MIT OR Apache-2.0                    dùng theo / used under: MIT
+      https://github.com/danieldg/ordered-stream  [#30fefc3a7d6a]
 rust  osakit 0.3.1                                     MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/mdevils/rust-osakit  [#6ca34f7d0a42]
+rust  parking 2.2.1                                    Apache-2.0 OR MIT                    dùng theo / used under: MIT
+      https://github.com/smol-rs/parking  [#30fefc3a7d6a]
 rust  parking_lot 0.12.5                               MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/Amanieu/parking_lot  [#8d1f81ea4e87]
 rust  parking_lot_core 0.9.12                          MIT OR Apache-2.0                    dùng theo / used under: MIT
@@ -681,6 +703,8 @@ rust  quick-xml 0.42.0                                 MIT                      
       https://github.com/tafia/quick-xml  [#12bfa73c9eac]
 rust  quote 1.0.47                                     MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/dtolnay/quote  [#30fefc3a7d6a]
+rust  rand 0.10.4                                      MIT OR Apache-2.0                    dùng theo / used under: MIT
+      https://github.com/rust-random/rand  [#cc367a7134c2]
 rust  rand_core 0.10.1                                 MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/rust-random/rand_core  [#704f0e5f1c84]
 rust  raw-window-handle 0.6.2                          MIT OR Apache-2.0 OR Zlib            dùng theo / used under: MIT
@@ -705,6 +729,8 @@ rust  rustix 1.1.6                                     Apache-2.0 WITH LLVM-exce
       https://github.com/bytecodealliance/rustix  [#30fefc3a7d6a]
 rust  rustls 0.23.46                                   Apache-2.0 OR ISC OR MIT             dùng theo / used under: MIT
       https://github.com/rustls/rustls  [#a3320aa8d192]
+rust  rustls-native-certs 0.8.5                        Apache-2.0 OR ISC OR MIT             dùng theo / used under: MIT
+      https://github.com/rustls/rustls-native-certs  [#a3320aa8d192]
 rust  rustls-pki-types 1.16.0                          MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/rustls/pki-types  [#c5e7f780f961]
 rust  rustls-platform-verifier 0.7.1                   MIT OR Apache-2.0                    dùng theo / used under: MIT
@@ -715,8 +741,12 @@ rust  rustls-webpki 0.103.17                           ISC                      
       https://github.com/rustls/webpki  [#3ac27594ed56]
 rust  rustversion 1.0.23                               MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/dtolnay/rustversion  [#30fefc3a7d6a]
+rust  ryu 1.0.23                                       Apache-2.0 OR BSL-1.0                dùng theo / used under: Apache-2.0
+      https://github.com/dtolnay/ryu  [#85ad950cce87]
 rust  same-file 1.0.6                                  Unlicense/MIT                        dùng theo / used under: MIT
       https://github.com/BurntSushi/same-file  [#65314a6c9668 #739620ea44ad]
+rust  schannel 0.1.30                                  MIT                                  dùng theo / used under: MIT
+      https://github.com/steffengy/schannel-rs  [#1ecbb241444a]
 rust  schemars 0.8.22                                  MIT                                  dùng theo / used under: MIT
       https://github.com/GREsau/schemars  [#1ddb39b2b497]
 rust  schemars 0.9.0                                   MIT                                  dùng theo / used under: MIT
@@ -751,6 +781,8 @@ rust  serde_repr 0.1.21                                MIT OR Apache-2.0        
       https://github.com/dtolnay/serde-repr  [#30fefc3a7d6a]
 rust  serde_spanned 1.1.3                              MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/toml-rs/toml  [#4498464c2864]
+rust  serde_urlencoded 0.7.1                           MIT/Apache-2.0                       dùng theo / used under: MIT
+      https://github.com/nox/serde_urlencoded  [#b5dae9532426]
 rust  serde_with 3.25.0                                MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/jonasbb/serde_with/  [#fdd1c2117bcf]
 rust  serde_with_macros 3.25.0                         MIT OR Apache-2.0                    dùng theo / used under: MIT
@@ -825,6 +857,8 @@ rust  tauri-codegen 2.7.6                              Apache-2.0 OR MIT        
       https://github.com/tauri-apps/tauri  [#89ff9689dcf9]
 rust  tauri-macros 2.7.6                               Apache-2.0 OR MIT                    dùng theo / used under: MIT
       https://github.com/tauri-apps/tauri  [#89ff9689dcf9]
+rust  tauri-plugin-notification 2.8.1                  Apache-2.0 OR MIT                    dùng theo / used under: MIT
+      https://github.com/tauri-apps/plugins-workspace  [#eb8a6c846304 #89ff9689dcf9]
 rust  tauri-plugin-updater 2.14.1                      Apache-2.0 OR MIT                    dùng theo / used under: MIT
       https://github.com/tauri-apps/plugins-workspace  [#eb8a6c846304 #89ff9689dcf9]
 rust  tauri-runtime 2.12.4                             Apache-2.0 OR MIT                    dùng theo / used under: MIT
@@ -833,6 +867,8 @@ rust  tauri-runtime-wry 2.12.5                         Apache-2.0 OR MIT        
       https://github.com/tauri-apps/tauri  [#89ff9689dcf9]
 rust  tauri-utils 2.10.4                               Apache-2.0 OR MIT                    dùng theo / used under: MIT
       https://github.com/tauri-apps/tauri  [#89ff9689dcf9]
+rust  tauri-winrt-notification 0.8.1                   MIT OR Apache-2.0                    dùng theo / used under: MIT
+      https://github.com/tauri-apps/winrt-notification  [#c801c521ff39 #89ff9689dcf9]
 rust  tempfile 3.27.0                                  MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/Stebalien/tempfile  [#7bdd5c5e8ad0]
 rust  tendril 0.5.1                                    MIT OR Apache-2.0                    dùng theo / used under: MIT
@@ -883,6 +919,8 @@ rust  tower-service 0.3.3                              MIT                      
       https://github.com/tower-rs/tower  [#da6b30502bad]
 rust  tracing 0.1.44                                   MIT                                  dùng theo / used under: MIT
       https://github.com/tokio-rs/tracing  [#c1e08ee9a728]
+rust  tracing-attributes 0.1.31                        MIT                                  dùng theo / used under: MIT
+      https://github.com/tokio-rs/tracing  [#c1e08ee9a728]
 rust  tracing-core 0.1.36                              MIT                                  dùng theo / used under: MIT
       https://github.com/tokio-rs/tracing  [#c1e08ee9a728]
 rust  tray-icon 0.25.1                                 MIT OR Apache-2.0                    dùng theo / used under: MIT
@@ -895,6 +933,8 @@ rust  typeid 1.0.3                                     MIT OR Apache-2.0        
       https://github.com/dtolnay/typeid  [#30fefc3a7d6a]
 rust  typenum 1.20.1                                   MIT OR Apache-2.0                    dùng theo / used under: MIT
       https://github.com/paholg/typenum  [#db11fec99467 #87ebb37988ef]
+rust  uds_windows 1.2.1                                MIT                                  dùng theo / used under: MIT
+      https://github.com/haraldh/rust_uds_windows  [#8e1c6bd583a7]
 rust  unicode-ident 1.0.27                             (MIT OR Apache-2.0) AND Unicode-3.0  dùng theo / used under: MIT AND Unicode-3.0
       https://github.com/dtolnay/unicode-ident  [#30fefc3a7d6a #361d79129578]
 rust  unicode-segmentation 1.13.3                      MIT OR Apache-2.0                    dùng theo / used under: MIT
@@ -995,6 +1035,14 @@ rust  yoke 0.8.4                                       Unicode-3.0              
       https://github.com/unicode-org/icu4x  [#cde87abe221f]
 rust  yoke-derive 0.8.4                                Unicode-3.0                          dùng theo / used under: Unicode-3.0
       https://github.com/unicode-org/icu4x  [#cde87abe221f]
+rust  zbus 6.5.0                                       MIT                                  dùng theo / used under: MIT
+      https://github.com/z-galaxy/zbus/  [#a0e7d0739e03]
+rust  zbus_macros 6.5.0                                MIT                                  dùng theo / used under: MIT
+      https://github.com/z-galaxy/zbus/  [#a0e7d0739e03]
+rust  zbus_utils 6.1.0                                 MIT                                  dùng theo / used under: MIT
+      https://github.com/z-galaxy/zbus/  [#a0e7d0739e03]
+rust  zcheapstr 1.4.0                                  MIT                                  dùng theo / used under: MIT
+      https://github.com/z-galaxy/zcheapstr/  [#36c68b249eb6]
 rust  zerofrom 0.1.8                                   Unicode-3.0                          dùng theo / used under: Unicode-3.0
       https://github.com/unicode-org/icu4x  [#cde87abe221f]
 rust  zerofrom-derive 0.1.8                            Unicode-3.0                          dùng theo / used under: Unicode-3.0
@@ -1019,6 +1067,8 @@ rust  zmij 1.0.23                                      MIT                      
       https://github.com/dtolnay/zmij  [#30fefc3a7d6a]
 rust  zopfli 0.8.4                                     Apache-2.0                           dùng theo / used under: Apache-2.0
       https://github.com/zopfli-rs/zopfli  [#b969ab4be2f6]
+rust  zruntime 0.2.4                                   MIT                                  dùng theo / used under: MIT
+      https://github.com/z-galaxy/zruntime  [#23671245a853]
 
 ====================================================================================================
 PHẦN 3. VĂN BẢN GIẤY PHÉP / LICENSE TEXTS
@@ -1441,32 +1491,8 @@ Apache License
    limitations under the License.
 
 ----------------------------------------------------------------------------------------------------
-#28694f36acab  Apache-2.0
-Áp dụng cho / Applies to: tao 0.37.3
-----------------------------------------------------------------------------------------------------
-
-SPDXVersion: SPDX-2.1
-DataLicense: CC0-1.0
-PackageName: tao
-DataFormat: SPDXRef-1
-PackageSupplier: Organization: The Tauri Programme in the Commons Conservancy
-PackageHomePage: https://tauri.app
-PackageLicenseDeclared: Apache-2.0
-PackageCopyrightText: 2021-2023, The Tauri Programme in the Commons Conservancy
-PackageSummary: <text>Tao is the official, rust-based window manager for Wry.
-                </text>
-PackageComment: <text>The package includes the following libraries; see
-Relationship information.
-                </text>
-Created: 2020-05-20T09:00:00Z
-PackageDownloadLocation: git://github.com/tauri-apps/tao
-PackageDownloadLocation: git+https://github.com/tauri-apps/tao.git
-PackageDownloadLocation: git+ssh://github.com/tauri-apps/tao.git
-Creator: Person: Daniel Thompson-Yvetot
-
-----------------------------------------------------------------------------------------------------
 #85ad950cce87  Apache-2.0
-Áp dụng cho / Applies to: constant_time_eq 0.6.1
+Áp dụng cho / Applies to: constant_time_eq 0.6.1, ryu 1.0.23
 ----------------------------------------------------------------------------------------------------
 
 Apache License
@@ -1645,6 +1671,30 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
    of your accepting any such warranty or additional liability.
 
 END OF TERMS AND CONDITIONS
+
+----------------------------------------------------------------------------------------------------
+#28694f36acab  Apache-2.0
+Áp dụng cho / Applies to: tao 0.37.3
+----------------------------------------------------------------------------------------------------
+
+SPDXVersion: SPDX-2.1
+DataLicense: CC0-1.0
+PackageName: tao
+DataFormat: SPDXRef-1
+PackageSupplier: Organization: The Tauri Programme in the Commons Conservancy
+PackageHomePage: https://tauri.app
+PackageLicenseDeclared: Apache-2.0
+PackageCopyrightText: 2021-2023, The Tauri Programme in the Commons Conservancy
+PackageSummary: <text>Tao is the official, rust-based window manager for Wry.
+                </text>
+PackageComment: <text>The package includes the following libraries; see
+Relationship information.
+                </text>
+Created: 2020-05-20T09:00:00Z
+PackageDownloadLocation: git://github.com/tauri-apps/tao
+PackageDownloadLocation: git+https://github.com/tauri-apps/tao.git
+PackageDownloadLocation: git+ssh://github.com/tauri-apps/tao.git
+Creator: Person: Daniel Thompson-Yvetot
 
 ----------------------------------------------------------------------------------------------------
 #954f335b8baf  Apache-2.0
@@ -2339,7 +2389,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ----------------------------------------------------------------------------------------------------
 #20746cc8a2fd  Apache-2.0 + MIT
-Áp dụng cho / Applies to: atomic-waker 1.1.2
+Áp dụng cho / Applies to: atomic-waker 1.1.2, futures-lite 2.6.1
 ----------------------------------------------------------------------------------------------------
 
 ===============================================================================
@@ -3077,6 +3127,32 @@ See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 
 ----------------------------------------------------------------------------------------------------
+#eb8a6c846304  Apache-2.0 OR MIT
+Áp dụng cho / Applies to: tauri-plugin-notification 2.8.1, tauri-plugin-updater 2.14.1
+----------------------------------------------------------------------------------------------------
+
+SPDXVersion: SPDX-2.1
+DataLicense: CC0-1.0
+PackageName: tauri
+DataFormat: SPDXRef-1
+PackageSupplier: Organization: The Tauri Programme in the Commons Conservancy
+PackageHomePage: https://tauri.app
+PackageLicenseDeclared: Apache-2.0
+PackageLicenseDeclared: MIT
+PackageCopyrightText: 2019-2022, The Tauri Programme in the Commons Conservancy
+PackageSummary: <text>Tauri is a rust project that enables developers to make secure
+and small desktop applications using a web frontend.
+                </text>
+PackageComment: <text>The package includes the following libraries; see
+Relationship information.
+                </text>
+Created: 2019-05-20T09:00:00Z
+PackageDownloadLocation: git://github.com/tauri-apps/tauri
+PackageDownloadLocation: git+https://github.com/tauri-apps/tauri.git
+PackageDownloadLocation: git+ssh://github.com/tauri-apps/tauri.git
+Creator: Person: Daniel Thompson-Yvetot
+
+----------------------------------------------------------------------------------------------------
 #26235c41e314  Apache-2.0 OR MIT
 Áp dụng cho / Applies to: wry 0.57.3
 ----------------------------------------------------------------------------------------------------
@@ -3176,32 +3252,6 @@ Created: 2020-05-20T09:00:00Z
 PackageDownloadLocation: git://github.com/tauri-apps/window-vibrancy
 PackageDownloadLocation: git+https://github.com/tauri-apps/window-vibrancy.git
 PackageDownloadLocation: git+ssh://github.com/tauri-apps/window-vibrancy.git
-Creator: Person: Daniel Thompson-Yvetot
-
-----------------------------------------------------------------------------------------------------
-#eb8a6c846304  Apache-2.0 OR MIT
-Áp dụng cho / Applies to: tauri-plugin-updater 2.14.1
-----------------------------------------------------------------------------------------------------
-
-SPDXVersion: SPDX-2.1
-DataLicense: CC0-1.0
-PackageName: tauri
-DataFormat: SPDXRef-1
-PackageSupplier: Organization: The Tauri Programme in the Commons Conservancy
-PackageHomePage: https://tauri.app
-PackageLicenseDeclared: Apache-2.0
-PackageLicenseDeclared: MIT
-PackageCopyrightText: 2019-2022, The Tauri Programme in the Commons Conservancy
-PackageSummary: <text>Tauri is a rust project that enables developers to make secure
-and small desktop applications using a web frontend.
-                </text>
-PackageComment: <text>The package includes the following libraries; see
-Relationship information.
-                </text>
-Created: 2019-05-20T09:00:00Z
-PackageDownloadLocation: git://github.com/tauri-apps/tauri
-PackageDownloadLocation: git+https://github.com/tauri-apps/tauri.git
-PackageDownloadLocation: git+ssh://github.com/tauri-apps/tauri.git
 Creator: Person: Daniel Thompson-Yvetot
 
 ----------------------------------------------------------------------------------------------------
@@ -4196,7 +4246,7 @@ THIS SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
 #30fefc3a7d6a  MIT
-Áp dụng cho / Applies to: adler2 2.0.1, anyhow 1.0.104, atomic-waker 1.1.2, camino 1.2.6, cargo_metadata 0.19.2, cargo-platform 0.1.9, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, fastrand 2.5.0, itoa 1.0.19, linux-raw-sys 0.12.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, pin-project-lite 0.2.18, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustix 1.1.6, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_json 1.0.154, serde_repr 0.1.21, serde-untagged 0.1.9, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.27, wasm-streams 0.5.0, zmij 1.0.23
+Áp dụng cho / Applies to: adler2 2.0.1, anyhow 1.0.104, async-trait 0.1.92, atomic-waker 1.1.2, camino 1.2.6, cargo_metadata 0.19.2, cargo-platform 0.1.9, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, endi 1.1.1, erased-serde 0.4.11, fastrand 2.5.0, futures-lite 2.6.1, itoa 1.0.19, linux-raw-sys 0.12.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, pin-project-lite 0.2.18, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustix 1.1.6, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_json 1.0.154, serde_repr 0.1.21, serde-untagged 0.1.9, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.27, wasm-streams 0.5.0, zmij 1.0.23
 ----------------------------------------------------------------------------------------------------
 
 Permission is hereby granted, free of charge, to any
@@ -4279,7 +4329,7 @@ THE SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
 #84e1bbfebd74  MIT
-Áp dụng cho / Applies to: cfg-if 1.0.5, filetime 0.2.30, js-sys 0.3.107, socket2 0.6.5, wasm-bindgen 0.2.130, wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, web-sys 0.3.107
+Áp dụng cho / Applies to: cfg-if 1.0.5, filetime 0.2.30, js-sys 0.3.107, openssl-probe 0.2.2, socket2 0.6.5, wasm-bindgen 0.2.130, wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, web-sys 0.3.107
 ----------------------------------------------------------------------------------------------------
 
 Copyright (c) 2014 Alex Crichton
@@ -4310,7 +4360,7 @@ DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
 #89ff9689dcf9  MIT
-Áp dụng cho / Applies to: @tauri-apps/api 2.12.5, tauri 2.12.7, tauri-codegen 2.7.6, tauri-macros 2.7.6, tauri-plugin-updater 2.14.1, tauri-runtime 2.12.4, tauri-runtime-wry 2.12.5, tauri-utils 2.10.4
+Áp dụng cho / Applies to: @tauri-apps/api 2.12.5, tauri 2.12.7, tauri-codegen 2.7.6, tauri-macros 2.7.6, tauri-plugin-notification 2.8.1, tauri-plugin-updater 2.14.1, tauri-runtime 2.12.4, tauri-runtime-wry 2.12.5, tauri-utils 2.10.4, tauri-winrt-notification 0.8.1
 ----------------------------------------------------------------------------------------------------
 
 MIT License
@@ -4684,6 +4734,99 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
+#a0e7d0739e03  MIT
+Áp dụng cho / Applies to: zbus 6.5.0, zbus_macros 6.5.0, zbus_utils 6.1.0
+----------------------------------------------------------------------------------------------------
+
+Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
+#a3320aa8d192  MIT
+Áp dụng cho / Applies to: hyper-rustls 0.27.10, rustls 0.23.46, rustls-native-certs 0.8.5
+----------------------------------------------------------------------------------------------------
+
+Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
+#c1e08ee9a728  MIT
+Áp dụng cho / Applies to: tracing 0.1.44, tracing-attributes 0.1.31, tracing-core 0.1.36
+----------------------------------------------------------------------------------------------------
+
+Copyright (c) 2019 Tokio Contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
 #c9067b1cc20b  MIT
 Áp dụng cho / Applies to: foreign-types 0.5.0, foreign-types-macros 0.2.4, foreign-types-shared 0.3.1
 ----------------------------------------------------------------------------------------------------
@@ -4799,6 +4942,37 @@ DEALINGS IN THE SOFTWARE.
 ----------------------------------------------------------------------------------------------------
 
 Copyright (c) 2015 The Rust Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
+#1038b7737a0a  MIT
+Áp dụng cho / Applies to: chacha20 0.10.2, zeroize_derive 1.5.0
+----------------------------------------------------------------------------------------------------
+
+Copyright (c) 2019-2026 The RustCrypto Project Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -5397,37 +5571,6 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
-#a3320aa8d192  MIT
-Áp dụng cho / Applies to: hyper-rustls 0.27.10, rustls 0.23.46
-----------------------------------------------------------------------------------------------------
-
-Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-----------------------------------------------------------------------------------------------------
 #ac9859ce4e9a  MIT
 Áp dụng cho / Applies to: miniz_oxide 0.8.9, miniz_oxide 0.9.1
 ----------------------------------------------------------------------------------------------------
@@ -5498,37 +5641,6 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-----------------------------------------------------------------------------------------------------
-#c1e08ee9a728  MIT
-Áp dụng cho / Applies to: tracing 0.1.44, tracing-core 0.1.36
-----------------------------------------------------------------------------------------------------
-
-Copyright (c) 2019 Tokio Contributors
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
 #ea753cf1e3ec  MIT
@@ -5855,37 +5967,6 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
-#1038b7737a0a  MIT
-Áp dụng cho / Applies to: zeroize_derive 1.5.0
-----------------------------------------------------------------------------------------------------
-
-Copyright (c) 2019-2026 The RustCrypto Project Developers
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-----------------------------------------------------------------------------------------------------
 #118ddccd595e  MIT
 Áp dụng cho / Applies to: objc2-osa-kit 0.3.2
 ----------------------------------------------------------------------------------------------------
@@ -6176,6 +6257,19 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
+#1ecbb241444a  MIT
+Áp dụng cho / Applies to: schannel 0.1.30
+----------------------------------------------------------------------------------------------------
+
+Copyright (c) 2015 steffengy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
 #21a2121221d2  MIT
 Áp dụng cho / Applies to: siphasher 1.0.4
 ----------------------------------------------------------------------------------------------------
@@ -6197,6 +6291,43 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
+#23671245a853  MIT
+Áp dụng cho / Applies to: zruntime 0.2.4
+----------------------------------------------------------------------------------------------------
+
+Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+The broadcast channel (`src/broadcast.rs`), its tests (`src/tests/broadcast.rs`) and its
+benchmark (`benches/broadcast.rs`) come from the async-broadcast crate
+(https://github.com/smol-rs/async-broadcast), under the license above and this notice:
+
+Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
 
 ----------------------------------------------------------------------------------------------------
 #26e6f69cf1f6  MIT
@@ -6409,6 +6540,31 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
+#3234ac558162  MIT
+Áp dụng cho / Applies to: memoffset 0.9.1
+----------------------------------------------------------------------------------------------------
+
+Copyright (c) 2017 Gilad Naaman
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
 #32ae0b6c9e4c  MIT
 Áp dụng cho / Applies to: web-time 1.1.0
 ----------------------------------------------------------------------------------------------------
@@ -6523,6 +6679,37 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
+#36c68b249eb6  MIT
+Áp dụng cho / Applies to: zcheapstr 1.4.0
+----------------------------------------------------------------------------------------------------
+
+Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
 #381f992f70f7  MIT
@@ -8007,6 +8194,33 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
+#8e1c6bd583a7  MIT
+Áp dụng cho / Applies to: uds_windows 1.2.1
+----------------------------------------------------------------------------------------------------
+
+MIT License
+
+    Copyright (c) Microsoft Corporation. All rights reserved.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE
+
+----------------------------------------------------------------------------------------------------
 #8ee77b53f701  MIT
 Áp dụng cho / Applies to: httpdate 1.0.3
 ----------------------------------------------------------------------------------------------------
@@ -8262,6 +8476,33 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
+#983dc0021143  MIT
+Áp dụng cho / Applies to: mac-notification-sys 0.6.15
+----------------------------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) Felix Döring, Hendrik Sollich
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -8637,6 +8878,37 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
+#b5dae9532426  MIT
+Áp dụng cho / Applies to: serde_urlencoded 0.7.1
+----------------------------------------------------------------------------------------------------
+
+Copyright (c) 2016 Anthony Ramine
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
 #b8ed3e62d20a  MIT
 Áp dụng cho / Applies to: objc2-io-surface 0.3.2
 ----------------------------------------------------------------------------------------------------
@@ -8932,6 +9204,65 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
+#cc367a7134c2  MIT
+Áp dụng cho / Applies to: rand 0.10.4
+----------------------------------------------------------------------------------------------------
+
+Copyright 2018 Developers of the Rand project
+Copyright (c) 2014 The Rust Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
+#cf9929833318  MIT
+Áp dụng cho / Applies to: notify-rust 4.19.0
+----------------------------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2017 Hendrik Sollich
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
 #d12348c0e841  MIT
@@ -9479,6 +9810,37 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------------------------------
+#f5352eaa5597  MIT
+Áp dụng cho / Applies to: h2 0.4.20
+----------------------------------------------------------------------------------------------------
+
+Copyright (c) 2017 h2 authors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------
 #f7dfffe03f9f  MIT
 Áp dụng cho / Applies to: want 0.3.2
 ----------------------------------------------------------------------------------------------------
@@ -9687,6 +10049,31 @@ Created: 2022-12-05T09:00:00Z
 PackageDownloadLocation: git://github.com/tauri-apps/tray-icon
 PackageDownloadLocation: git+https://github.com/tauri-apps/tray-icon.git
 PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
+Creator: Person: Daniel Thompson-Yvetot
+
+----------------------------------------------------------------------------------------------------
+#c801c521ff39  MIT OR Apache-2.0
+Áp dụng cho / Applies to: tauri-winrt-notification 0.8.1
+----------------------------------------------------------------------------------------------------
+
+SPDXVersion: SPDX-2.1
+DataLicense: CC0-1.0
+PackageName: winrt-notification
+DataFormat: SPDXRef-1
+PackageSupplier: Organization: The Tauri Programme in the Commons Conservancy
+PackageHomePage: https://tauri.app
+PackageLicenseDeclared: Apache-2.0
+PackageLicenseDeclared: MIT
+PackageCopyrightText: 2022-2022, The Tauri Programme in the Commons Conservancy
+PackageSummary: <text>An incomplete wrapper over the WinRT toast api.
+                </text>
+PackageComment: <text>The package includes the following libraries; see
+Relationship information.
+                </text>
+Created: 2019-05-20T09:00:00Z
+PackageDownloadLocation: git://github.com/tauri-apps/winrt-notification
+PackageDownloadLocation: git+https://github.com/tauri-apps/winrt-notification.git
+PackageDownloadLocation: git+ssh://github.com/tauri-apps/winrt-notification.git
 Creator: Person: Daniel Thompson-Yvetot
 
 ----------------------------------------------------------------------------------------------------
