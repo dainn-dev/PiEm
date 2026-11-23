@@ -35,6 +35,8 @@ interface ReviewScreenProps {
   onEdit: () => Promise<string | null>;
   /** Thay bản nhận dạng bằng MusicXML mới (sau khi nhận đề xuất của AI / hoàn tác). */
   onApplyXml?: (xml: string) => Promise<void>;
+  /** Mở bản nhận dạng thành bài trong chế độ Sáng tác để sửa (kèm dấu ở các ô có cảnh báo). */
+  onCompose?: () => void;
 }
 
 /** Trạng thái AI soát một ô. */
@@ -44,7 +46,7 @@ type AiState =
   | { scoreIndex: number; phase: 'applied'; result: AiResult; before: string }
   | { scoreIndex: number; phase: 'error'; message: string };
 
-const kindLabel = (k: SongWarning['kind']): string =>
+export const kindLabel = (k: SongWarning['kind']): string =>
   k === 'measure-count'
     ? t('Số ô nhịp')
     : k === 'measure-duration'
@@ -58,14 +60,14 @@ const kindLabel = (k: SongWarning['kind']): string =>
             : k === 'measure-width'
               ? t('Số chỉ nhịp')
               : k === 'hand-span'
-                ? t('Hợp âm')
+                ? t('Hợp âm một tay')
                 : t('Khác');
 
 /**
  * Màn hình kiểm tra kết quả OMR, phủ cả cửa sổ: trái là bản gốc (pdf.js / ảnh), phải là bản nhận dạng (OSMD).
  * Thanh trên: tóm tắt bài, danh sách cảnh báo (bấm để tới ô nhịp), Dùng bài này / Mở bằng MuseScore / Huỷ.
  */
-export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit, onApplyXml }: ReviewScreenProps) {
+export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit, onApplyXml, onCompose }: ReviewScreenProps) {
   const { song } = data;
   const [focus, setFocus] = useState<MeasureFocus | null>(null);
   const [editing, setEditing] = useState<'idle' | 'opening' | 'opened'>('idle');
@@ -176,6 +178,16 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit, onApplyX
               {t('AI xem ô {n}', { n: labelOf(focus.scoreIndex) })}
             </button>
           )}
+          {onCompose && (
+            <button
+              type="button"
+              className={`btn${warnings.length > 0 ? ' primary' : ''}`}
+              onClick={onCompose}
+              title={t('Mở bản nhận dạng thành bài trong chế độ Sáng tác: sửa nốt trên piano roll / khuông, các ô có cảnh báo được đánh dấu ⚠')}
+            >
+              {t('Sửa trong Sáng tác')}
+            </button>
+          )}
           <button
             type="button"
             className="btn"
@@ -189,7 +201,7 @@ export function ReviewScreen({ data, isCurrent, onUse, onClose, onEdit, onApplyX
             {isCurrent ? t('Đóng') : t('Huỷ')}
           </button>
           {!isCurrent && (
-            <button type="button" className="btn primary" onClick={onUse}>
+            <button type="button" className={`btn${warnings.length > 0 && onCompose ? '' : ' primary'}`} onClick={onUse}>
               {t('Dùng bài này')}
             </button>
           )}

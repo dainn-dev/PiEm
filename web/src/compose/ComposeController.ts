@@ -81,7 +81,7 @@ import { estimateBeats, guessBpm, timeToBeat, type BeatTrack } from './tempoEsti
 import { durationTicks, StepInput, valueFromDigit, type NoteValue, type StepDuration } from './stepInput';
 import { applyLyrics } from './lyrics';
 import { chordPattern, detectChord, drumPattern, type AccompPattern, type DegreeChord, type DrumStyle } from './harmony';
-import { compositionId } from './ids';
+import { compositionId, markId } from './ids';
 import { getComposeSync, type ComposeSync, type PieceUpdate } from './sync';
 
 // ───────────────────────── Router có "vòi" nghe phím ─────────────────────────
@@ -644,7 +644,11 @@ export class ComposeController {
   /**
    * Nhập tệp thành bài mới (.piem, MIDI, MusicXML / .mxl) và mở nó. Ném Error (đã dịch) nếu không đọc được.
    */
-  async importBytes(bytes: Uint8Array, name: string): Promise<Composition> {
+  /**
+   * Nhập tệp thành bài sáng tác mới. `notes`: dấu chữ gắn vào đầu các ô (chỉ số ô theo thứ tự viết, vd cảnh báo của bản
+   * nhận dạng PDF) — nằm sẵn trong bài, không thành bước hoàn tác; người dùng xoá như mọi dấu khác.
+   */
+  async importBytes(bytes: Uint8Array, name: string, notes: { measure: number; text: string }[] = []): Promise<Composition> {
     await this.init();
     const lower = name.toLowerCase();
     let c: Composition;
@@ -657,6 +661,13 @@ export class ComposeController {
     c = normalizeComposition({ ...c, id: lower.endsWith(PIEM_EXT) ? c.id : compositionId(), created: now, modified: now });
     if (!c.title.trim()) c = { ...c, title: stem(name) };
     if (!c.parts.length) c = { ...c, parts: [newPart('piano')] };
+    if (notes.length) {
+      const ms = measureList(c);
+      const extra = notes
+        .filter((n) => ms[n.measure])
+        .map((n) => ({ id: markId(), tick: ms[n.measure].start, text: n.text, kind: 'text' as const }));
+      c = { ...c, marks: [...c.marks, ...extra] };
+    }
     await this._store!.put(c);
     this.load(c, { saved: true });
     this.notifySync(c.id);

@@ -90,7 +90,7 @@ import type { MidiInputEvent, MidiService } from './input/types';
 import { MidiOutSink } from './audio/MidiOutSink';
 import { baseName, scoreFileKind, scoreFormatsText } from './score/scoreFiles';
 import { SheetView, loadLayout, saveLayout, type SheetLayout } from './score/SheetView';
-import { ReviewScreen, type ReviewData } from './score/ReviewScreen';
+import { kindLabel, ReviewScreen, type ReviewData } from './score/ReviewScreen';
 import { OmrDialog } from './score/OmrDialog';
 import { useOmr } from './score/useOmr';
 import type { ScoreFollower } from './score/osmd';
@@ -776,6 +776,37 @@ export function App() {
     setComposeView('on');
     void engine.compose.enter().catch((err) => showError(t('Không mở được chế độ Sáng tác: {e}', { e: err instanceof Error ? err.message : String(err) })));
   }, [engine, score, showError]);
+
+  /** Bản nhận dạng (có cảnh báo) → bài trong Sáng tác để sửa: dấu "⚠ …" ở đầu mỗi ô có cảnh báo, con trỏ tới ô đầu tiên. */
+  const composeReview = useCallback(() => {
+    if (!engine || !review) return;
+    const reason = t('Sửa bản nhận dạng trong Sáng tác thuộc gói Pro. Dùng thử miễn phí hoặc nâng cấp để mở.');
+    if (!gate('compose', reason, () => composeReview())) return;
+    const data = review;
+    const byMeasure = new Map<number, string[]>();
+    for (const w of data.song.warnings ?? []) {
+      if (w.scoreIndex === undefined) continue;
+      const list = byMeasure.get(w.scoreIndex) ?? [];
+      if (!list.includes(kindLabel(w.kind))) list.push(kindLabel(w.kind));
+      byMeasure.set(w.scoreIndex, list);
+    }
+    // Ghi số ô như bản nhận dạng (ô lấy đà thường là "0", Sáng tác đếm từ 1) để khớp với danh sách cảnh báo.
+    const label = (i: number) => data.song.measures?.find((m) => m.scoreIndex === i)?.number ?? String(i + 1);
+    const notes = [...byMeasure]
+      .sort((a, b) => a[0] - b[0])
+      .map(([measure, kinds]) => ({ measure, text: `⚠ ${t('Ô {n}', { n: label(measure) })}: ${kinds.join(', ')}` }));
+    enterCompose();
+    setReview(null);
+    void (async () => {
+      try {
+        const c = await engine.compose.importBytes(data.mxl, data.mxlName, notes);
+        const first = notes.length ? c.marks.find((m) => m.text === notes[0].text) : undefined;
+        if (first) engine.compose.seekTick(first.tick);
+      } catch (err) {
+        showError(t('Không mở được bài: {e}', { e: err instanceof Error ? err.message : String(err) }));
+      }
+    })();
+  }, [engine, review, enterCompose, showError]);
 
   /** Rời chế độ Sáng tác (bài đã tự lưu): trả lại bài thường trước đó, không có thì giữ bài sáng tác để phát / luyện. */
   const exitCompose = useCallback(() => {
@@ -1702,6 +1733,7 @@ export function App() {
           onClose={() => setReview(null)}
           onEdit={editReviewed}
           onApplyXml={applyReviewXml}
+          onCompose={engine ? composeReview : undefined}
         />
       )}
       <RotatePrompt active={!libraryOpen && !composing} />
