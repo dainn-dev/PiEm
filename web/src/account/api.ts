@@ -480,6 +480,8 @@ export interface CheckoutResponse {
   description: string;
   /** Hạn thanh toán (ms); quá hạn thì máy chủ huỷ đơn (`status: 'cancelled'`). Máy chủ cũ không gửi. */
   expiresAt?: number;
+  /** Tên chủ tài khoản nhận tiền (PayOS trả về). Máy chủ cũ không gửi. */
+  accountName?: string | null;
 }
 
 export interface OrderSummary {

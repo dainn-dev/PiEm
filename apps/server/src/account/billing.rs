@@ -41,6 +41,9 @@ pub struct CheckoutResponse {
     pub description: String,
     /// Hạn thanh toán (ms): quá hạn thì đơn bị huỷ (xem [`ORDER_TTL_MS`]).
     pub expires_at: i64,
+    /// Tên chủ tài khoản nhận tiền (PayOS trả về) để khách chuyển khoản tay; ngân hàng, số tài khoản và nội dung
+    /// nằm sẵn trong chuỗi VietQR.
+    pub account_name: Option<String>,
 }
 
 /// Đơn chưa thanh toán sau 10 phút thì bị huỷ (link PayOS cũng hết hạn cùng lúc nhờ `expiredAt`).
@@ -174,6 +177,7 @@ pub async fn checkout(
             let data = &payos_res["data"];
             let checkout_url = data["checkoutUrl"].as_str().unwrap_or("").to_string();
             let qr_code = data["qrCode"].as_str().map(|s| s.to_string());
+            let account_name = data["accountName"].as_str().filter(|s| !s.is_empty()).map(|s| s.to_string());
 
             let (cu, qr) = (checkout_url.clone(), qr_code.clone());
             let _ = state
@@ -194,6 +198,7 @@ pub async fn checkout(
                 amount,
                 description: desc.to_string(),
                 expires_at: now + ORDER_TTL_MS,
+                account_name,
             }));
         } else {
             let err_msg = payos_res["desc"].as_str().unwrap_or("Không tạo được link thanh toán");
@@ -224,6 +229,7 @@ pub async fn checkout(
         amount,
         description: desc.to_string(),
         expires_at: now + ORDER_TTL_MS,
+        account_name: None,
     }))
 }
 

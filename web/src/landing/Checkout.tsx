@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createCheckout, getOrder, redeemPromo, type CheckoutResponse } from '../account/api';
 import { formatMmSs, useCountdown } from '../license/orderTimer';
-import { checkoutQr, QrCode } from '../license/PaymentQr';
+import { checkoutQr, QrCode, TransferDetails } from '../license/PaymentQr';
 import { t } from '../i18n';
 import { daysLeft, refreshLicense, startTrial, useLicense } from '../license/entitlements';
 import { formatVnd, PLANS, type PlanOption } from '../license/plans';
@@ -251,9 +251,10 @@ export function PaymentView({
         <p className="lp-eyebrow">{info ? `PiEm Pro · ${t(info.name)}` : 'PiEm Pro'}</p>
         <div className="lp-plan-price lp-plan-price-lg">{formatVnd(checkout.amount)}</div>
         <ol className="lp-pay-steps">
-          <li>{t('Quét mã QR bằng app ngân hàng. Đang dùng điện thoại? Chụp màn hình rồi chọn ảnh QR trong app ngân hàng.')}</li>
+          <li>{t('Quét mã QR bằng app ngân hàng, hoặc chuyển khoản tay theo thông tin bên dưới.')}</li>
           <li>{t('Giữ trang này mở — gói Pro được kích hoạt ngay khi thanh toán được xác nhận.')}</li>
         </ol>
+        <TransferDetails checkout={checkout} className="lp-transfer" />
         <p className="lp-waiting">
           <span className="lp-spinner" aria-hidden /> {t('Đang chờ xác nhận thanh toán…')}
         </p>

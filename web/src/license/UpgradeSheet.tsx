@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { createCheckout, getOrder, redeemPromo, type CheckoutResponse } from '../account/api';
 import { formatMmSs, useCountdown } from './orderTimer';
-import { checkoutQr, QrCode } from './PaymentQr';
+import { checkoutQr, QrCode, TransferDetails } from './PaymentQr';
 import { t, type MsgKey } from '../i18n';
 import { IconCheck, IconCrown } from '../ui/library/icons';
 import { daysLeft, refreshLicense, startTrial, useLicense } from './entitlements';
@@ -174,15 +174,16 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
               <>
                 <div style={{ padding: '16px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: 12, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
                   <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>{checkout.description}</h3>
-                  <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--lib-accent, #38bdf8)', margin: '8px 0' }}>
+                  <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--accent)', margin: '8px 0' }}>
                     {checkout.amount.toLocaleString('vi-VN')} đ
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'center', margin: '12px 0' }}>
                     <QrCode text={qr} size={220} />
                   </div>
                   <p style={{ fontSize: 13, color: 'var(--muted, #94a3b8)', margin: 0 }}>
-                    {t('Quét mã QR bằng app ngân hàng. Đang dùng điện thoại? Chụp màn hình rồi chọn ảnh QR trong app ngân hàng.')}
+                    {t('Quét mã QR bằng app ngân hàng, hoặc chuyển khoản tay theo thông tin bên dưới.')}
                   </p>
+                  <TransferDetails checkout={checkout} className="lib-transfer" />
                   <p style={{ fontSize: 12, color: 'var(--muted, #94a3b8)', margin: '6px 0 0' }}>{t('Mã đơn hàng: {code}', { code: checkout.orderCode })}</p>
                 </div>
 
@@ -212,8 +213,8 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                   style={{
                     padding: '12px 8px',
                     borderRadius: 10,
-                    border: `2px solid ${selectedPlan === 'pro_month' ? 'var(--lib-accent, #38bdf8)' : 'rgba(255,255,255,0.08)'}`,
-                    background: selectedPlan === 'pro_month' ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255,255,255,0.02)',
+                    border: `2px solid ${selectedPlan === 'pro_month' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}`,
+                    background: selectedPlan === 'pro_month' ? 'color-mix(in srgb, var(--accent) 10%, transparent)' : 'rgba(255,255,255,0.02)',
                     color: '#fff',
                     cursor: 'pointer',
                     textAlign: 'center',
@@ -229,8 +230,8 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                   style={{
                     padding: '12px 8px',
                     borderRadius: 10,
-                    border: `2px solid ${selectedPlan === 'pro_year' ? 'var(--lib-accent, #38bdf8)' : 'rgba(255,255,255,0.08)'}`,
-                    background: selectedPlan === 'pro_year' ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255,255,255,0.02)',
+                    border: `2px solid ${selectedPlan === 'pro_year' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}`,
+                    background: selectedPlan === 'pro_year' ? 'color-mix(in srgb, var(--accent) 10%, transparent)' : 'rgba(255,255,255,0.02)',
                     color: '#fff',
                     cursor: 'pointer',
                     textAlign: 'center',
@@ -250,8 +251,8 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                   style={{
                     padding: '12px 8px',
                     borderRadius: 10,
-                    border: `2px solid ${selectedPlan === 'pro_lifetime' ? 'var(--lib-accent, #38bdf8)' : 'rgba(255,255,255,0.08)'}`,
-                    background: selectedPlan === 'pro_lifetime' ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255,255,255,0.02)',
+                    border: `2px solid ${selectedPlan === 'pro_lifetime' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}`,
+                    background: selectedPlan === 'pro_lifetime' ? 'color-mix(in srgb, var(--accent) 10%, transparent)' : 'rgba(255,255,255,0.02)',
                     color: '#fff',
                     cursor: 'pointer',
                     textAlign: 'center',
