@@ -8,10 +8,15 @@ export interface ReleaseAsset {
   url: string;
   name: string;
   size: number;
+  /** Phiên bản của tệp (máy tính và Android có dãy phiên bản riêng). */
+  version: string;
 }
 
 export interface LatestRelease {
+  /** Phiên bản máy tính (Windows / macOS). */
   version: string;
+  /** Phiên bản Android (dãy số riêng; null nếu chưa có). */
+  androidVersion: string | null;
   date: string | null;
   /** Trang release trên GitHub (dự phòng khi thiếu tệp cho một hệ điều hành). */
   pageUrl: string;
@@ -27,29 +32,54 @@ const PATTERNS: Record<DownloadOs, RegExp> = {
 /** Trang danh sách release (dùng khi API lỗi). */
 export const RELEASES_PAGE = `https://github.com/${__RELEASE_REPO__}/releases/latest`;
 
+interface GhRelease {
+  tag_name?: string;
+  draft?: boolean;
+  prerelease?: boolean;
+  published_at?: string;
+  html_url?: string;
+  assets?: { name: string; browser_download_url: string; size: number }[];
+}
+
+const verOf = (tag: string) => tag.replace(/^(android-)?v/, '');
+const newer = (a: string, b: string) => {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0);
+  return false;
+};
+/** Release mới nhất (theo số phiên bản) có tag khớp `tagRe` và có tệp khớp `fileRe`. */
+function newest(list: GhRelease[], tagRe: RegExp, fileRe: RegExp): GhRelease | null {
+  return (
+    list
+      .filter((r) => !r.draft && !r.prerelease && tagRe.test(r.tag_name ?? '') && r.assets?.some((x) => fileRe.test(x.name)))
+      .sort((a, b) => (newer(verOf(a.tag_name ?? ''), verOf(b.tag_name ?? '')) ? -1 : 1))[0] ?? null
+  );
+}
+
 let cache: Promise<LatestRelease> | null = null;
 
 export function fetchLatestRelease(): Promise<LatestRelease> {
-  cache ??= fetch(`https://api.github.com/repos/${__RELEASE_REPO__}/releases/latest`, {
+  cache ??= fetch(`https://api.github.com/repos/${__RELEASE_REPO__}/releases?per_page=30`, {
     headers: { Accept: 'application/vnd.github+json' },
   })
     .then(async (res) => {
       if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`);
-      const r = (await res.json()) as {
-        tag_name?: string;
-        published_at?: string;
-        html_url?: string;
-        assets?: { name: string; browser_download_url: string; size: number }[];
-      };
+      const list = (await res.json()) as GhRelease[];
+      const desktop = newest(list, /^v\d/, /\.(exe|dmg)$/i);
+      // Android: release android-v* (từ khi tách phiên bản); trước đó APK nằm chung release máy tính.
+      const android = newest(list, /^android-v\d/, PATTERNS.android) ?? newest(list, /^v\d/, PATTERNS.android);
       const assets: LatestRelease['assets'] = {};
       for (const os of Object.keys(PATTERNS) as DownloadOs[]) {
-        const a = r.assets?.find((x) => PATTERNS[os].test(x.name));
-        if (a) assets[os] = { url: a.browser_download_url, name: a.name, size: a.size };
+        const rel = os === 'android' ? android : desktop;
+        const a = rel?.assets?.find((x) => PATTERNS[os].test(x.name));
+        if (a && rel) assets[os] = { url: a.browser_download_url, name: a.name, size: a.size, version: verOf(rel.tag_name ?? '') };
       }
       return {
-        version: (r.tag_name ?? '').replace(/^v/, ''),
-        date: r.published_at ?? null,
-        pageUrl: r.html_url ?? RELEASES_PAGE,
+        version: verOf(desktop?.tag_name ?? ''),
+        androidVersion: android ? verOf(android.tag_name ?? '') : null,
+        date: desktop?.published_at ?? null,
+        pageUrl: desktop?.html_url ?? RELEASES_PAGE,
         assets,
       };
     })

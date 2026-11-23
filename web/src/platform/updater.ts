@@ -134,10 +134,16 @@ const androidBackend = (): Backend => {
       return !!__RELEASE_REPO__ && typeof bridge()?.downloadUpdate === 'function';
     },
     async check() {
-      const res = await fetch(`https://api.github.com/repos/${__RELEASE_REPO__}/releases/latest`, { cache: 'no-store' });
+      // Android có dãy phiên bản riêng: release `android-v<x.y.z>` (không phải "latest" của repo — đó là bản máy tính).
+      const res = await fetch(`https://api.github.com/repos/${__RELEASE_REPO__}/releases?per_page=30`, { cache: 'no-store' });
       if (!res.ok) throw new Error(t('Không đọc được danh sách bản phát hành (HTTP {status})', { status: res.status }));
-      const rel = (await res.json()) as { tag_name: string; body?: string | null; published_at?: string | null; assets: GithubAsset[] };
-      const version = rel.tag_name.replace(/^v/, '');
+      type Rel = { tag_name: string; draft?: boolean; prerelease?: boolean; body?: string | null; published_at?: string | null; assets: GithubAsset[] };
+      const list = (await res.json()) as Rel[];
+      const rel = list
+        .filter((r) => !r.draft && !r.prerelease && /^android-v\d/.test(r.tag_name) && r.assets.some((a) => /\.apk$/i.test(a.name)))
+        .sort((a, b) => (newerVersion(a.tag_name.replace(/^android-v/, ''), b.tag_name.replace(/^android-v/, '')) ? -1 : 1))[0];
+      if (!rel) return null;
+      const version = rel.tag_name.replace(/^android-v/, '');
       const asset = rel.assets.find((a) => /\.apk$/i.test(a.name));
       if (!asset || !newerVersion(version, __APP_VERSION__)) return null;
       apk = {

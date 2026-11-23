@@ -5,7 +5,9 @@ import release from '../release.config.json';
 
 // Phiên bản app (đặt bằng `node scripts/release.mjs --version x.y.z`) + mã build duy nhất mỗi lần build.
 // Bản web so mã build trong /version.json với bản đang chạy để biết đã có bản mới (xem platform/updater.ts).
-const VERSION: string = pkg.version;
+// Android có dãy phiên bản riêng (tauri.android.conf.json): scripts/android-release.mjs đặt PIEM_APP_VERSION khi build.
+const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+const VERSION: string = ENV.PIEM_APP_VERSION || pkg.version;
 const BUILD_TIME = new Date().toISOString();
 const BUILD_ID = `${VERSION}+${BUILD_TIME.replace(/\D/g, '').slice(0, 14)}`;
 // Repo GitHub chứa bản phát hành (release.config.json, đặt bằng `release.mjs setup-github`): bản Android tìm APK mới ở đây.

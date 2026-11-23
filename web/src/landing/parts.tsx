@@ -82,7 +82,7 @@ export function DownloadCards() {
             )}
             <p className="lp-muted lp-tiny">
               {asset
-                ? `${t(info.file)} · ${(asset.size / 1_048_576).toFixed(0)} MB`
+                ? `${t(info.file)} · ${(asset.size / 1_048_576).toFixed(0)} MB · ${asset.version}`
                 : release
                   ? t('Chưa có trong bản phát hành mới nhất')
                   : error
@@ -101,7 +101,8 @@ export function ReleaseLine() {
   const { release } = useLatestRelease();
   if (!release?.version) return null;
   const date = release.date ? new Date(release.date).toLocaleDateString(getLang() === 'en' ? 'en-US' : 'vi-VN') : '';
-  return <p className="lp-muted lp-small">{t('Phiên bản {v}', { v: release.version }) + (date ? ` · ${date}` : '')}</p>;
+  const android = release.androidVersion && release.androidVersion !== release.version ? ` · Android ${release.androidVersion}` : '';
+  return <p className="lp-muted lp-small">{t('Phiên bản {v}', { v: release.version }) + android + (date ? ` · ${date}` : '')}</p>;
 }
 
 // ───────────────────────── đàn minh hoạ ─────────────────────────

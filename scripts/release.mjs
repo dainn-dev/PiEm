@@ -223,8 +223,12 @@ if (flag('publish')) {
   const notesFile = join(outDir, 'NOTES.md');
   writeFileSync(notesFile, notes || `PiEm ${version}`);
   const files = [installer, `${installer}.sig`, 'latest.json', ...LEGAL_FILES.map(([, n]) => n)].map((f) => join(outDir, f));
-  const apk = join(ROOT, 'release', 'android', `PiEm-${version}-arm64.apk`);
-  if (existsSync(apk)) files.push(apk); // kèm APK Android cùng phiên bản nếu đã build
+  // APK Android mới nhất (dãy phiên bản riêng, tauri.android.conf.json): app Android ≤ 0.7.5 chỉ đọc release "latest"
+  // nên vẫn kèm ở đây để chúng lên được bản Android mới; app Android mới tìm theo tag android-v*.
+  const androidConf = join(ROOT, 'apps/desktop/src-tauri/tauri.android.conf.json');
+  const androidVersion = existsSync(androidConf) ? JSON.parse(readFileSync(androidConf, 'utf8')).version : null;
+  const apk = androidVersion ? join(ROOT, 'release', 'android', `PiEm-android-${androidVersion}-arm64.apk`) : null;
+  if (apk && existsSync(apk)) files.push(apk);
   const tag = `v${version}`;
   ensureInitialCommit(repo);
   const r = gh(['release', 'create', tag, ...files, '--repo', repo, '--title', `PiEm ${version}`, '--notes-file', notesFile, '--latest'], { stdio: 'inherit' });
