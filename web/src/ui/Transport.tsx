@@ -218,6 +218,12 @@ export function Transport({
     return count;
   }, [song]);
 
+  const openTitle = t('Mở bài: {formats} — hoặc kéo thả vào cửa sổ. PDF/ảnh được nhận dạng bằng Audiveris.', { formats: scoreFormatsText() });
+  const openFile = () => {
+    setToolsOpen(false);
+    fileRef.current?.click();
+  };
+
   return (
     <footer className="transport">
       <SeekBar player={player} duration={song?.duration ?? 0} loopA={loopA} loopB={loopB} />
@@ -227,6 +233,12 @@ export function Transport({
           {/* Desktop: các công cụ nằm thẳng trên thanh (khung bọc display: contents). Màn thấp: gom vào nút "⋯",
               bấm mở bảng công cụ nổi phía trên thanh (lặp A–B vẫn nằm trên thanh). */}
           <div ref={toolsRef} className={`transport-tools-wrap${toolsOpen ? ' open' : ''}`}>
+            {/* Màn thấp: "Mở bài" nằm ngay trên thanh (chỉ biểu tượng), không vào bảng "⋯". */}
+            {compact && (
+              <Btn className="tools-open" title={openTitle} onClick={openFile}>
+                <IconFolder />
+              </Btn>
+            )}
             {compact && (
               <Btn className="tools-more" title={t('Công cụ')} active={toolsOpen} onClick={() => setToolsOpen((o) => !o)}>
                 <IconMore />
@@ -235,15 +247,11 @@ export function Transport({
             {/* Gõ nhịp nằm ngoài bảng "⋯" ở màn thấp: bảng nổi của nó không bị bảng công cụ (cuộn được) cắt mất. */}
             {compact && metronome && <MetronomeButton controller={metronome} />}
             <div className="transport-tools">
-              <Btn
-                title={t('Mở bài: {formats} — hoặc kéo thả vào cửa sổ. PDF/ảnh được nhận dạng bằng Audiveris.', { formats: scoreFormatsText() })}
-                onClick={() => {
-                  setToolsOpen(false);
-                  fileRef.current?.click();
-                }}
-              >
-                <IconFolder /> {t('Mở bài')}
-              </Btn>
+              {!compact && (
+                <Btn title={openTitle} onClick={openFile}>
+                  <IconFolder /> {t('Mở bài')}
+                </Btn>
+              )}
               {sheet && (
                 <Btn title={t('Hiện/ẩn bản nhạc (N)')} onClick={sheet.onToggle} active={sheet.open}>
                   <IconSheet /> {t('Bản nhạc')}
