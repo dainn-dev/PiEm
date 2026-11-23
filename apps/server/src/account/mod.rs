@@ -64,7 +64,7 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
-use axum::http::{HeaderValue, Method, header};
+use axum::http::{HeaderName, HeaderValue, Method, header};
 use axum::routing::{delete, get, patch, post, put};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
@@ -340,7 +340,9 @@ pub fn router(state: AccountState) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(AllowOrigin::list(origins))
         .allow_methods([Method::GET, Method::POST, Method::PUT, Method::PATCH, Method::DELETE])
-        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
+        // X-Device-Id: client gửi ở mọi request (giới hạn 3 thiết bị). Thiếu ở đây → WebView (app Tauri, khác origin)
+        // chặn request sau preflight, app chỉ thấy "không kết nối được máy chủ".
+        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE, HeaderName::from_static("x-device-id")])
         .expose_headers([header::RETRY_AFTER])
         .allow_credentials(true)
         .max_age(Duration::from_secs(600));
