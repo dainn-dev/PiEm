@@ -3295,6 +3295,11 @@ kbd {
   height: clamp(220px, 44vh, 480px);
 }
 
+/* Bản nhạc một dòng: cao đúng bằng khuông đã vẽ (SheetView đặt --sheet-fit-h) + đầu bảng; vẫn bị --sheet-max-h chặn. */
+.sheet-panel.line:not(.floating) {
+  height: calc(var(--sheet-fit-h, 160px) + 41px);
+}
+
 /* Nốt rơi: xếp ngay dưới bảng bản nhạc (App đặt --falling-top / --falling-max-h theo đáy bảng và đỉnh dock). */
 .sheet-panel.falling-panel {
   top: var(--falling-top, var(--sheet-top, 84px));
@@ -4275,10 +4280,6 @@ kbd {
     justify-content: center;
   }
 
-  /* Lặp A–B đã nằm trong bảng công cụ → bỏ khỏi thanh. */
-  .transport .group.controls > .segment.loop {
-    display: none;
-  }
 
   .transport .btn.metro-btn {
     width: 36px;
@@ -5080,6 +5081,10 @@ kbd {
 
   .sheet-panel {
     border-radius: 14px;
+  }
+
+  .sheet-panel.line:not(.floating) {
+    height: calc(var(--sheet-fit-h, 76px) + 31px);
   }
 
   /* Nốt rơi lấp hết phần chỗ App chia cho nó (giữa bản nhạc và phần chừa cho đàn). */

@@ -222,13 +222,15 @@ export function Transport({
       <div className="transport-row">
         <div className="group song">
           {/* Desktop: các công cụ nằm thẳng trên thanh (khung bọc display: contents). Màn thấp: gom vào nút "⋯",
-              bấm mở bảng công cụ (kèm lặp A–B) nổi phía trên thanh. */}
+              bấm mở bảng công cụ nổi phía trên thanh (lặp A–B vẫn nằm trên thanh). */}
           <div ref={toolsRef} className={`transport-tools-wrap${toolsOpen ? ' open' : ''}`}>
             {compact && (
               <Btn className="tools-more" title={t('Công cụ')} active={toolsOpen} onClick={() => setToolsOpen((o) => !o)}>
                 <IconMore />
               </Btn>
             )}
+            {/* Gõ nhịp nằm ngoài bảng "⋯" ở màn thấp: bảng nổi của nó không bị bảng công cụ (cuộn được) cắt mất. */}
+            {compact && metronome && <MetronomeButton controller={metronome} />}
             <div className="transport-tools">
               <Btn
                 title={t('Mở bài: {formats} — hoặc kéo thả vào cửa sổ. PDF/ảnh được nhận dạng bằng Audiveris.', { formats: scoreFormatsText() })}
@@ -244,22 +246,8 @@ export function Transport({
                   <IconSheet /> {t('Bản nhạc')}
                 </Btn>
               )}
-              {metronome && <MetronomeButton controller={metronome} />}
+              {!compact && metronome && <MetronomeButton controller={metronome} />}
               {learn}
-              {compact && (
-                <div className="segment loop tools-loop" role="group" aria-label={t('Lặp đoạn A–B')}>
-                  <span className="label">{t('Lặp')}</span>
-                  <Btn title={t('Đặt điểm A tại vị trí hiện tại ([)')} onClick={markA} disabled={!song} active={loopA !== null}>
-                    A
-                  </Btn>
-                  <Btn title={t('Đặt điểm B tại vị trí hiện tại (])')} onClick={markB} disabled={!song} active={loopB !== null}>
-                    B
-                  </Btn>
-                  <Btn title={t('Bỏ lặp (\\)')} onClick={clearLoop} disabled={loopA === null && loopB === null}>
-                    ✕
-                  </Btn>
-                </div>
-              )}
             </div>
           </div>
           <input

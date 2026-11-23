@@ -21,6 +21,7 @@ import { IconClass, IconClose, IconCompose, IconCourses, IconCrown, IconMenu, Ic
 import { AccountModal } from '../AccountModal';
 import { ClassDetailPage, ClassesPage } from './ClassesPage';
 import { CampaignModal } from '../CampaignModal';
+import { isAndroid } from '../../platform';
 import './library.css';
 import './mobile.css';
 
@@ -253,10 +254,13 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
               <span>{t('Đàn tự do')}</span>
             </button>
           )}
-          <button type="button" className="lib-nav-item" onClick={actions.compose}>
-            <IconCompose />
-            <span>{t('Sáng tác')}</span>
-          </button>
+          {/* Sáng tác chỉ có trên máy tính (Android bỏ chế độ này). */}
+          {!isAndroid && (
+            <button type="button" className="lib-nav-item" onClick={actions.compose}>
+              <IconCompose />
+              <span>{t('Sáng tác')}</span>
+            </button>
+          )}
         </nav>
         <div className="lib-side-fill" />
         <button type="button" className={`lib-plan ${lic.plan}`} onClick={() => setUpgrade({ reason: null })}>

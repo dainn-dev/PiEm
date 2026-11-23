@@ -20,6 +20,7 @@ import { PracticeBar, PracticeModeSwitch } from './ui/PracticeBar';
 import { useMediaQuery } from './ui/useMediaQuery';
 import { RotatePrompt } from './ui/RotatePrompt';
 import { setPianoLandscape } from './platform/orientation';
+import { isAndroid } from './platform';
 import { MidiStatusButton, loadPlayThrough } from './ui/MidiPanel';
 import { MicStatusButton } from './ui/MicPanel';
 import { TrainerCard, type BeginLesson } from './ui/NoteFinderPanel';
@@ -1563,7 +1564,8 @@ export function App() {
             learn={
               <>
                 <FallingButton on={fallingOpen} disabled={!song} onClick={toggleFalling} />
-                <ComposeButton onClick={enterCompose} />
+                {/* Sáng tác chỉ có trên máy tính. */}
+                {!isAndroid && <ComposeButton onClick={enterCompose} />}
               </>
             }
           />

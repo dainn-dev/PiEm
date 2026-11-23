@@ -13,6 +13,7 @@ import type { PlaybackEngine } from '../audio/types';
 import type { Song } from '../core/song';
 import { cursorSystemIndex, measureRect, renderScore, ScoreFollower, systemBands } from './osmd';
 import { t } from '../i18n';
+import { useMediaQuery } from '../ui/useMediaQuery';
 
 /** Đồng bộ con trỏ tối đa ~30 lần/giây (con trỏ nhảy theo nốt, không cần mỗi frame). */
 const SYNC_MS = 33;
@@ -153,6 +154,8 @@ interface SheetViewProps {
  * Tự theo lại khi: bấm nút, bấm ô nhịp / tua, hoặc đang phát mà 5 s không cuộn thêm.
  */
 export function SheetView({ song, xml, generated = false, player, onClose, onReview, onFollower, panelRef, layout, onLayoutChange }: SheetViewProps) {
+  // Màn thấp (điện thoại ngang): vẽ khuông nhỏ hơn, bỏ dấu tempo (xem renderScore bên dưới).
+  const compactSheet = useMediaQuery('(max-height: 600px)');
   const scrollRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
@@ -395,8 +398,11 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
       host,
       xml,
       {
-        // Lật trang hiện 2 dòng → nhỏ hơn chút để bảng không lấn chỗ đàn 3D.
-        zoom: layout === 'turn' ? 0.64 : 0.72,
+        // Lật trang hiện 2 dòng → nhỏ hơn chút để bảng không lấn chỗ đàn 3D. Màn thấp (điện thoại ngang) vẽ nhỏ hơn
+        // nữa để chừa chỗ cho đàn mà vẫn đủ nốt.
+        zoom: compactSheet ? (layout === 'turn' ? 0.46 : 0.52) : layout === 'turn' ? 0.64 : 0.72,
+        // Dấu tempo (♩ = …) chiếm cả một khoảng phía trên khuông — thanh bài học / Gõ nhịp đã có tempo.
+        drawMetronomeMarks: !compactSheet,
         drawingParameters: 'compacttight',
         drawTitle: false,
         drawSubtitle: false,
@@ -427,6 +433,12 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
         }
         osmdRef.current = osmd;
         if (layout === 'turn') setupTurn(osmd, host);
+        // Một dòng: bảng cao đúng bằng khuông vừa vẽ (đủ cả hai khuông, không thừa chỗ) — CSS dùng --sheet-fit-h.
+        if (layout === 'line') {
+          const svg = host.querySelector('svg');
+          const h = svg ? svg.getBoundingClientRect().height : 0;
+          if (h > 0) outer.closest<HTMLElement>('.sheet-panel')?.style.setProperty('--sheet-fit-h', `${Math.ceil(h) + 6}px`);
+        }
         const follower = new ScoreFollower(osmd, song, { highlight: HAND_COLOR, baseColor: MUSIC_COLOR });
         followerRef.current = follower;
         follower.sync(player.time);
@@ -464,7 +476,7 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
         ahead.style.height = ahead.style.order = '';
       }
     };
-  }, [song, xml, generated, layout, player, onFollower, keepCursorVisible, updateLabel, setupTurn]);
+  }, [song, xml, generated, layout, compactSheet, player, onFollower, keepCursorVisible, updateLabel, setupTurn]);
 
   // Khung đổi bề ngang → nhiều dòng: dàn trang lại; một dòng: chỉ đặt lại vị trí cuộn.
   useEffect(() => {
