@@ -1,6 +1,6 @@
 {
   "name": "piem-web",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "license": "UNLICENSED",
   "scripts": {
     "wasm": "wasm-pack build ../crates/piano-wasm --target web --release --out-dir ../../web/src/wasm --out-name piano_core --no-pack",
