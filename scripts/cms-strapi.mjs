@@ -255,9 +255,25 @@ export async function setup() {
       events: ['entry.publish', 'entry.unpublish', 'entry.delete'],
     };
     const old = hooks.find((h) => h.name === body.name);
-    if (old) await admin('PUT', `/admin/webhooks/${old.id}`, body);
-    else await admin('POST', '/admin/webhooks', body);
-    console.log(`✓ webhook Phát hành → ${hookUrl}`);
+    const unchanged =
+      old &&
+      old.url === body.url &&
+      old.headers?.['x-piem-hook'] === hookSecret &&
+      [...(old.events ?? [])].sort().join() === [...body.events].sort().join();
+    if (unchanged) {
+      console.log(`✓ webhook Phát hành → ${hookUrl} (không đổi)`);
+    } else {
+      try {
+        if (old) await admin('PUT', `/admin/webhooks/${old.id}`, body);
+        else await admin('POST', '/admin/webhooks', body);
+        console.log(`✓ webhook Phát hành → ${hookUrl}`);
+      } catch (e) {
+        // Strapi 5 từ chối LƯU webhook tới địa chỉ nội bộ (vd http://cms-release:8790 trong mạng Docker), nhưng vẫn GỬI
+        // tới webhook đã có. Không dừng setup: báo để sửa tay (hoặc dùng địa chỉ công khai của cms-release).
+        if (e.status !== 400) throw e;
+        console.warn(`! không lưu được webhook Phát hành (${e.message.split(': ').pop()}) — webhook cũ (nếu có) vẫn chạy`);
+      }
+    }
   } else {
     console.log('· bỏ qua webhook Phát hành (chưa đặt CMS_RELEASE_HOOK_URL / CMS_RELEASE_HOOK_SECRET)');
   }
