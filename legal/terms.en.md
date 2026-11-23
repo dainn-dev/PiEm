@@ -45,8 +45,9 @@ link and suspend repeat infringers.
 
 ## 6. PiEm Pro
 
-- **Plans and prices** (tax included, if any): 1 month 99,000 VND, 1 year 399,000 VND, lifetime 999,000 VND. The
-  applicable price is the one shown on the Pricing page when you order.
+- **Plans and prices**: the available Pro plans, durations and current prices are managed and published on the
+  [Pricing](https://piano.dainn.online/pricing) page. The applicable price (including taxes, if any) is the one shown
+  there when you order.
 - **Payment** by bank transfer / VietQR via the PayOS gateway. Pro is activated on your signed-in account as soon as
   the payment is confirmed. Details: [Payment policy](/payment).
 - **No automatic renewal**: monthly / yearly plans are valid only for the paid period; buy again to continue. Lifetime

@@ -9,12 +9,12 @@ Chính sách này áp dụng khi bạn mua gói PiEm Pro tại https://piano.dai
 
 | Gói | Giá | Thời hạn |
 |---|---|---|
-| PiEm Pro 1 tháng | 99.000 đ | 30 ngày kể từ lúc kích hoạt |
-| PiEm Pro 1 năm | 399.000 đ | 365 ngày kể từ lúc kích hoạt |
-| PiEm Pro trọn đời | 999.000 đ | Không giới hạn, trong suốt thời gian PiEm còn cung cấp dịch vụ |
+| PiEm Pro 1 tháng | Theo [Bảng giá](https://piano.dainn.online/pricing) | 30 ngày kể từ lúc kích hoạt |
+| PiEm Pro 1 năm | Theo [Bảng giá](https://piano.dainn.online/pricing) | 365 ngày kể từ lúc kích hoạt |
+| PiEm Pro trọn đời | Theo [Bảng giá](https://piano.dainn.online/pricing) | Không giới hạn, trong suốt thời gian PiEm còn cung cấp dịch vụ |
 
-- Giá tính bằng đồng Việt Nam, đã gồm thuế (nếu có), không có phí ẩn. Giá áp dụng là giá hiển thị tại trang
-  [Bảng giá](/pricing) lúc bạn tạo đơn.
+- Giá tính bằng đồng Việt Nam, đã gồm thuế (nếu có), không có phí ẩn. Giá hiện hành được quản lý và công bố tại [Bảng
+  giá](https://piano.dainn.online/pricing); giá áp dụng là giá hiển thị tại đó lúc bạn tạo đơn.
 - Gói **không tự gia hạn** và không trừ tiền định kỳ. Nếu bạn mua thêm khi gói tháng / năm còn hạn, thời hạn mới được
   cộng nối vào thời hạn còn lại.
 - Mỗi tài khoản được dùng thử Pro miễn phí một lần (14 ngày), không cần thanh toán.
