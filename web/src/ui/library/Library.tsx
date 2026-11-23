@@ -275,21 +275,16 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
           </span>
         </button>
         <nav className="lib-nav">
+          {/* Tài khoản trên Cài đặt; không có nút Đăng ký riêng — hộp đăng nhập có tab Đăng ký. */}
+          <button type="button" className="lib-nav-item lib-account" onClick={() => { setAccountIntent('signin'); setAccountOpen(true); }}>
+            <IconUser />
+            <span>{user ? (user.name ?? user.email) : t('Đăng nhập')}</span>
+          </button>
           <button type="button" className={`lib-nav-item${route.tab === 'settings' ? ' active' : ''}`} onClick={() => onRoute({ tab: 'settings' })}>
             <IconSettings />
             <span>{t('Cài đặt')}</span>
             {hasUpdate && <i className="lib-dot" aria-label={t('Có bản cập nhật')} />}
           </button>
-          <button type="button" className="lib-nav-item lib-account" onClick={() => { setAccountIntent('signin'); setAccountOpen(true); }}>
-            <IconUser />
-            <span>{user ? (user.name ?? user.email) : t('Đăng nhập')}</span>
-          </button>
-          {!user && (
-            <button type="button" className="lib-nav-item" onClick={() => { setAccountIntent('signup'); setAccountOpen(true); }}>
-              <IconUser />
-              <span>{t('Đăng ký')}</span>
-            </button>
-          )}
         </nav>
       </aside>
       {/* Điện thoại: thanh trên (gói, cài đặt, tài khoản) — thanh dưới chỉ còn 5 mục. Desktop ẩn (CSS). */}

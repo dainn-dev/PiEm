@@ -227,11 +227,6 @@
     top: 9px;
     right: 14px;
   }
-
-  /* chỉ icon thì Đăng nhập / Đăng ký trùng hình — giữ Đăng nhập (hộp thoại có lối Đăng ký) */
-  .lib-account ~ .lib-nav-item {
-    display: none;
-  }
 }
 
 /* ---------------------------------------------------------------- trang */
