@@ -500,14 +500,14 @@ export function LessonPage({ nav, lessonId }: { nav: LibraryNav; lessonId: strin
           <nav className="lib-lesson-nav">
             {prev ? (
               <button type="button" className="lib-btn ghost" onClick={() => nav.go({ tab: 'courses', course: course.id, lesson: prev.id })}>
-                <IconBack size={15} /> {say(prev.title)}
+                <IconBack size={15} /> <span className="lib-btn-label">{say(prev.title)}</span>
               </button>
             ) : (
               <span />
             )}
             {next && (
               <button type="button" className="lib-btn ghost" onClick={() => nav.go({ tab: 'courses', course: course.id, lesson: next.id })}>
-                {say(next.title)} <IconChevron size={15} />
+                <span className="lib-btn-label">{say(next.title)}</span> <IconChevron size={15} />
               </button>
             )}
           </nav>
@@ -626,7 +626,10 @@ function Celebration({
           </button>
           {next && (
             <button type="button" className="lib-btn primary" onClick={onNext}>
-              {t('Bài tiếp')}: {say(next.title)} <IconChevron size={15} />
+              <span>
+                {t('Bài tiếp')}: {say(next.title)}
+              </span>
+              <IconChevron size={15} />
             </button>
           )}
         </div>
