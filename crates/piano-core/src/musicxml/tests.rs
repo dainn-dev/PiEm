@@ -540,3 +540,135 @@ fn part_without_divisions_or_time_infers_them() {
     assert_eq!((ms[0].beats, ms[0].beat_type), (3, 4));
     assert!(warnings(&song, SongWarningKind::MeasureDuration).is_empty());
 }
+
+/// Như [`score`] nhưng ghi là do Audiveris xuất.
+fn omr_score(parts: &[(&str, &str)]) -> String {
+    score(parts).replace(
+        "<part-list>",
+        "<identification><encoding><software>Audiveris 5.11.0</software></encoding></identification><part-list>",
+    )
+}
+
+fn shift(kind: &str, staff: u32) -> String {
+    format!(
+        r#"<direction><direction-type><octave-shift type="{kind}" number="1" size="8"/></direction-type><staff>{staff}</staff></direction>"#
+    )
+}
+
+fn midis(song: &Song) -> Vec<u8> {
+    let mut v: Vec<u8> = song.notes.iter().map(|n| n.midi).collect();
+    v.sort_unstable();
+    v
+}
+
+#[test]
+fn omr_open_ottava_is_applied_to_end_of_measure_and_bogus_bassa_ignored() {
+    // Khuông 1: C4, rồi 8va (không có stop) trên E5 G5 → nâng E5 G5. Khuông 2: 8vb (không stop) trên E3 ở vùng giữa
+    // → không hạ. Ô 2 không bị ảnh hưởng.
+    let m1 = format!(
+        "{}{}{}{}{}<backup><duration>4</duration></backup>{}{}",
+        attrs(1, 4, 4, 2),
+        n("C", 4, 1, "<staff>1</staff>"),
+        shift("down", 1),
+        n("E", 5, 1, "<staff>1</staff>"),
+        n("G", 5, 2, "<staff>1</staff>"),
+        shift("up", 2),
+        n("E", 3, 4, "<staff>2</staff>"),
+    );
+    let m2 = n("C", 5, 4, "<staff>1</staff>");
+    let parts = [("Piano", format!("{}{}", measure(1, &m1), measure(2, &m2)))];
+    let parts: Vec<(&str, &str)> = parts.iter().map(|(a, b)| (*a, b.as_str())).collect();
+
+    let song = parse(&omr_score(&parts));
+    assert_eq!(midis(&song), vec![52, 60, 72, 88, 91]);
+    let w = warnings(&song, SongWarningKind::OctaveShift);
+    assert_eq!(w.len(), 2, "{w:?}");
+    assert!(
+        w.iter()
+            .any(|w| w.message.contains("không đổi cao độ") && w.message.contains("8vb"))
+    );
+    assert!(w.iter().any(|w| w.message.contains("đã nâng 2 nốt")));
+    assert!(w.iter().all(|w| w.score_index == Some(0)));
+
+    // Cùng nội dung nhưng không phải file OMR: cao độ đã là tiếng thật, không đụng tới.
+    let song = parse(&score(&parts));
+    assert_eq!(midis(&song), vec![52, 60, 72, 76, 79]);
+    assert!(warnings(&song, SongWarningKind::OctaveShift).is_empty());
+}
+
+#[test]
+fn omr_closed_ottava_is_left_alone() {
+    let m1 = format!(
+        "{}{}{}{}{}",
+        attrs(1, 4, 4, 1),
+        shift("down", 1),
+        n("E", 5, 2, ""),
+        shift("stop", 1),
+        n("G", 5, 2, ""),
+    );
+    let song = parse(&omr_score(&[("Piano", &measure(1, &m1))]));
+    assert_eq!(midis(&song), vec![76, 79]);
+    assert!(warnings(&song, SongWarningKind::OctaveShift).is_empty());
+}
+
+#[test]
+fn omr_left_hand_above_right_hand_warns_per_run() {
+    let bar = |rh: i32, lh: i32| {
+        format!(
+            "{}{}<backup><duration>4</duration></backup>{}{}",
+            n("C", rh, 2, "<staff>1</staff>"),
+            n("E", rh, 2, "<staff>1</staff>"),
+            n("C", lh, 2, "<staff>2</staff>"),
+            n("G", lh, 2, "<staff>2</staff>"),
+        )
+    };
+    let body = [
+        measure(1, &(attrs(1, 4, 4, 2) + &bar(5, 3))),
+        measure(2, &bar(4, 5)),
+        measure(3, &bar(4, 5)),
+        measure(4, &bar(5, 3)),
+        measure(5, &bar(3, 5)),
+    ]
+    .concat();
+    let song = parse(&omr_score(&[("Piano", &body)]));
+    let w = warnings(&song, SongWarningKind::HandCrossing);
+    assert_eq!(w.len(), 2, "{w:?}");
+    assert!(w[0].message.starts_with("Ô nhịp 2–3:") && w[0].score_index == Some(1));
+    assert!(w[1].message.starts_with("Ô nhịp 5:") && w[1].score_index == Some(4));
+    // File không phải OMR: bắt chéo tay là chuyện của bản phối, không cảnh báo.
+    assert!(
+        warnings(
+            &parse(&score(&[("Piano", &body)])),
+            SongWarningKind::HandCrossing
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn omr_unusually_wide_measure_warns() {
+    let four = [
+        n("C", 5, 1, ""),
+        n("D", 5, 1, ""),
+        n("E", 5, 1, ""),
+        n("F", 5, 1, ""),
+    ]
+    .concat();
+    let wide = |num: u32, width: u32, content: &str| {
+        format!(r#"<measure number="{num}" width="{width}">{content}</measure>"#)
+    };
+    let body = [
+        wide(1, 300, &(attrs(1, 4, 4, 1) + &four)), // ô đầu (khoá, số chỉ nhịp) không xét
+        wide(2, 200, &four),
+        wide(3, 200, &four),
+        wide(4, 800, &(n("C", 5, 1, "") + &n("D", 5, 1, ""))), // 2 phách mà rộng gấp 4 ô thường
+        wide(5, 200, &four),
+        wide(6, 400, &[four.clone(), four.clone()].concat()), // dày nốt: rộng nhưng không báo
+    ]
+    .concat();
+    let song = parse(&omr_score(&[("Piano", &body)]));
+    let w = warnings(&song, SongWarningKind::MeasureWidth);
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert_eq!(w[0].score_index, Some(3));
+    assert!(w[0].message.contains("(2 phách đen)"));
+}

@@ -20,10 +20,12 @@
 //!   `<sound damper-pedal>`.
 //! - **Cảnh báo** (cho màn hình kiểm tra): số ô nhịp lệch giữa các part (OMR bỏ sót ô), ô nhịp
 //!   của part piano có tổng trường độ khác số chỉ nhịp (trừ ô lấy đà đầu bài và ô cuối), chỉ
-//!   dẫn D.C./D.S. chỉ có dạng chữ.
+//!   dẫn D.C./D.S. chỉ có dạng chữ. File do Audiveris xuất còn được kiểm thêm (dấu 8va thiếu điểm kết thúc, tay
+//!   trái cao hơn tay phải, ô rộng bất thường) — xem [`omr`].
 
 pub(crate) mod dom;
 mod file;
+mod omr;
 pub(crate) mod repeats;
 
 use std::collections::HashMap;
@@ -115,6 +117,12 @@ struct Measure {
     marks: Marks,
     /// Chữ trong `<words>` (để phát hiện D.C./D.S. chỉ ghi bằng chữ).
     words: Vec<String>,
+    /// Dấu 8va / 8vb (`<octave-shift>`) trong ô, theo thứ tự xuất hiện.
+    shifts: Vec<omr::ShiftMark>,
+    /// Độ rộng ô trên bản in (thuộc tính `width`, đơn vị tenths).
+    width: Option<f64>,
+    /// Số thời điểm gõ khác nhau (note / dấu lặng, không tính hợp âm, grace).
+    onsets: usize,
 }
 
 impl Measure {
@@ -392,9 +400,14 @@ fn read_measure(m: &Element, divisions: &mut f64) -> Measure {
         number: m.attr("number").unwrap_or("").to_string(),
         implicit: m.attr("implicit") == Some("yes"),
         max_staff: 1,
+        width: m
+            .attr("width")
+            .and_then(|w| w.trim().parse().ok())
+            .filter(|&w: &f64| w > 0.0),
         ..Default::default()
     };
     let (mut cursor, mut last_start) = (0.0f64, 0.0f64);
+    let mut onsets: Vec<f64> = Vec::new();
     for c in &m.children {
         let dur = || c.child_num("duration").unwrap_or(0.0).max(0.0) / *divisions;
         match c.name.as_str() {
@@ -419,6 +432,7 @@ fn read_measure(m: &Element, divisions: &mut f64) -> Measure {
                 } else {
                     last_start = cursor;
                     cursor += d;
+                    onsets.push(last_start);
                     last_start
                 };
                 out.end_voice(c.child_text("voice").unwrap_or("1"), start + d);
@@ -453,6 +467,8 @@ fn read_measure(m: &Element, divisions: &mut f64) -> Measure {
             "direction" => {
                 let offset = c.child_num("offset").unwrap_or(0.0) / *divisions;
                 read_direction(c, (cursor + offset).max(0.0), &mut out);
+                out.shifts
+                    .extend(omr::read_octave_shifts(c, (cursor + offset).max(0.0)));
             }
             "sound" => {
                 let s = read_sound(c, &mut out.marks);
@@ -470,6 +486,9 @@ fn read_measure(m: &Element, divisions: &mut f64) -> Measure {
             _ => {}
         }
     }
+    onsets.sort_by(f64::total_cmp);
+    onsets.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+    out.onsets = onsets.len();
     out
 }
 
@@ -861,8 +880,9 @@ pub fn parse_musicxml(xml: &str, name: &str) -> Result<Song, MusicXmlError> {
         "score-timewise" => timewise_to_partwise(&root),
         other => return Err(MusicXmlError::NotMusicXml(other.to_string())),
     };
-    let parts = read_parts(&root);
+    let mut parts = read_parts(&root);
     let mut warnings = Vec::new();
+    let from_omr = omr::is_audiveris(&root);
 
     let (selected, no_piano) = select_parts(&parts);
     if selected.is_empty() {
@@ -870,6 +890,12 @@ pub fn parse_musicxml(xml: &str, name: &str) -> Result<Song, MusicXmlError> {
     }
     warnings.extend(no_piano);
     warnings.extend(measure_count_warnings(&parts));
+    if from_omr {
+        for &p in &selected {
+            warnings.extend(omr::open_octave_shifts(&mut parts[p]));
+        }
+    }
+    let parts = parts;
 
     // Part chính (nhiều ô nhịp nhất trong các part được chọn) quyết định cấu trúc ô nhịp.
     let master_idx = *selected
@@ -885,6 +911,10 @@ pub fn parse_musicxml(xml: &str, name: &str) -> Result<Song, MusicXmlError> {
     for &p in &selected {
         let t = time_signatures(&parts[p], default_time);
         warnings.extend(measure_duration_warnings(&parts[p], &t));
+        if from_omr {
+            warnings.extend(omr::hand_crossing_warnings(&parts[p]));
+            warnings.extend(omr::measure_width_warnings(&parts[p]));
+        }
     }
     warnings.extend(text_jump_warning(&parts, master));
 

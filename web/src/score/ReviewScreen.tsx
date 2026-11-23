@@ -39,7 +39,13 @@ const kindLabel = (k: SongWarning['kind']): string =>
       ? t('Độ dài ô nhịp')
       : k === 'no-piano-part'
         ? t('Part piano')
-        : t('Khác');
+        : k === 'octave-shift'
+          ? t('8va / 8vb')
+          : k === 'hand-crossing'
+            ? t('Khoá nhạc')
+            : k === 'measure-width'
+              ? t('Số chỉ nhịp')
+              : t('Khác');
 
 /**
  * Màn hình kiểm tra kết quả OMR, phủ cả cửa sổ: trái là bản gốc (pdf.js / ảnh), phải là bản nhận dạng (OSMD).

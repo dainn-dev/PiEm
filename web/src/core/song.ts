@@ -40,7 +40,14 @@ export interface SongMeasure {
   beatType: number; // nhịp: mẫu số (vd 4 trong 3/4)
 }
 
-export type SongWarningKind = 'measure-count' | 'measure-duration' | 'no-piano-part' | 'other';
+export type SongWarningKind =
+  | 'measure-count'
+  | 'measure-duration'
+  | 'no-piano-part'
+  | 'octave-shift'
+  | 'hand-crossing'
+  | 'measure-width'
+  | 'other';
 
 /** Dấu hiệu bản nhạc (thường do OMR) có lỗi, để màn hình kiểm tra hiển thị. */
 export interface SongWarning {

@@ -314,6 +314,8 @@ export const EN = {
   'Số ô nhịp': 'Bar count',
   'Độ dài ô nhịp': 'Bar length',
   'Part piano': 'Piano part',
+  '8va / 8vb': '8va / 8vb',
+  'Khoá nhạc': 'Clef',
   'Khác': 'Other',
   'Không mở được MuseScore: {e}': "Couldn't open MuseScore: {e}",
   'Kiểm tra bản nhận dạng': 'Check the recognised score',

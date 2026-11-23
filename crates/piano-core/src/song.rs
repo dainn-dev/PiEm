@@ -101,6 +101,12 @@ pub enum SongWarningKind {
     MeasureCount,
     MeasureDuration,
     NoPianoPart,
+    /// Dấu 8va / 8vb OMR không thấy chỗ kết thúc.
+    OctaveShift,
+    /// Tay trái cao hơn tay phải (có thể sai khoá nhạc).
+    HandCrossing,
+    /// Ô rộng bất thường trên bản in (có thể sai số chỉ nhịp / sót nốt).
+    MeasureWidth,
     Other,
 }
 
