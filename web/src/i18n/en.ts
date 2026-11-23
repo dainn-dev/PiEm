@@ -1922,4 +1922,9 @@ export const EN = {
   "Xem giấy phép": "View license",
   "Trang dự án": "Project page",
   "Gói cho chọn {all}; PiEm dùng theo {used}.": "Offered under {all}; PiEm uses it under {used}.",
+  // Nút tay ở thanh phát khi Luyện tập / Chờ phím
+  "Bạn đang chơi tay trái (1) — bấm để app phát tay này": "You play the left hand (1) — click to let the app play it",
+  "App đang phát tay trái (1) — bấm để tự chơi tay này": "The app plays the left hand (1) — click to play it yourself",
+  "Bạn đang chơi tay phải (2) — bấm để app phát tay này": "You play the right hand (2) — click to let the app play it",
+  "App đang phát tay phải (2) — bấm để tự chơi tay này": "The app plays the right hand (2) — click to play it yourself",
 } as const satisfies Record<string, string>;

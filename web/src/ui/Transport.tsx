@@ -6,7 +6,12 @@ import { isTypingTarget } from './format';
 import { SCORE_ACCEPT, scoreFormatsText } from '../score/scoreFiles';
 import type { MetronomeController } from '../audio/MetronomeController';
 import { MetronomeButton } from './MetronomePanel';
+import type { PracticeController } from '../practice/PracticeController';
 import { t, fmtInt } from '../i18n';
+import { useMediaQuery } from './useMediaQuery';
+
+/** Màn thấp (điện thoại ngang): công cụ gom vào nút "⋯" (khớp @media (max-height: 600px) trong styles.css). */
+const COMPACT_QUERY = '(max-height: 600px)';
 
 const RATE_MIN = 25;
 const RATE_MAX = 150;
@@ -30,6 +35,11 @@ interface TransportProps {
   metronome?: MetronomeController;
   /** Nút Học (trò Tìm phím), đặt cạnh nút Gõ nhịp. */
   learn?: ReactNode;
+  /**
+   * Luyện tập / Chờ phím: hai nút tay chọn tay người chơi tự đánh (thay cho cụm Trái / Phải / Cả hai ở thanh luyện
+   * tập). Chế độ Nghe: hai nút tay bật/tắt tiếng như cũ.
+   */
+  practice?: PracticeController;
 }
 
 /** Thanh điều khiển phát phía dưới: mở bài, phát/dừng, tua, tốc độ, loop A–B, tắt từng tay. */
@@ -44,13 +54,25 @@ export function Transport({
   onReview,
   metronome,
   learn,
+  practice,
 }: TransportProps) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const compact = useMediaQuery(COMPACT_QUERY);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(player.playing);
   const [rate, setRate] = useState(100); // %
   const [loopA, setLoopA] = useState<number | null>(null);
   const [loopB, setLoopB] = useState<number | null>(null);
   const [muted, setMuted] = useState<Record<Hand, boolean>>({ L: false, R: false });
+  // Tay người chơi tự đánh (null = chế độ Nghe → nút tay là bật/tắt tiếng).
+  const [playHands, setPlayHands] = useState<Record<Hand, boolean> | null>(practice?.active ? { ...practice.hands } : null);
+  useEffect(() => {
+    if (!practice) return;
+    const sync = () => setPlayHands(practice.active ? { ...practice.hands } : null);
+    sync();
+    return practice.onChange(sync);
+  }, [practice]);
 
   // Chỉ re-render khi player báo đổi trạng thái (play/pause/seek/load/hết bài), không theo frame.
   // Player là nguồn sự thật: đồng bộ lại cả tốc độ và tắt tay (có thể bị đổi từ nơi khác).
@@ -63,6 +85,25 @@ export function Transport({
       }),
     [player],
   );
+
+  useEffect(() => {
+    if (!compact) setToolsOpen(false);
+  }, [compact]);
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!toolsRef.current?.contains(e.target as Node)) setToolsOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setToolsOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [toolsOpen]);
 
   // Bài mới: bỏ loop cũ. Tốc độ và tắt tay do Player giữ qua các lần load.
   useEffect(() => {
@@ -120,11 +161,17 @@ export function Transport({
 
   const toggleHand = useCallback(
     (hand: Hand) => {
+      if (practice?.active) {
+        // Đổi tay tự đánh; luôn giữ ít nhất một tay (bấm tay duy nhất đang tự đánh → không đổi).
+        const h = practice.hands;
+        practice.setHands({ ...h, [hand]: !h[hand] });
+        return;
+      }
       const next = !player.isHandMuted(hand);
       player.setHandMuted(hand, next);
       setMuted((m) => ({ ...m, [hand]: next }));
     },
-    [player],
+    [player, practice],
   );
 
   const seekBy = useCallback(
@@ -174,19 +221,47 @@ export function Transport({
 
       <div className="transport-row">
         <div className="group song">
-          <Btn
-            title={t('Mở bài: {formats} — hoặc kéo thả vào cửa sổ. PDF/ảnh được nhận dạng bằng Audiveris.', { formats: scoreFormatsText() })}
-            onClick={() => fileRef.current?.click()}
-          >
-            <IconFolder /> {t('Mở bài')}
-          </Btn>
-          {sheet && (
-            <Btn title={t('Hiện/ẩn bản nhạc (N)')} onClick={sheet.onToggle} active={sheet.open}>
-              <IconSheet /> {t('Bản nhạc')}
-            </Btn>
-          )}
-          {metronome && <MetronomeButton controller={metronome} />}
-          {learn}
+          {/* Desktop: các công cụ nằm thẳng trên thanh (khung bọc display: contents). Màn thấp: gom vào nút "⋯",
+              bấm mở bảng công cụ (kèm lặp A–B) nổi phía trên thanh. */}
+          <div ref={toolsRef} className={`transport-tools-wrap${toolsOpen ? ' open' : ''}`}>
+            {compact && (
+              <Btn className="tools-more" title={t('Công cụ')} active={toolsOpen} onClick={() => setToolsOpen((o) => !o)}>
+                <IconMore />
+              </Btn>
+            )}
+            <div className="transport-tools">
+              <Btn
+                title={t('Mở bài: {formats} — hoặc kéo thả vào cửa sổ. PDF/ảnh được nhận dạng bằng Audiveris.', { formats: scoreFormatsText() })}
+                onClick={() => {
+                  setToolsOpen(false);
+                  fileRef.current?.click();
+                }}
+              >
+                <IconFolder /> {t('Mở bài')}
+              </Btn>
+              {sheet && (
+                <Btn title={t('Hiện/ẩn bản nhạc (N)')} onClick={sheet.onToggle} active={sheet.open}>
+                  <IconSheet /> {t('Bản nhạc')}
+                </Btn>
+              )}
+              {metronome && <MetronomeButton controller={metronome} />}
+              {learn}
+              {compact && (
+                <div className="segment loop tools-loop" role="group" aria-label={t('Lặp đoạn A–B')}>
+                  <span className="label">{t('Lặp')}</span>
+                  <Btn title={t('Đặt điểm A tại vị trí hiện tại ([)')} onClick={markA} disabled={!song} active={loopA !== null}>
+                    A
+                  </Btn>
+                  <Btn title={t('Đặt điểm B tại vị trí hiện tại (])')} onClick={markB} disabled={!song} active={loopB !== null}>
+                    B
+                  </Btn>
+                  <Btn title={t('Bỏ lặp (\\)')} onClick={clearLoop} disabled={loopA === null && loopB === null}>
+                    ✕
+                  </Btn>
+                </div>
+              )}
+            </div>
+          </div>
           <input
             ref={fileRef}
             type="file"
@@ -282,8 +357,8 @@ export function Transport({
           </div>
 
           <div className="segment" role="group" aria-label={t('Tắt tiếng từng tay')}>
-            <HandToggle hand="L" muted={muted.L} onClick={() => toggleHand('L')} />
-            <HandToggle hand="R" muted={muted.R} onClick={() => toggleHand('R')} />
+            <HandToggle hand="L" muted={muted.L} playing={playHands?.L ?? null} onClick={() => toggleHand('L')} />
+            <HandToggle hand="R" muted={muted.R} playing={playHands?.R ?? null} onClick={() => toggleHand('R')} />
           </div>
         </div>
       </div>
@@ -321,22 +396,34 @@ function Btn({ children, onClick, title, className, disabled, active }: BtnProps
   );
 }
 
-function HandToggle({ hand, muted, onClick }: { hand: Hand; muted: boolean; onClick: () => void }) {
+/**
+ * Nút một tay. `playing` = null: chế độ Nghe, nút bật/tắt tiếng tay đó. `playing` = true/false: Luyện tập / Chờ phím,
+ * true = người chơi tự đánh tay này (sáng màu tay), false = app phát tay này (xám).
+ */
+function HandToggle({ hand, muted, playing, onClick }: { hand: Hand; muted: boolean; playing: boolean | null; onClick: () => void }) {
   const name = hand === 'L' ? t('Tay trái') : t('Tay phải');
+  const practice = playing !== null;
+  const title = practice
+    ? hand === 'L'
+      ? playing
+        ? t('Bạn đang chơi tay trái (1) — bấm để app phát tay này')
+        : t('App đang phát tay trái (1) — bấm để tự chơi tay này')
+      : playing
+        ? t('Bạn đang chơi tay phải (2) — bấm để app phát tay này')
+        : t('App đang phát tay phải (2) — bấm để tự chơi tay này')
+    : hand === 'L'
+      ? muted
+        ? t('Bật tiếng tay trái (1)')
+        : t('Tắt tiếng tay trái (1)')
+      : muted
+        ? t('Bật tiếng tay phải (2)')
+        : t('Tắt tiếng tay phải (2)');
   return (
     <button
       type="button"
-      className={`btn hand hand-${hand}${muted ? ' muted' : ''}`}
-      title={
-        hand === 'L'
-          ? muted
-            ? t('Bật tiếng tay trái (1)')
-            : t('Tắt tiếng tay trái (1)')
-          : muted
-            ? t('Bật tiếng tay phải (2)')
-            : t('Tắt tiếng tay phải (2)')
-      }
-      aria-pressed={!muted}
+      className={`btn hand hand-${hand}${practice ? (playing ? ' playing' : ' app') : muted ? ' muted' : ''}`}
+      title={title}
+      aria-pressed={practice ? !!playing : !muted}
       onClick={(e) => {
         e.currentTarget.blur();
         onClick();
@@ -405,6 +492,14 @@ const IconSheet = () => (
     <path d="M3 7h18M3 10.5h18M3 14h18M3 17.5h18" stroke="currentColor" strokeWidth="1.2" fill="none" opacity="0.7" />
     <ellipse cx="9" cy="15.8" rx="2.2" ry="1.6" fill="currentColor" transform="rotate(-20 9 15.8)" />
     <path d="M11 15.4V5.5l4 1.5" stroke="currentColor" strokeWidth="1.6" fill="none" />
+  </svg>
+);
+
+const IconMore = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden>
+    <circle cx="5" cy="12" r="1.8" />
+    <circle cx="12" cy="12" r="1.8" />
+    <circle cx="19" cy="12" r="1.8" />
   </svg>
 );
 

@@ -207,6 +207,7 @@ export function App() {
   const dockRef = useRef<HTMLDivElement>(null);
   const topRightRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const fallingRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<HTMLDivElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
   const [status, setStatus] = useState(() => t('Đang tải mô hình…'));
@@ -654,7 +655,8 @@ export function App() {
   const hasSheet = !composing && !!song && !!score.xml && (song.source === 'musicxml' || !!score.generated);
   // Nốt rơi thay chỗ bảng bản nhạc (cần bài đang mở, không trong Sáng tác).
   const fallingOpen = !composing && !!song && fallingPref;
-  const sheetOpen = hasSheet && sheetPref && !fallingOpen;
+  // Bản nhạc và nốt rơi hiện cùng lúc được: bản nhạc ở trên, nốt rơi xếp ngay dưới (vị trí do App đo, xem --falling-top).
+  const sheetOpen = hasSheet && sheetPref;
   const composeSheetOpen = composing && composeSheet;
   const toggleComposeSheet = useCallback(() => {
     setComposeSheet((v) => {
@@ -906,6 +908,7 @@ export function App() {
     const app = appRef.current;
     const topRight = topRightRef.current;
     const sheet = sheetRef.current;
+    const falling = fallingRef.current;
     if (!engine || !stage || !hud || !dock || !app || !topRight) return;
     const update = () => {
       const s = stage.getBoundingClientRect();
@@ -924,10 +927,23 @@ export function App() {
         // Vị trí mặc định không bao giờ tràn xuống dock (thanh ngữ cảnh, thanh các bước Tutor, minimap, transport):
         // dock cao lên (bài học trên điện thoại ngang) thì bảng thấp lại. Bảng do người dùng tự đặt bỏ giới hạn này.
         const dockTop = dock.getBoundingClientRect().top - s.top;
-        app.style.setProperty('--sheet-max-h', `${Math.max(56, Math.round(dockTop - (topBottom + gap) - gap))}px`);
+        const room = dockTop - (topBottom + gap) - gap;
+        // Có cả nốt rơi bên dưới: bản nhạc nhường lại phần lớn chỗ (nốt rơi cần cao hơn để thấy nốt rơi xuống).
+        const sheetMax = falling ? Math.min(room * 0.42, room - 140) : room;
+        app.style.setProperty('--sheet-max-h', `${Math.max(56, Math.round(sheetMax))}px`);
+      }
+      if (falling) {
+        // Nốt rơi: ngay dưới bản nhạc (nếu đang mở), không thì ngay dưới hàng trên cùng; đáy không tràn xuống dock.
+        const gap = s.height <= 600 ? 4 : 8;
+        const above = sheet ? sheet.getBoundingClientRect().bottom - s.top : topBottom;
+        const fTop = Math.round(above + gap);
+        const dockTop = dock.getBoundingClientRect().top - s.top;
+        app.style.setProperty('--falling-top', `${fTop}px`);
+        app.style.setProperty('--falling-max-h', `${Math.max(72, Math.round(dockTop - fTop - gap))}px`);
+        if (!sheet) app.style.setProperty('--sheet-right', `${Math.round(Math.max(6, s.right - tr.right))}px`);
       }
       // Sáng tác + ẩn đàn 3D: màn hình Sáng tác kéo lên tới ngay dưới hàng trên cùng / bảng bản nhạc.
-      const sheetBottom = sheet ? sheet.getBoundingClientRect().bottom - s.top : 0;
+      const sheetBottom = Math.max(sheet ? sheet.getBoundingClientRect().bottom - s.top : 0, falling ? falling.getBoundingClientRect().bottom - s.top : 0);
       app.style.setProperty('--cmp-top', `${Math.round(Math.max(topBottom, sheetBottom) + 6)}px`);
       let top = topBottom;
       let bottom = s.bottom - dock.getBoundingClientRect().top;
@@ -947,11 +963,13 @@ export function App() {
           else bottom = Math.max(bottom, s.height - pt);
         }
       }
+      // Nốt rơi xếp dưới bản nhạc: luôn là vùng che phía trên đàn.
+      if (falling) top = Math.max(top, falling.getBoundingClientRect().bottom - s.top);
       engine.rig.setViewInsets({ top: Math.max(0, top + 4), bottom: Math.max(0, bottom + 6) });
     };
     const ro = new ResizeObserver(update);
     const card = app.querySelector('.finder');
-    for (const el of [stage, hud, dock, topRight, sheet, card]) if (el) ro.observe(el);
+    for (const el of [stage, hud, dock, topRight, sheet, falling, card]) if (el) ro.observe(el);
     // Kéo bảng chỉ đổi vị trí (ResizeObserver không báo) → SheetView phát sự kiện riêng.
     sheet?.addEventListener('sheetgeometry', update);
     update();
@@ -1447,7 +1465,7 @@ export function App() {
         <ComposeSheet ctl={engine.compose} onClose={toggleComposeSheet} panelRef={sheetRef} />
       )}
       {engine && fallingOpen && !trainerActive && (
-        <FallingNotes player={engine.player} userKeys={engine.userKeys} practiceHands={practiceHandsOf} onClose={toggleFalling} panelRef={sheetRef} />
+        <FallingNotes player={engine.player} userKeys={engine.userKeys} practiceHands={practiceHandsOf} onClose={toggleFalling} panelRef={fallingRef} />
       )}
       {engine && song && sheetOpen && score.xml && !trainerActive && (
         <SheetView
@@ -1519,6 +1537,7 @@ export function App() {
             sheet={hasSheet ? { open: sheetOpen, onToggle: toggleSheet } : null}
             onReview={score.omr ? reopenReview : null}
             metronome={engine.metronome}
+            practice={engine.practice}
             learn={
               <>
                 <FallingButton on={fallingOpen} disabled={!song} onClick={toggleFalling} />

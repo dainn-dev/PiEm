@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { PracticeStats } from '../core/practice';
-import type { Hand } from '../core/song';
 import type { PracticeController, PracticeMode } from '../practice/PracticeController';
 import { formatPercent, isTypingTarget, noteName } from './format';
 import { Segmented, type SegOption } from './Segmented';
@@ -12,15 +11,7 @@ const modes = (): SegOption<PracticeMode>[] => [
   { value: 'wait', label: t('Chờ phím'), title: t('Bài dừng ở mỗi nốt/hợp âm cho tới khi bạn bấm đủ') },
 ];
 
-type HandChoice = 'L' | 'R' | 'both';
-const hands = (): SegOption<HandChoice>[] => [
-  { value: 'L', label: t('Trái'), title: t('Bạn chơi tay trái, app phát tay phải') },
-  { value: 'R', label: t('Phải'), title: t('Bạn chơi tay phải, app phát tay trái') },
-  { value: 'both', label: t('Cả hai'), title: t('Bạn chơi cả hai tay') },
-];
-
-const toChoice = (h: Record<Hand, boolean>): HandChoice => (h.L && h.R ? 'both' : h.L ? 'L' : 'R');
-const fromChoice = (c: HandChoice): Record<Hand, boolean> => ({ L: c !== 'R', R: c !== 'L' });
+// Chọn tay tự đánh: hai nút Tay trái / Tay phải ở thanh phát (Transport), không còn cụm riêng ở đây.
 
 interface PracticeBarProps {
   controller: PracticeController;
@@ -76,15 +67,6 @@ export function PracticeBar({ controller, hasSong, children }: PracticeBarProps)
 
   return (
     <div className={`practice-bar${active ? ' active' : ''}`}>
-      {active && (
-        <Segmented
-          label={t('Tay')}
-          options={hands()}
-          value={toChoice(controller.hands)}
-          onSelect={(c) => controller.setHands(fromChoice(c))}
-          className={`hands-${toChoice(controller.hands)}`}
-        />
-      )}
       {active ? (
         <div className="pb-status">
           {controller.error ? (

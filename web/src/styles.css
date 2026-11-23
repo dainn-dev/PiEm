@@ -756,6 +756,11 @@ kbd {
   cursor: grabbing !important;
 }
 
+/* Bản nhạc hoặc nốt rơi đang mở đã cho thấy nốt sắp tới → bỏ minimap cho đàn 3D rộng chỗ. */
+.app.sheet-open .minimap {
+  display: none;
+}
+
 .toast {
   display: flex;
   align-items: center;
@@ -849,8 +854,14 @@ kbd {
 }
 
 /* Công cụ bên trái dock (Mở bài, Bản nhạc, Gõ nhịp, Nốt rơi, Sáng tác): nút trong suốt, chỉ hiện nền khi trỏ / bật. */
-.transport .group.song > .btn:not(.active),
-.transport .group.song .btn.metro-btn:not(.active) {
+/* Khung bọc công cụ: desktop không tạo hộp (nút nằm thẳng trên thanh); màn thấp thành bảng nổi (xem @media dưới). */
+.transport-tools-wrap,
+.transport-tools {
+  display: contents;
+}
+
+.transport .transport-tools > .btn:not(.active),
+.transport .transport-tools .btn.metro-btn:not(.active) {
   background: transparent;
 }
 
@@ -871,7 +882,7 @@ kbd {
     font-size: 0;
   }
 
-  .transport .group.song > .btn:first-child {
+  .transport .transport-tools > .btn:first-child {
     width: auto;
     padding: 0 14px 0 12px;
     font-size: 13px;
@@ -1079,6 +1090,18 @@ kbd {
   background: rgba(255, 245, 230, 0.04);
   border-color: transparent;
   text-decoration: line-through;
+}
+
+/* Luyện tập / Chờ phím: tay app phát (người chơi không đánh) — xám, không gạch ngang (vẫn có tiếng). */
+.btn.hand.app {
+  color: var(--muted);
+  background: rgba(255, 245, 230, 0.04);
+  border-color: transparent;
+}
+
+.btn.hand.app .hand-icon {
+  color: var(--muted);
+  opacity: 0.6;
 }
 
 /* Tay bị tắt tiếng: bàn tay xám mờ (vẫn giữ hình để biết là tay nào). */
@@ -3271,6 +3294,12 @@ kbd {
   height: clamp(220px, 44vh, 480px);
 }
 
+/* Nốt rơi: xếp ngay dưới bảng bản nhạc (App đặt --falling-top / --falling-max-h theo đáy bảng và đỉnh dock). */
+.sheet-panel.falling-panel {
+  top: var(--falling-top, var(--sheet-top, 84px));
+  max-height: var(--falling-max-h, none);
+}
+
 .sheet-head {
   display: flex;
   align-items: center;
@@ -4174,14 +4203,79 @@ kbd {
     gap: 4px;
   }
 
-  .transport .group.song > .btn {
+  .transport .btn.tools-more {
     flex: none;
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
     padding: 0;
     justify-content: center;
-    font-size: 0;
+    background: var(--surface-2);
+  }
+
+  .transport .btn.tools-more.active {
+    background: var(--surface-3);
+  }
+
+  .transport-tools {
+    display: none;
+  }
+
+  /* Bảng công cụ: nổi phía trên thanh, danh sách dọc, nút có nhãn đầy đủ. */
+  .transport-tools-wrap.open .transport-tools {
+    position: absolute;
+    left: 6px;
+    bottom: calc(100% + 8px);
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: min(280px, calc(100vw - 24px));
+    padding: 8px;
+    background: rgba(22, 22, 24, 0.97);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-sheet);
+    animation: toast-in 0.15s ease-out;
+  }
+
+  .transport-tools-wrap.open .transport-tools .btn,
+  .transport-tools-wrap.open .transport-tools .btn.metro-btn {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 0 14px;
+    justify-content: flex-start;
+    gap: 12px;
+    font-size: 14px;
+    border-radius: 14px;
+  }
+
+  .transport-tools-wrap.open .transport-tools .tools-loop {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 8px 6px 2px 14px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .transport-tools-wrap.open .transport-tools .tools-loop > .label {
+    display: inline;
+    flex: 1;
+    color: var(--body);
+    font-size: 14px;
+  }
+
+  .transport-tools-wrap.open .transport-tools .tools-loop .btn {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* Lặp A–B đã nằm trong bảng công cụ → bỏ khỏi thanh. */
+  .transport .group.controls > .segment.loop {
+    display: none;
   }
 
   .transport .btn.metro-btn {
