@@ -1070,6 +1070,173 @@ Super Admin thấy form cấp Pro và thu hồi được, Biên tập không th�
 - Đăng ký kinh doanh / hoá đơn điện tử để nhận thanh toán ở Việt Nam (chặn L3).
 - Giá cụ thể (VND / USD) cho tháng / năm / mua đứt.
 
+## Kế hoạch: thông báo (chưa làm, lập 2026-11-23)
+
+### Hiện trạng
+
+- Chưa có thông báo nào. Đang có: popup chiến dịch (`campaigns`, CMS → `cms.mjs release` → `PUT /api/content/publish`),
+  email (Resend / SMTP, `mail_templates.rs` vi/en), lớp học + bài giao có hạn (`classes.rs`), chuỗi ngày tính được ở
+  máy chủ từ bản tiến độ đồng bộ (`classes::summarize`, giờ Việt Nam, cùng quy tắc `Trainer.today()`).
+- Thiếu: Tauri chưa có `tauri-plugin-notification`; web chưa có service worker; `users` chưa có ngôn ngữ / múi giờ;
+  lớp học chưa có **lịch buổi học** (chỉ có hạn bài giao).
+
+### Loại thông báo
+
+Ưu tiên: **P0** = người dùng yêu cầu, **P1** = nên có ngay đợt đầu, **P2** = làm sau.
+
+| Nhóm | Loại | Người nhận | Nguồn | Kênh mặc định | Ưu tiên |
+|---|---|---|---|---|---|
+| Quản trị | Tin từ PiEm: tin tức / cập nhật / bảo trì / khuyến mãi (hẹn giờ, chọn đối tượng) | theo bộ lọc | CMS | hộp thư + đẩy; email tuỳ chọn | P0 |
+| Luyện tập | Nhắc theo **lịch luyện tập** (người dùng chọn thứ + giờ) | bản thân | máy | OS | P0 |
+| Luyện tập | **Giữ chuỗi**: tới giờ nhắc (mặc định 20:00) chưa đạt mục tiêu ngày, chuỗi ≥ 1 → "còn X phút để giữ chuỗi N ngày" | bản thân | máy | OS | P0 |
+| Luyện tập | Mốc chuỗi 7 / 30 / 100 / 365 ngày (chúc mừng) | bản thân | máy | hộp thư | P1 |
+| Luyện tập | Quay lại sau 3 và 7 ngày không tập (tối đa 2 lần mỗi lần bỏ tập, rồi im) | bản thân | máy chủ | đẩy | P2 |
+| Luyện tập | Tổng kết tuần (phút, bài xong, chuỗi) — tối Chủ nhật | bản thân | máy chủ | hộp thư; email tuỳ chọn | P2 |
+| Lớp học | **Lịch học**: nhắc buổi học trước 60 phút (+ tối hôm trước nếu buổi sáng) | học trò + GV | máy chủ | OS + hộp thư | P0 |
+| Lớp học | Buổi học bị đổi giờ / huỷ | học trò | máy chủ | hộp thư + đẩy | P0 |
+| Lớp học | Có bài giao mới | học trò | máy chủ | hộp thư + đẩy + email | P1 |
+| Lớp học | Bài giao còn 24 giờ tới hạn mà chưa xong | học trò | máy chủ | hộp thư + đẩy | P1 |
+| Lớp học | Học trò mới vào lớp; tổng kết tuần của lớp (ai chưa tập, bài nào trễ) | GV | máy chủ | hộp thư | P2 |
+| Lớp học | Bị xoá khỏi lớp / lớp bị lưu trữ | học trò | máy chủ | hộp thư | P1 |
+| Tài khoản | Dùng thử / Pro còn 3 ngày, còn 1 ngày, đã hết hạn | bản thân | máy chủ | hộp thư + đẩy + email | P1 |
+| Tài khoản | Thanh toán thành công / hoàn tiền / được cấp Pro / đổi mã khuyến mãi | bản thân | máy chủ | hộp thư (email đã có) | P1 |
+| Tài khoản | Đăng nhập trên thiết bị mới; đổi mật khẩu | bản thân | máy chủ | hộp thư + email | P1 |
+| Tài khoản | Lượt OMR tháng còn ≤ 20 % / đã hết | bản thân | máy chủ | hộp thư | P2 |
+| Sáng tác | Được mời cùng sửa bài (email đã có) | người được mời | máy chủ | hộp thư | P1 |
+| Sáng tác | Link chia sẻ bị gỡ do báo cáo vi phạm | chủ bài | máy chủ | hộp thư + email | P1 |
+| Nội dung | Khoá học / bài hát mới (biên tập bật "Thông báo khi xuất bản" trên mục CMS) | theo bộ lọc | CMS | hộp thư + đẩy | P2 |
+
+Không làm thành thông báo: bản app mới (đã có màn cập nhật), OMR xong (người dùng đang đứng chờ).
+
+### Kênh gửi
+
+1. **Hộp thư trong app** (chuông 🔔 + số chưa đọc): mọi nền tảng, là nguồn sự thật; mọi loại đều vào đây trừ nhắc
+   luyện tập / giữ chuỗi (thuần thời điểm, quá hạn là vô nghĩa).
+2. **Thông báo hệ thống (OS)**:
+   - **Android**: `tauri-plugin-notification` — hẹn giờ cục bộ (AlarmManager), chạy cả khi app tắt, không cần mạng.
+     Kênh Android riêng: "Nhắc luyện tập", "Lớp học", "Tin từ PiEm" (người dùng tắt từng kênh trong cài đặt máy).
+     Android 13+ xin quyền `POST_NOTIFICATIONS` lúc người dùng bật nhắc (không xin ngay khi mở app).
+   - **Desktop**: cùng plugin, chỉ khi app đang mở (chưa có khay hệ thống / tự chạy cùng máy — không thêm ở đợt này).
+   - **Web**: Notification API khi tab mở; khi tab đóng thì nhờ Web Push (mục 3).
+3. **Đẩy từ máy chủ** (cho tin từ quản trị, sự kiện lớp học, tài khoản khi app đang tắt):
+   - Web Push (VAPID) + service worker chỉ làm việc nhận push (`web/public/sw.js`, không cache offline để khỏi đụng cơ
+     chế cập nhật bằng `version.json`). iPhone chỉ nhận khi đã "Thêm vào màn hình chính".
+   - Android: **FCM** — cần dự án Firebase + `google-services.json` + plugin Kotlin nhỏ lấy token / nhận tin (Tauri
+     chưa có plugin push chính thức). Chưa có FCM thì Android vẫn có nhắc cục bộ, còn tin quản trị hiện khi mở app.
+   - Desktop: không push; mở app thì lấy hộp thư, tin chưa xem có cờ `os` thì bật toast.
+4. **Email**: chỉ cho tin quan trọng, thưa (hết hạn Pro, bài giao mới, thiết bị mới, link bị gỡ, tổng kết tuần nếu bật).
+   Dùng lại `mail_templates.rs`.
+
+**Nguyên tắc chống trùng / chống phiền**: mỗi loại có đúng một nguồn bật thông báo OS cho mỗi thiết bị — nhắc theo giờ
+(lịch luyện tập, giữ chuỗi, buổi học) do **máy tự hẹn** trên Android / desktop, máy chủ chỉ đẩy các loại này tới đăng ký
+**web**. Nhắc luyện tập / giữ chuỗi bật theo thiết bị ("Nhắc trên thiết bị này"; mặc định bật trên Android, tắt trên
+desktop). Giờ yên lặng 22:00–07:00 (tin đẩy dời tới 07:00). Tối đa 1 nhắc luyện tập + 1 nhắc chuỗi / ngày; tin quản
+trị loại khuyến mãi tối đa 1 / ngày / người. Tin **khuyến mãi** cần đồng ý riêng (mặc định tắt đẩy / email, vẫn vào
+hộp thư) — Nghị định 91/2020 về tin nhắn quảng cáo; tin **dịch vụ** (bảo trì, điều khoản) luôn gửi.
+
+### Mô hình dữ liệu (migration 12)
+
+- `users` thêm `lang` (`vi`/`en`, app gửi khi đổi ngôn ngữ / đăng nhập) và `tz` (IANA, mặc định `Asia/Ho_Chi_Minh`).
+- `notifications(id, user_id, kind, title, body, data JSON, dedupe_key, created, read_at, expires)` — tin cá nhân;
+  `UNIQUE(user_id, dedupe_key)` để job chạy lại không gửi trùng (vd `pro_expiry_3d:<expires>`, `due24:<assignment>`).
+  Dọn sau 90 ngày trong `purge()`.
+- `broadcasts(id, kind news|update|maintenance|promo, title_vi, body_vi, title_en, body_en, action JSON, image_url,
+  audience JSON, send_at, expires_at, push, email, status scheduled|sending|sent|cancelled, created_by, created,
+  sent_at, recipients, reads)` + `broadcast_reads(broadcast_id, user_id, read_at)`. Hộp thư = tin cá nhân ∪ broadcast
+  khớp đối tượng **lúc đọc** (người mới đăng ký / vừa lên Pro vẫn thấy tin còn hạn) — không nhân bản N dòng.
+  Đối tượng: tất cả / Free / dùng thử / Pro / thành viên lớp X / danh sách email / nền tảng (web · desktop · Android,
+  theo phiên gần đây).
+- `notification_prefs(user_id, data JSON, updated)`: bật/tắt theo loại × kênh, giờ yên lặng, giờ nhắc chuỗi, **lịch
+  luyện tập** `{ days: [1..7], time: "19:00" }` — đồng bộ giữa máy, máy chủ dùng cho web push.
+- `push_subscriptions(id, user_id, device_id, platform web|android, endpoint, p256dh, auth, created, last_ok, fails)`;
+  410 / `UNREGISTERED` → xoá.
+- `class_sessions(id, class_id, starts_at, duration_min, repeat_weekly, until, title, note, cancelled_dates JSON,
+  created, updated)` — **lịch học** của lớp.
+- Xoá tài khoản xoá dây chuyền mọi bảng trên; `GET /api/me/export` thêm `notificationPrefs`, `notifications`.
+
+### API
+
+| | |
+|---|---|
+| `GET /api/notifications?before=&limit=` | `{ items, unread }` (gộp tin cá nhân + broadcast, mới → cũ) |
+| `POST /api/notifications/read` `{ ids? , all? }` · `DELETE /api/notifications/{id}` | đánh dấu đọc / ẩn |
+| `GET/PUT /api/me/notification-prefs` | cài đặt thông báo + lịch luyện tập |
+| `GET /api/push/config` · `POST/DELETE /api/push/subscriptions` | khoá VAPID công khai; đăng ký / huỷ đẩy |
+| `GET/POST /api/classes/{id}/sessions` · `PATCH/DELETE …/sessions/{sid}` | lịch học (GV sửa, học trò xem) |
+| `GET /api/me/schedule?from=&to=` | buổi học của mọi lớp mình học / dạy (app dùng để hẹn nhắc cục bộ) |
+| `GET/POST /api/admin/broadcasts` · `POST …/{id}/cancel` · `POST …/audience-count` · `POST …/{id}/test` | quản trị |
+
+### Máy chủ
+
+- Module `account/notify/`: `store.rs` (hộp thư, dedupe), `prefs.rs`, `push.rs` (Web Push: ký VAPID bằng
+  `jsonwebtoken` ES256 + mã hoá aes128gcm; FCM HTTP v1: JWT tài khoản dịch vụ → OAuth token, dùng `reqwest` đã có),
+  `jobs.rs`, `texts.rs` (câu vi/en, như `mail_templates.rs`).
+- Hàm `notify::emit(c, user_id, kind, params, dedupe_key)` gọi từ chỗ sự kiện xảy ra: giao bài (`classes.rs`), đổi /
+  huỷ buổi học, thanh toán (`billing.rs`), cấp Pro / mã KM (`admin.rs`), mời sửa (`share.rs`), gỡ link, đăng nhập thiết
+  bị mới (`auth.rs` — `device_id` chưa từng thấy), đổi mật khẩu. Ghi trong cùng transaction; gửi đẩy / email sau commit
+  (không chặn phản hồi, như email mời sửa hiện nay).
+- `spawn_notify()` tick mỗi phút: broadcast tới giờ → đẩy theo lô; buổi học sắp tới; bài giao còn 24 h chưa xong
+  (dùng `summarize`); Pro / dùng thử sắp hết; với đăng ký web: nhắc lịch luyện tập + giữ chuỗi theo `tz` của người
+  dùng. Test dùng `advance_clock` sẵn có.
+- Biến môi trường mới: `PIEM_VAPID_PRIVATE` (+ public suy ra), `PIEM_VAPID_SUBJECT` (mailto liên hệ của dự án),
+  `PIEM_FCM_SERVICE_ACCOUNT` (đường dẫn JSON). Thiếu biến nào thì kênh đó tắt, server vẫn chạy (như reCAPTCHA).
+
+### CMS
+
+- Tab **Notifications** trong trang "PiEm · Quản trị" (plugin `piem-admin`, chuyển tiếp `/api/admin/broadcasts*`),
+  quyền mới `notify` (mặc định Super Admin + vai trò được gán). Không làm content-type: gửi tin là hành động có hiệu lực
+  ngay, cần đếm đối tượng và ghi `admin_logs` theo người thao tác.
+- Form: loại tin, tiêu đề / nội dung vi + en (en trống thì dùng vi), ảnh, hành động (không / mở màn trong app — chọn từ
+  danh sách: nâng cấp, bài học, bài hát, lớp học — / mở URL), đối tượng + **số người nhận dự kiến**, gửi ngay / hẹn
+  giờ, kênh (hộp thư luôn có; đẩy; email — cảnh báo khi chọn), **Gửi thử cho tôi**. Danh sách đã gửi: trạng thái, số
+  người nhận, số đã đọc, huỷ tin đang hẹn.
+- P2: trường `notify_on_publish` trên `course` / `song` → `cms.mjs release` gửi kèm → máy chủ tạo broadcast một lần
+  (dedupe theo mã mục).
+
+### App (web/src)
+
+- `notify/` : `store.ts` (lấy hộp thư khi mở app, khi cửa sổ được focus, mỗi 5 phút; số chưa đọc), `InboxPanel.tsx`
+  (chuông ở thanh trên + trang thư viện; bấm tin → điều hướng theo `action`), `local.ts` (lập lịch nhắc cục bộ),
+  `push.ts` (đăng ký Web Push / FCM).
+- `platform`: thêm `notifications: { permission(), request(), show(), schedule(id, at, …), cancel(ids) }` — Tauri qua
+  `@tauri-apps/plugin-notification`, trình duyệt qua Notification API + service worker.
+- `local.ts` tính lại lịch khi: mở app, đạt mục tiêu ngày (huỷ nhắc chuỗi hôm nay), đổi cài đặt, tải `/api/me/schedule`.
+  Android hẹn trước 7 ngày (mỗi lần mở app hẹn lại); desktop dùng timer khi app mở.
+- **Cài đặt → Thông báo**: bật trên thiết bị này (xin quyền), lịch luyện tập (chọn thứ + giờ), nhắc giữ chuỗi (giờ),
+  giờ yên lặng, bật/tắt theo nhóm (Lớp học / Tài khoản / Tin từ PiEm / Khuyến mãi), email.
+- Lớp học: GV thêm / sửa / huỷ buổi học (một lần hoặc hằng tuần) ở trang lớp; học trò thấy "Buổi học tới" ở trang chủ.
+- Gửi `lang` / `tz` lên máy chủ (`PATCH /api/me`) khi đăng nhập và khi đổi ngôn ngữ.
+- Popup chiến dịch giữ nguyên; sau này có thể gộp vào broadcast (cờ "hiện popup").
+- Mọi chuỗi mới qua `t('…')` + `en.ts`.
+
+### Tauri
+
+- `tauri-plugin-notification` (Rust + JS), quyền `notification:default` trong `capabilities/default.json`.
+- Android: `POST_NOTIFICATIONS`; Android 14 hạn chế báo thức chính xác → chấp nhận lệch vài phút (không xin
+  `SCHEDULE_EXACT_ALARM`). Phải thử: thông báo đã hẹn còn sau khi khởi động lại máy không — không thì hẹn lại khi mở app.
+- Đổi plugin native → cần APK mới (Android 1.1.0) và bản desktop mới (0.8.0).
+
+### Lộ trình
+
+| Bước | Nội dung | Kiểm chứng |
+|---|---|---|
+| **N1** | Migration 12, hộp thư + `emit`, broadcast + tab CMS (chỉ hộp thư), chuông trong app | Test tích hợp đối tượng / hẹn giờ / dedupe; CMS gửi → app web + desktop + Android thấy tin khi mở |
+| **N2** | Plugin notification, Cài đặt → Thông báo, lịch luyện tập, nhắc giữ chuỗi, mốc chuỗi | Android: hẹn 2 phút, tắt app, khởi động lại máy; đạt mục tiêu → hôm đó không nhắc |
+| **N3** | Lịch học lớp + nhắc buổi học, bài giao mới / sắp hạn, sự kiện tài khoản / sáng tác (+ email) | Test với `advance_clock`; E2E hai tài khoản GV / học trò |
+| **N4** | Web Push + FCM, đẩy broadcast, nhắc theo giờ cho web, giờ yên lặng | Tab đóng vẫn nhận; Android app tắt vẫn nhận tin CMS; token hỏng bị xoá |
+| **N5** | Quay lại sau X ngày, tổng kết tuần (học trò, GV), tin nội dung mới từ CMS, thống kê đã đọc | — |
+
+Phát hành: N1 chỉ cần server + CMS + bản web (app cũ không có chuông vẫn chạy). N2 trở đi cần desktop 0.8.0 + Android
+1.1.0. Trước migration: sao lưu `piem.db*`; trước đổi CMS: `pg_dump`. Cập nhật `legal/privacy.*.md` (token đẩy, cài
+đặt thông báo, email nhắc) trước N3.
+
+### Câu hỏi mở
+
+- "Lịch học" = buổi học do giáo viên đặt cho lớp (giả định của kế hoạch này) hay kế hoạch học cá nhân (đã có trong
+  "lịch luyện tập")?
+- Tạo dự án Firebase cho FCM (cần để Android nhận tin quản trị khi app tắt)?
+- Email cho nhắc học (bài giao mới, tổng kết tuần) bật mặc định hay để người dùng tự bật?
+
 ## Rủi ro
 
 - **Chất lượng OMR**: PDF xuất từ phần mềm nhận tốt, scan khá, ảnh chụp kém → thử sớm ở Phase 0.
