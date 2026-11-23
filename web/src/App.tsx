@@ -118,6 +118,9 @@ const FALLING_KEY = 'piem.falling';
 const COMPOSE_SHEET_KEY = 'piem.compose.sheet';
 const COMPOSE_PIANO_KEY = 'piem.compose.pianoHidden';
 const PHONE_LANDSCAPE = '(max-height: 600px) and (orientation: landscape)';
+/** Điện thoại cầm dọc: Sáng tác dùng bố cục dọc (thanh công cụ một hàng cuộn ngang, phần còn lại trong menu ⋯). */
+const PHONE_PORTRAIT = '(max-width: 600px) and (orientation: portrait)';
+const COMPOSE_PIANO_PORTRAIT_KEY = 'piem.compose.pianoShownPortrait';
 
 function loadFlag(key: string, fallback: boolean): boolean {
   try {
@@ -274,7 +277,11 @@ export function App() {
   const [composeSheet, setComposeSheet] = useState(() => loadFlag(COMPOSE_SHEET_KEY, false));
   const [composePianoHidden, setComposePianoHidden] = useState(() => loadFlag(COMPOSE_PIANO_KEY, false));
   const phoneLandscape = useMediaQuery(PHONE_LANDSCAPE);
-  const composeLayout = phoneLandscape ? 'landscape' : 'desktop';
+  const phonePortrait = useMediaQuery(PHONE_PORTRAIT);
+  const composeLayout = phoneLandscape ? 'landscape' : phonePortrait ? 'portrait' : 'desktop';
+  // Dọc: mặc định ẩn đàn 3D để piano roll chiếm gần hết màn hình (bật lại trong menu ⋯; nhớ riêng cho chế độ dọc).
+  const [composePianoShownPortrait, setComposePianoShownPortrait] = useState(() => loadFlag(COMPOSE_PIANO_PORTRAIT_KEY, false));
+  const composePianoHiddenEff = composeLayout === 'portrait' ? !composePianoShownPortrait : composePianoHidden;
   /** Bài thường đang mở lúc vào Sáng tác — trả lại khi rời chế độ. */
   const composePrev = useRef<{ song: Song; score: LoadedScore } | null>(null);
   // Chia sẻ: link /s/<mã> lúc mở trang (bản web) → bài chỉ-xem trong chế độ Sáng tác; hộp thoại Chia sẻ của bài đang sửa.
@@ -670,11 +677,18 @@ export function App() {
     });
   }, []);
   const toggleComposePiano = useCallback(() => {
+    if (composeLayout === 'portrait') {
+      setComposePianoShownPortrait((v) => {
+        saveFlag(COMPOSE_PIANO_PORTRAIT_KEY, !v);
+        return !v;
+      });
+      return;
+    }
     setComposePianoHidden((v) => {
       saveFlag(COMPOSE_PIANO_KEY, !v);
       return !v;
     });
-  }, []);
+  }, [composeLayout]);
   const toggleSheet = useCallback(() => {
     setSheetPref((v) => {
       try {
@@ -985,7 +999,7 @@ export function App() {
       ro.disconnect();
       sheet?.removeEventListener('sheetgeometry', update);
     };
-  }, [engine, sheetOpen, fallingOpen, trainerActive, composeView, composeSheetOpen, composePianoHidden, composeLayout]);
+  }, [engine, sheetOpen, fallingOpen, trainerActive, composeView, composeSheetOpen, composePianoHiddenEff, composeLayout]);
 
   // Dev hook cho test tự động (Playwright) và gỡ lỗi trong console.
   useEffect(() => {
@@ -1499,7 +1513,7 @@ export function App() {
             ctl={engine.compose}
             metronome={engine.metronome}
             layout={composeLayout}
-            pianoHidden={composePianoHidden}
+            pianoHidden={composePianoHiddenEff}
             onTogglePiano={toggleComposePiano}
             sheetOpen={composeSheetOpen}
             onToggleSheet={toggleComposeSheet}

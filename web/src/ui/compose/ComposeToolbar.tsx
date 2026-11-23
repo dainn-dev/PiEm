@@ -363,7 +363,8 @@ function MoreMenu(p: ComposeToolbarProps) {
               {layout === 'portrait' && item(t('Bản nhạc (N)'), () => p.onTogglePanel('sheet'), { checked: p.panels.sheet })}
               {layout === 'portrait' && !readOnly && item(t('Hợp âm'), () => p.onTogglePanel('chords'), { checked: p.panels.chords })}
               {layout === 'portrait' && !readOnly && item(t('Lời'), () => p.onTogglePanel('lyrics'), { checked: p.panels.lyrics })}
-              {layout === 'portrait' && readOnly && item(t('Đàn 3D'), () => p.onTogglePanel('piano'), { checked: !p.panels.piano })}
+              {/* Đàn 3D làm thanh công cụ dời chỗ → đóng menu (vị trí menu tính lúc mở sẽ lệch). */}
+              {layout === 'portrait' && item(t('Đàn 3D'), () => (p.onTogglePanel('piano'), setOpen(false)), { checked: !p.panels.piano })}
               <div className="cmp-menu-sep" />
             </>
           )}
@@ -375,7 +376,7 @@ function MoreMenu(p: ComposeToolbarProps) {
               {p.onBarMarks && item(t('Dấu lặp… (ô ở con trỏ)'), p.onBarMarks)}
               {item(t('Chèn ô nhịp trước con trỏ'), () => ctl.insertMeasureAtCursor())}
               {item(t('Xoá ô nhịp ở con trỏ'), () => ctl.deleteMeasureAtCursor())}
-              {item(t('Tên bài, giọng, nhịp, tempo…'), () => p.onDialog('score'))}
+              {layout !== 'portrait' && item(t('Tên bài, giọng, nhịp, tempo…'), () => p.onDialog('score'))}
               {item(t('Kéo dài ×2'), () => ctl.stretch(2), { disabled: !snap.selection.size })}
               {item(t('Thu ngắn ×½'), () => ctl.stretch(0.5), { disabled: !snap.selection.size })}
               <div className="cmp-menu-sep" />
