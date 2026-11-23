@@ -6,7 +6,7 @@ import { formatMmSs, useCountdown } from '../license/orderTimer';
 import { checkoutQr, QrCode, TransferDetails } from '../license/PaymentQr';
 import { t } from '../i18n';
 import { daysLeft, refreshLicense, startTrial, useLicense } from '../license/entitlements';
-import { formatVnd, PLANS, type PlanOption } from '../license/plans';
+import { formatVnd, PLANS, usePlans, type PlanOption } from '../license/plans';
 import { IconCheck } from '../ui/library/icons';
 import { Link, navigate } from './router';
 
@@ -14,11 +14,12 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Thẻ giá. `onChoose`: bấm chọn gói (trang Bảng giá dùng để chuyển sang Tài khoản). */
 export function PlanCards({ selected, onSelect }: { selected: PlanOption; onSelect: (p: PlanOption) => void }) {
+  const plans = usePlans();
   return (
     <div className="lp-plans">
-      {PLANS.map((p) => (
+      {plans.map((p) => (
         <button key={p.id} type="button" className={`lp-plan${selected === p.id ? ' on' : ''}`} aria-pressed={selected === p.id} onClick={() => onSelect(p.id)}>
-          {p.badge && <span className="lp-badge">{t(p.badge)}</span>}
+          {p.badge && <span className="lp-badge">{p.badge}</span>}
           <span className="lp-plan-name">{t(p.name)}</span>
           <span className="lp-plan-price">
             {formatVnd(p.price)}

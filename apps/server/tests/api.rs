@@ -2063,3 +2063,41 @@ async fn trial_not_reusable_after_account_deletion() {
     assert_eq!(t.get("/api/license", Some(&other)).await.body["trialUsed"], false);
     assert_eq!(t.post("/api/license/trial", Some(&other), json!({})).await.status, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn prices_follow_cms_release() {
+    let t = setup();
+    // Chưa phát hành giá → giá mặc định.
+    let r = t.get("/api/billing/plans", None).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.body["plans"][0], json!({ "id": "pro_month", "amount": 99000, "days": 30 }));
+    assert_eq!(r.body["plans"][2]["amount"], 999000);
+    assert!(r.body["plans"][2]["days"].is_null());
+
+    // Giá sai → 400, không đổi gì (kể cả bản nội dung).
+    let mut bad = release("v1");
+    bad["prices"] = json!({ "proMonth": 0, "proYear": 399000, "proLifetime": 999000 });
+    assert_eq!(t.publish(CONTENT_TOKEN, bad).await.status, StatusCode::BAD_REQUEST);
+    assert_eq!(t.get("/api/content/catalog", None).await.status, StatusCode::NOT_FOUND);
+
+    // Phát hành kèm giá → endpoint công khai và đơn mới dùng giá CMS.
+    let mut rel = release("v1");
+    rel["prices"] = json!({ "proMonth": 79000, "proYear": 299000, "proLifetime": 899000 });
+    let r = t.publish(CONTENT_TOKEN, rel).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(r.body["prices"], true);
+    let r = t.get("/api/billing/plans", None).await;
+    assert_eq!(r.body["plans"][1]["amount"], 299000);
+    let tok = t.login("gia@example.com").await;
+    let r = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_year" })).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(r.body["amount"], 299000);
+
+    // Bản phát hành không kèm giá (publish từ repo) → giữ giá CMS.
+    t.publish(CONTENT_TOKEN, release("v2")).await;
+    assert_eq!(t.get("/api/billing/plans", None).await.body["plans"][0]["amount"], 79000);
+
+    // Khởi động lại (nạp từ đĩa) → vẫn giá CMS.
+    let reloaded = account::content::ContentStore::load(&t.state.cfg.content_dir);
+    assert_eq!(reloaded.prices().pro_lifetime, 899000);
+}

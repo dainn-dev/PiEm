@@ -406,6 +406,7 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/license/trial", post(license::trial))
         .route("/api/license/redeem", post(admin::redeem_promo))
         .route("/api/license/public-key", get(license::public_key))
+        .route("/api/billing/plans", get(billing::plans))
         .route("/api/billing/checkout", post(billing::checkout))
         .route("/api/billing/orders", get(billing::list_orders))
         .route("/api/billing/orders/{orderCode}", get(billing::get_order))

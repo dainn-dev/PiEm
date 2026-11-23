@@ -159,13 +159,14 @@ async function build({ quiet = false } = {}) {
   return rel;
 }
 
-/** `promoCodes`: chỉ có khi vừa kéo từ Strapi (release) — mã khuyến mãi không nằm trong content/ nên `publish` thường
- *  không gửi, máy chủ giữ nguyên mã cũ. Danh sách gửi lên là đầy đủ: mục nào không còn thì máy chủ tắt. */
-async function publish(promoCodes) {
+/** `promoCodes` / `prices`: chỉ có khi vừa kéo từ Strapi (release) — không nằm trong content/ nên `publish` thường
+ *  không gửi, máy chủ giữ nguyên. Danh sách mã gửi lên là đầy đủ: mã nào không còn thì máy chủ tắt. */
+async function publish(promoCodes, prices) {
   const src = readSource();
   const rel = await build();
   if (src.campaigns) rel.campaigns = src.campaigns;
   if (promoCodes) rel.promoCodes = promoCodes;
+  if (prices) rel.prices = prices;
   const server = (process.env.PIEM_SERVER ?? 'http://127.0.0.1:8787').replace(/\/+$/, '');
   const token = process.env.PIEM_CONTENT_TOKEN;
   if (!token) die('thiếu PIEM_CONTENT_TOKEN');
@@ -176,7 +177,9 @@ async function publish(promoCodes) {
   }).catch((e) => die(`không gọi được ${server}: ${e.message}`));
   const body = await res.json().catch(() => ({}));
   if (!res.ok) die(`máy chủ từ chối (${res.status}): ${body.error ?? ''}`);
-  console.log(`✓ đã phát hành bản ${body.version} lên ${server} (${body.packs} gói, ${body.campaigns ?? '—'} chiến dịch, ${body.promoCodes ?? '—'} mã khuyến mãi)`);
+  console.log(
+    `✓ đã phát hành bản ${body.version} lên ${server} (${body.packs} gói, ${body.campaigns ?? '—'} chiến dịch, ${body.promoCodes ?? '—'} mã khuyến mãi${body.prices ? ', bảng giá' : ''})`,
+  );
 }
 
 // ---------------------------------------------------------------- CMS (Strapi)
@@ -211,7 +214,7 @@ switch (cmd) {
     const src = await cmsPull();
     await validate(src);
     writeSource(src);
-    await publish(src.promoCodes);
+    await publish(src.promoCodes, src.prices);
     break;
   }
   default:

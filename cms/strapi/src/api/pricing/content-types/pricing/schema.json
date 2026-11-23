@@ -1,0 +1,37 @@
+{
+  "kind": "singleType",
+  "collectionName": "pricings",
+  "info": {
+    "singularName": "pricing",
+    "pluralName": "pricings",
+    "displayName": "Bảng giá",
+    "description": "Giá gói PiEm Pro (đồng, đã gồm thuế nếu có). Sửa rồi bấm Xuất bản: bản phát hành tự gửi giá mới lên máy chủ; đơn đã tạo giữ giá cũ."
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "price_month": {
+      "type": "integer",
+      "required": true,
+      "min": 1000,
+      "max": 100000000,
+      "default": 99000
+    },
+    "price_year": {
+      "type": "integer",
+      "required": true,
+      "min": 1000,
+      "max": 100000000,
+      "default": 399000
+    },
+    "price_lifetime": {
+      "type": "integer",
+      "required": true,
+      "min": 1000,
+      "max": 100000000,
+      "default": 999000
+    }
+  }
+}

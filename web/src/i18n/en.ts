@@ -1437,7 +1437,7 @@ export const EN = {
   'Gói 1 tháng': '1 Month',
   'Gói 1 năm': '1 Year',
   'Trọn đời': 'Lifetime',
-  'Tiết kiệm 66%': 'Save 66%',
+  'Tiết kiệm {n}%': 'Save {n}%',
   'Thanh toán qua PayOS (VietQR / Chuyển khoản)': 'Pay via PayOS (VietQR / Bank Transfer)',
   // ── Quản trị & Mã khuyến mãi (L5) ──
   'Lỗi khi cấp quyền Pro': 'Error granting Pro',
@@ -1771,7 +1771,7 @@ export const EN = {
   'Bài hát Cơ bản với Tutor': 'Basic songs with the Tutor',
   'Chấm điểm qua MIDI và micro': 'Scoring via MIDI and mic',
   'Linh hoạt, trả theo tháng.': 'Flexible, pay monthly.',
-  'Khoảng 58.000 đ mỗi tháng — lựa chọn phổ biến nhất.': 'About 58,000 đ a month — the most popular choice.',
+  'Khoảng {price} mỗi tháng — lựa chọn phổ biến nhất.': 'About {price} a month — the most popular choice.',
   'Trả một lần, dùng mãi mãi.': 'Pay once, use forever.',
   'Toàn bộ khoá học và bài hát': 'Every course and song',
   'Sáng tác, chia sẻ, mời sửa chung': 'Compose, share, edit together',

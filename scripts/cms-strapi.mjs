@@ -17,9 +17,11 @@
 // STRAPI_ADMIN_EMAIL / STRAPI_ADMIN_PASSWORD (chỉ cho setup). Strapi giới hạn số lần đăng nhập quản trị (429 khi chạy
 // setup dồn dập) — chờ vài phút.
 
-const TYPES = { course: 'courses', unit: 'units', lesson: 'lessons', song: 'songs', campaign: 'campaigns', 'promo-code': 'promo-codes' };
+const TYPES = { course: 'courses', unit: 'units', lesson: 'lessons', song: 'songs', campaign: 'campaigns', 'promo-code': 'promo-codes', pricing: 'pricings' };
 /** Loại có Bản nháp / Xuất bản (Biên tập được quyền xuất bản). */
-const PUBLISHABLE = ['lesson', 'song', 'campaign', 'promo-code'];
+const PUBLISHABLE = ['lesson', 'song', 'campaign', 'promo-code', 'pricing'];
+/** Chỉ Super Admin sửa được (vai trò Biên tập không được cấp quyền): bảng giá. */
+const ADMIN_ONLY = ['pricing'];
 const uid = (t) => `api::${t}.${t}`;
 const FIELDS = {
   course: ['slug', 'sort', 'title_vi', 'title_en', 'tagline_vi', 'tagline_en', 'description_vi', 'description_en', 'sequential', 'units'],
@@ -33,6 +35,7 @@ const FIELDS = {
   song: ['slug', 'sort', 'review', 'title_vi', 'title_en', 'origin_vi', 'origin_en', 'genre', 'level', 'tempo', 'meter_beats', 'meter_unit', 'fifths', 'rh', 'lh', 'chords', 'lyrics', 'pattern', 'pro'],
   campaign: ['slug', 'title', 'badge', 'banner_url', 'content', 'action_type', 'action_label', 'action_url', 'promo_code', 'target_plan', 'priority', 'start_at', 'end_at'],
   'promo-code': ['code', 'plan', 'days', 'max_uses', 'expires_at'],
+  pricing: ['price_month', 'price_year', 'price_lifetime'],
 };
 
 // Nhãn tiếng Việt trong màn hình soạn (mặc định Strapi hiện tên trường).
@@ -58,6 +61,9 @@ const LABELS = {
   max_uses: ['Số lượt tối đa', '0 = không giới hạn; mỗi tài khoản đổi một lần'],
   expires_at: ['Hạn dùng mã', 'Bỏ trống = không hết hạn. Gỡ xuất bản mã = mã hết hạn ngay'],
   target_plan: ['Đối tượng', 'free_only = Chỉ người dùng Free · all = Toàn bộ người dùng'],
+  price_month: ['Giá gói 1 tháng (đ)', 'Số nguyên, vd 99000. Bấm Xuất bản để áp dụng; đơn đã tạo giữ giá cũ'],
+  price_year: ['Giá gói 1 năm (đ)', 'vd 399000. App tự tính % tiết kiệm so với 12 tháng'],
+  price_lifetime: ['Giá gói trọn đời (đ)', 'vd 999000'],
   priority: ['Độ ưu tiên', 'Số lớn ưu tiên hiển thị trước (mặc định 10)'],
   start_at: ['Thời gian bắt đầu'],
   end_at: ['Thời gian kết thúc'],
@@ -107,7 +113,7 @@ const LABELS = {
   note_vi: ['Lời dặn (tiếng Việt)'],
   note_en: ['Lời dặn (English)'],
 };
-const MAIN_FIELD = { course: 'title_vi', unit: 'title_vi', lesson: 'title_vi', song: 'title_vi', campaign: 'title', 'promo-code': 'code' };
+const MAIN_FIELD = { course: 'title_vi', unit: 'title_vi', lesson: 'title_vi', song: 'title_vi', campaign: 'title', 'promo-code': 'code', pricing: 'price_month' };
 const LIST_COLUMNS = {
   course: ['slug', 'title_vi'],
   unit: ['slug', 'title_vi', 'course', 'pro'],
@@ -199,8 +205,11 @@ export async function setup() {
     properties: ['create', 'read', 'update'].includes(action) ? { fields: FIELDS[type] } : {},
     conditions,
   });
-  // Biên tập: mọi loại (kể cả chiến dịch, mã khuyến mãi); Giáo viên không thấy chiến dịch / mã khuyến mãi.
-  const editorPerms = Object.keys(TYPES).flatMap((t) => ['create', 'read', 'update', 'delete', ...(PUBLISHABLE.includes(t) ? ['publish'] : [])].map((a) => perm(t, a)));
+  // Biên tập: mọi loại (kể cả chiến dịch, mã khuyến mãi) trừ bảng giá (chỉ Super Admin); Giáo viên không thấy chiến dịch /
+  // mã khuyến mãi / bảng giá.
+  const editorPerms = Object.keys(TYPES)
+    .filter((t) => !ADMIN_ONLY.includes(t))
+    .flatMap((t) => ['create', 'read', 'update', 'delete', ...(PUBLISHABLE.includes(t) ? ['publish'] : [])].map((a) => perm(t, a)));
   // Trang "PiEm · Quản trị": Biên tập xem + kiểm duyệt link chia sẻ; cấp / thu Pro mặc định chỉ Super Admin (bật thêm
   // cho vai trò khác trong Settings → Roles → Plugins → piem-admin nếu cần).
   editorPerms.push(
@@ -387,6 +396,14 @@ export async function pull() {
     // Mã khuyến mãi: chỉ gửi lên máy chủ trong bản phát hành, không ghi vào content/ (mã là bí mật).
     all('promo-codes', '&status=published'),
   ]);
+  // Bảng giá (single type): chưa xuất bản (404) → không gửi, máy chủ giữ giá đang dùng.
+  const pricing = await api('GET', '/api/pricing?status=published').then(
+    (r) => r?.data ?? null,
+    (e) => {
+      if (e.status === 404) return null;
+      throw e;
+    },
+  );
   const src = {
     courses: courses.sort(bySort).map((c) => ({
       id: c.slug,
@@ -480,9 +497,11 @@ export async function pull() {
       expiresAt: m.expires_at ? new Date(m.expires_at).getTime() : undefined,
     }),
   );
+  if (pricing) src.prices = { proMonth: pricing.price_month, proYear: pricing.price_year, proLifetime: pricing.price_lifetime };
   const n = src.courses.reduce((a, c) => a + c.units.reduce((b, u) => b + u.lessons.length, 0), 0);
   console.log(
-    `Strapi: ${src.courses.length} khoá, ${n} bài học, ${src.songs.length} bài hát, ${src.campaigns.length} chiến dịch, ${src.promoCodes.length} mã khuyến mãi đã xuất bản`,
+    `Strapi: ${src.courses.length} khoá, ${n} bài học, ${src.songs.length} bài hát, ${src.campaigns.length} chiến dịch, ${src.promoCodes.length} mã khuyến mãi đã xuất bản` +
+      (src.prices ? `, bảng giá ${src.prices.proMonth} / ${src.prices.proYear} / ${src.prices.proLifetime} đ` : ', chưa xuất bản bảng giá'),
   );
   return src;
 }

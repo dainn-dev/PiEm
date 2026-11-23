@@ -60,14 +60,57 @@ pub struct OrderSummary {
     pub paid_at: Option<i64>,
 }
 
-/// Thông tin giá và số ngày cộng thêm của gói.
-pub fn plan_details(plan: &str) -> Option<(i64, &'static str, Option<i64>)> {
+/// Bảng giá Pro (đồng). Soạn ở mục "Bảng giá" trong Strapi, đi theo bản phát hành nội dung (xem `content.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Prices {
+    pub pro_month: i64,
+    pub pro_year: i64,
+    pub pro_lifetime: i64,
+}
+
+/// Giá khi CMS chưa phát hành bảng giá.
+pub const DEFAULT_PRICES: Prices = Prices { pro_month: 99_000, pro_year: 399_000, pro_lifetime: 999_000 };
+
+impl Prices {
+    /// Giá hợp lệ: số nguyên đồng trong [1.000 đ, 100.000.000 đ] (PayOS cần số tiền nguyên dương).
+    pub fn check(&self) -> Result<(), String> {
+        for (name, v) in [("proMonth", self.pro_month), ("proYear", self.pro_year), ("proLifetime", self.pro_lifetime)] {
+            if !(1_000..=100_000_000).contains(&v) {
+                return Err(format!("{name} = {v} ngoài khoảng 1.000 – 100.000.000 đ"));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn amount(&self, plan: &str) -> Option<i64> {
+        match plan {
+            "pro_month" => Some(self.pro_month),
+            "pro_year" => Some(self.pro_year),
+            "pro_lifetime" => Some(self.pro_lifetime),
+            _ => None,
+        }
+    }
+}
+
+/// Mô tả (không dấu, cho PayOS) và số ngày cộng thêm của gói. Giá xem [`Prices`].
+pub fn plan_details(plan: &str) -> Option<(&'static str, Option<i64>)> {
     match plan {
-        "pro_month" => Some((99_000, "PiEm Pro 1 thang", Some(30))),
-        "pro_year" => Some((399_000, "PiEm Pro 1 nam", Some(365))),
-        "pro_lifetime" => Some((999_000, "PiEm Pro Tron Doi", None)),
+        "pro_month" => Some(("PiEm Pro 1 thang", Some(30))),
+        "pro_year" => Some(("PiEm Pro 1 nam", Some(365))),
+        "pro_lifetime" => Some(("PiEm Pro Tron Doi", None)),
         _ => None,
     }
+}
+
+/// `GET /api/billing/plans` (công khai): giá đang bán, để web / app hiển thị đúng giá CMS.
+pub async fn plans(State(state): State<AccountState>) -> Json<Value> {
+    let p = state.content.prices();
+    let rows: Vec<Value> = ["pro_month", "pro_year", "pro_lifetime"]
+        .iter()
+        .map(|id| json!({ "id": id, "amount": p.amount(id), "days": plan_details(id).and_then(|d| d.1) }))
+        .collect();
+    Json(json!({ "plans": rows }))
 }
 
 /// Tính chữ ký HMAC-SHA256 dạng hex bằng `ring::hmac`.
@@ -115,7 +158,8 @@ pub async fn checkout(
     body: axum::body::Bytes,
 ) -> ApiResult<Json<CheckoutResponse>> {
     let req: CheckoutRequest = parse_json(&body)?;
-    let (amount, desc, _) = plan_details(&req.plan).ok_or_else(|| ApiError::bad_request("Gói không hợp lệ"))?;
+    let (desc, _) = plan_details(&req.plan).ok_or_else(|| ApiError::bad_request("Gói không hợp lệ"))?;
+    let amount = state.content.prices().amount(&req.plan).ok_or_else(|| ApiError::bad_request("Gói không hợp lệ"))?;
 
     let now = state.now();
     let order_id = format!("ord_{}", uuid::Uuid::new_v4().simple());
@@ -341,7 +385,7 @@ pub fn apply_successful_payment(
     )?;
 
     // Tính ngày hết hạn gói Pro
-    let (_, _, days) = plan_details(&plan).unwrap_or((0, "", Some(30)));
+    let (_, days) = plan_details(&plan).unwrap_or(("", Some(30)));
     let current_plan = active_plan(c, &user_id, now)?;
     let current_expires: Option<i64> = c
         .query_row("SELECT expires FROM entitlements WHERE user_id = ?1", [&user_id], |r| r.get(0))
@@ -529,7 +573,7 @@ pub fn refund_order(c: &Connection, order_code: i64, note: Option<&str>, now: i6
     if source != "payos" {
         return Ok(Some(true));
     }
-    let new_expires = match (plan_details(&plan).and_then(|p| p.2), expires) {
+    let new_expires = match (plan_details(&plan).and_then(|p| p.1), expires) {
         // Trọn đời: còn đơn trọn đời khác đã thanh toán thì giữ.
         (None, _) => {
             let other: bool = c

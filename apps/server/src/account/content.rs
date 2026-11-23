@@ -8,13 +8,15 @@
 //! |---|---|
 //! | `GET /api/content/catalog` | mục lục công khai; `ETag` = phiên bản, `If-None-Match` → 304; chưa phát hành → 404 |
 //! | `GET /api/content/packs/{id}` | gói thân bài; gói Pro cần phiên (401) + quyền Pro / dùng thử còn hạn (403), trừ khi `PIEM_CONTENT_OPEN=1` |
-//! | `PUT /api/content/publish` | thay bản phát hành → `{ version, packs, campaigns, promoCodes }`; sai / thiếu token → 401, máy chủ chưa đặt token → 403 |
+//! | `PUT /api/content/publish` | thay bản phát hành → `{ version, packs, campaigns, promoCodes, prices }`; sai / thiếu token → 401, máy chủ chưa đặt token → 403 |
 //!
 //! Ngoài `catalog` / `packs`, bản phát hành có thể kèm dữ liệu quản trị soạn trong Strapi (Strapi là nơi quản lý duy
 //! nhất — máy chủ không còn API sửa hai thứ này):
 //! - `campaigns`: chiến dịch / popup khuyến mãi → bảng `campaigns` (`created_by = 'cms'`).
 //! - `promoCodes`: mã khuyến mãi → bảng `promo_codes` (giữ `used_count`, lịch sử đổi mã). Không ghi vào `content/` của repo
 //!   (mã là bí mật) — chỉ `cms.mjs release` (kéo thẳng từ Strapi) gửi lên.
+//! - `prices`: bảng giá Pro (`{ proMonth, proYear, proLifetime }`, đồng; mục "Bảng giá" trong Strapi) → `<content_dir>/
+//!   prices.json`, dùng khi tạo đơn và ở `GET /api/billing/plans`. Chưa có → giá mặc định (`billing::DEFAULT_PRICES`).
 //!
 //! Danh sách có mặt = đầy đủ: chiến dịch CMS không còn trong danh sách → tắt (`active = 0`); mã CMS không còn → hết hạn
 //! ngay (không xoá, để lịch sử đổi mã chặn đổi lại). Khoá vắng mặt → giữ nguyên dữ liệu cũ. Dữ liệu sai → 400, không
@@ -59,6 +61,8 @@ pub struct Release {
 #[derive(Default)]
 pub struct ContentStore {
     current: RwLock<Option<Arc<Release>>>,
+    /// Bảng giá từ CMS (None = chưa phát hành giá → giá mặc định).
+    prices: RwLock<Option<super::billing::Prices>>,
 }
 
 #[derive(Deserialize)]
@@ -90,6 +94,9 @@ struct ReleaseIn<'a> {
     campaigns: Option<Vec<CampaignPublishRow>>,
     #[serde(default, rename = "promoCodes")]
     promo_codes: Option<Vec<PromoPublishRow>>,
+    /// Bảng giá từ Strapi. None = giữ giá đang dùng.
+    #[serde(default)]
+    prices: Option<super::billing::Prices>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -192,6 +199,10 @@ fn release_path(dir: &Path) -> PathBuf {
     dir.join("release.json")
 }
 
+fn prices_path(dir: &Path) -> PathBuf {
+    dir.join("prices.json")
+}
+
 impl ContentStore {
     /// Nạp bản đã phát hành từ đĩa (không có / hỏng → chưa có nội dung, ghi log).
     pub fn load(dir: &Path) -> Self {
@@ -207,7 +218,23 @@ impl ContentStore {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => eprintln!("nội dung: chưa phát hành ({})", dir.display()),
             Err(e) => eprintln!("CẢNH BÁO: không đọc được {}: {e}", release_path(dir).display()),
         }
+        match std::fs::read(prices_path(dir)) {
+            Ok(raw) => match serde_json::from_slice::<super::billing::Prices>(&raw).map_err(|e| e.to_string()).and_then(|p| p.check().map(|()| p)) {
+                Ok(p) => {
+                    eprintln!("bảng giá: {} / {} / {} đ (CMS)", p.pro_month, p.pro_year, p.pro_lifetime);
+                    *store.prices.write().unwrap_or_else(|e| e.into_inner()) = Some(p);
+                }
+                Err(e) => eprintln!("CẢNH BÁO: bảng giá {} hỏng ({e}) — dùng giá mặc định", prices_path(dir).display()),
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => eprintln!("CẢNH BÁO: không đọc được {}: {e}", prices_path(dir).display()),
+        }
         store
+    }
+
+    /// Bảng giá đang dùng: giá CMS đã phát hành, chưa có thì giá mặc định.
+    pub fn prices(&self) -> super::billing::Prices {
+        self.prices.read().unwrap_or_else(|e| e.into_inner()).unwrap_or(super::billing::DEFAULT_PRICES)
     }
 
     fn get(&self) -> Option<Arc<Release>> {
@@ -308,6 +335,10 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
         Some(rows) => Some(check_promos(rows).map_err(|e| ApiError::bad_request(format!("Bản phát hành không hợp lệ: {e}")))?),
         None => None,
     };
+    let prices = extra.prices;
+    if let Some(p) = &prices {
+        p.check().map_err(|e| ApiError::bad_request(format!("Bản phát hành không hợp lệ: bảng giá: {e}")))?;
+    }
     let dir = state.cfg.content_dir.clone();
     let raw = body.clone();
     tokio::task::spawn_blocking(move || -> std::io::Result<()> {
@@ -318,7 +349,13 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
         if path.exists() {
             let _ = std::fs::copy(&path, dir.join("release.prev.json"));
         }
-        std::fs::rename(&tmp, &path)
+        std::fs::rename(&tmp, &path)?;
+        if let Some(p) = prices {
+            let tmp = dir.join("prices.json.tmp");
+            std::fs::write(&tmp, serde_json::to_vec(&p).map_err(std::io::Error::other)?)?;
+            std::fs::rename(&tmp, prices_path(&dir))?;
+        }
+        Ok(())
     })
     .await
     .map_err(ApiError::internal)?
@@ -326,6 +363,10 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
     let (version, packs) = (rel.version.clone(), rel.packs.len());
     state.content.set(rel);
     eprintln!("nội dung: đã phát hành bản {version} ({packs} gói)");
+    if let Some(p) = prices {
+        *state.content.prices.write().unwrap_or_else(|e| e.into_inner()) = Some(p);
+        eprintln!("bảng giá: {} / {} / {} đ (CMS)", p.pro_month, p.pro_year, p.pro_lifetime);
+    }
 
     let now = state.now();
     let (n_camp, n_promo) = (campaigns.as_ref().map(Vec::len), promos.as_ref().map(Vec::len));
@@ -347,7 +388,7 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
         eprintln!("CMS: đồng bộ {n_camp:?} chiến dịch, {n_promo:?} mã khuyến mãi");
     }
 
-    Ok(Json(json!({ "version": version, "packs": packs, "campaigns": n_camp, "promoCodes": n_promo })).into_response())
+    Ok(Json(json!({ "version": version, "packs": packs, "campaigns": n_camp, "promoCodes": n_promo, "prices": prices.is_some() })).into_response())
 }
 
 /// Chiến dịch CMS: thêm / cập nhật theo id; chiến dịch CMS không còn trong danh sách → tắt.

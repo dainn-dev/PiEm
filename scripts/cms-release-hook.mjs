@@ -21,8 +21,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = process.env.CMS_RELEASE_HOOK_SECRET ?? '';
 const PORT = Number(process.env.PORT ?? 8790);
 const DEBOUNCE_MS = Number(process.env.CMS_RELEASE_DEBOUNCE_MS ?? 20_000);
-/** Model của Strapi kích hoạt phát hành: nội dung học, chiến dịch, mã khuyến mãi. */
-const MODELS = new Set(['course', 'unit', 'lesson', 'song', 'campaign', 'promo-code']);
+/** Model của Strapi kích hoạt phát hành: nội dung học, chiến dịch, mã khuyến mãi, bảng giá. */
+const MODELS = new Set(['course', 'unit', 'lesson', 'song', 'campaign', 'promo-code', 'pricing']);
 const EVENTS = new Set(['entry.publish', 'entry.unpublish', 'entry.delete']);
 
 if (SECRET.length < 16) {

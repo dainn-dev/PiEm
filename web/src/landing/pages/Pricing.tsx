@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSession } from '../../account/session';
 import { t, type MsgKey } from '../../i18n';
-import { formatVnd, PLAN_ROWS, PLANS, type PlanOption } from '../../license/plans';
+import { formatVnd, PLAN_ROWS, usePlans, type PlanOption } from '../../license/plans';
 import { IconCheck, IconCrown } from '../../ui/library/icons';
 import { goBuy } from '../Checkout';
 import { Link } from '../router';
@@ -17,6 +17,7 @@ const FAQ: { q: MsgKey; a: MsgKey }[] = [
 
 export function PricingPage() {
   const session = useSession();
+  const plans = usePlans();
   const signedIn = session.status === 'signedIn';
   const [plan, setPlan] = useState<PlanOption>('pro_year');
 
@@ -47,9 +48,9 @@ export function PricingPage() {
             </Link>
           </article>
 
-          {PLANS.map((p) => (
+          {plans.map((p) => (
             <article key={p.id} className={`lp-card lp-price-card${p.id === 'pro_year' ? ' featured' : ''}${plan === p.id ? ' on' : ''}`} onClick={() => setPlan(p.id)}>
-              {p.badge && <span className="lp-badge">{t(p.badge)}</span>}
+              {p.badge && <span className="lp-badge">{p.badge}</span>}
               <h3>
                 <IconCrown size={18} /> {t(p.name)}
               </h3>
@@ -58,7 +59,7 @@ export function PricingPage() {
                 {p.per && <small> {t(p.per)}</small>}
               </div>
               <p className="lp-muted">
-                {p.id === 'pro_month' ? t('Linh hoạt, trả theo tháng.') : p.id === 'pro_year' ? t('Khoảng 58.000 đ mỗi tháng — lựa chọn phổ biến nhất.') : t('Trả một lần, dùng mãi mãi.')}
+                {p.id === 'pro_month' ? t('Linh hoạt, trả theo tháng.') : p.id === 'pro_year' ? t('Khoảng {price} mỗi tháng — lựa chọn phổ biến nhất.', { price: formatVnd(Math.round(p.price / 12 / 1000) * 1000) }) : t('Trả một lần, dùng mãi mãi.')}
               </p>
               <ul className="lp-ticks">
                 <li>{t('Toàn bộ khoá học và bài hát')}</li>
