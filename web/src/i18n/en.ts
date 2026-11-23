@@ -1229,6 +1229,7 @@ export const EN = {
   '{m} phút': '{m} min',
   'Khoá học': 'Courses',
   'Kỹ năng bạn đã có': 'Skills you have',
+  'Thu gọn': 'Show less',
   'Xong bài học đầu tiên để mở kỹ năng đầu tiên của bạn.': 'Finish your first lesson to unlock your first skill.',
   '{d}/{n} bài': '{d}/{n} lessons',
   'Tiếp theo': 'Up next',

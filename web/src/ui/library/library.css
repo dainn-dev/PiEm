@@ -1161,6 +1161,12 @@
   color: var(--lib-muted);
 }
 
+.lib-skills-more {
+  display: block;
+  margin: 14px auto 0;
+  font-size: 14px;
+}
+
 /* ---------------------------------------------------------------- một khoá */
 
 .lib-course-hero {

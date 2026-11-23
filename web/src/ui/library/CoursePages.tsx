@@ -62,7 +62,7 @@ export function CourseHome({ nav }: { nav: LibraryNav }) {
   const progress = courses().map((c) => ({ course: c, p: courseProgress(trainer, c) }));
   const cont = focusCourse(trainer);
   const totals = progress.reduce((s, x) => ({ done: s.done + x.p.done, stars: s.stars + x.p.stars }), { done: 0, stars: 0 });
-  const skills = earnedSkills(trainer).slice(0, 6);
+  const skills = earnedSkills(trainer);
   const plan = trainer.plan;
   const planCourse = plan.course ? courseById(plan.course) : undefined;
   const en = locale() === 'en-US';
@@ -147,25 +147,48 @@ export function CourseHome({ nav }: { nav: LibraryNav }) {
         ))}
       </div>
 
-      <h2 className="lib-section-title">{t('Kỹ năng bạn đã có')}</h2>
+      <SkillsSection skills={skills} />
+    </div>
+  );
+}
+
+/** Số kỹ năng hiện khi thu gọn (mới nhất trước). */
+const SKILLS_COLLAPSED = 6;
+
+/** "Kỹ năng bạn đã có": mặc định 6 kỹ năng mới nhất, "Xem tất cả" mở rộng tại chỗ. */
+function SkillsSection({ skills }: { skills: ReturnType<typeof earnedSkills> }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? skills : skills.slice(0, SKILLS_COLLAPSED);
+  return (
+    <>
+      <h2 className="lib-section-title">
+        {t('Kỹ năng bạn đã có')} {skills.length > 0 && <small>{fmtInt(skills.length)}</small>}
+      </h2>
       {skills.length ? (
-        <ul className="lib-skills">
-          {skills.map((s) => (
-            <li key={s.lesson.id}>
-              <IconSpark size={16} />
-              <span>
-                <b>{say(s.lesson.skill)}</b>
-                <small>
-                  {tx(s.course.title)} · {new Date(s.at).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}
-                </small>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="lib-skills" id="lib-skills-list">
+            {shown.map((s) => (
+              <li key={s.lesson.id}>
+                <IconSpark size={16} />
+                <span>
+                  <b>{say(s.lesson.skill)}</b>
+                  <small>
+                    {tx(s.course.title)} · {new Date(s.at).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}
+                  </small>
+                </span>
+              </li>
+            ))}
+          </ul>
+          {skills.length > SKILLS_COLLAPSED && (
+            <button type="button" className="lib-link lib-skills-more" aria-expanded={all} aria-controls="lib-skills-list" onClick={() => setAll(!all)}>
+              {all ? t('Thu gọn') : t('Xem tất cả ({n})', { n: skills.length })}
+            </button>
+          )}
+        </>
       ) : (
         <p className="lib-empty">{t('Xong bài học đầu tiên để mở kỹ năng đầu tiên của bạn.')}</p>
       )}
-    </div>
+    </>
   );
 }
 
