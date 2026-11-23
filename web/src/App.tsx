@@ -99,6 +99,13 @@ import './theme.css';
 import './styles.css';
 
 const DEMO_URL = '/songs/demo.mid';
+
+// Màu phím 3D khi làm bài tập (design-md/piem: màu tay chỉ dành cho tay). Đỏ dạ = nốt mốc / phím app chơi mẫu,
+// vàng sao = gợi ý / phím kế tiếp; *_TEXT là màu chữ nhãn trên phím trắng (đậm hơn để đọc được).
+const TRAINER_MARK = 0xef5a5e;
+const TRAINER_HINT = 0xe0a800;
+const TRAINER_MARK_TEXT = '#b42318';
+const TRAINER_HINT_TEXT = '#8a6400';
 const SHEET_KEY = 'piem.sheet.open';
 /** Kiểu xem "nốt rơi" thay cho bảng bản nhạc. */
 const FALLING_KEY = 'piem.falling';
@@ -1289,7 +1296,8 @@ export function App() {
     });
   }, [engine]);
 
-  // Nhãn và màu phím theo câu: nốt mốc xanh lam; nốt đã đúng xanh lá; gợi ý vàng; phím sai hiện tên.
+  // Nhãn và màu phím theo câu: nốt mốc / phím app chơi mẫu đỏ dạ; nốt đã đúng xanh lá; gợi ý / phím kế tiếp vàng sao;
+  // phím sai hiện tên. Không dùng cam / xanh dương — hai màu đó chỉ dành cho tay trái / tay phải.
   useEffect(() => {
     if (!engine) return;
     const { trainer, labels, piano } = engine;
@@ -1309,30 +1317,30 @@ export function App() {
         if (q.base) {
           const base = midiOf(q.base);
           show.add(base);
-          nextGlow.set(base, 0x38bdf8);
+          nextGlow.set(base, TRAINER_MARK);
         }
-        if (q.play?.ref !== undefined) nextGlow.set(q.play.ref, 0x38bdf8);
+        if (q.play?.ref !== undefined) nextGlow.set(q.play.ref, TRAINER_MARK);
         const reveal = s.hinted || s.feedback?.kind === 'right' ? q.answer : [];
         for (const m of reveal) {
           show.add(m);
-          nextGlow.set(m, s.feedback?.kind === 'right' ? 0x4ade80 : 0xfacc15);
+          nextGlow.set(m, s.feedback?.kind === 'right' ? 0x4ade80 : TRAINER_HINT);
         }
         if (q.fingers) {
           // Luyện ngón: số ngón trên các phím còn phải chơi (lần gặp đầu tiên), phím kế tiếp nhấn đậm; mẫu: phím đang kêu sáng.
           const from = s.demo ?? s.progress.length;
           const fingerOf = new Map<number, number>();
           for (let i = from; i < q.answer.length; i++) if (!fingerOf.has(q.answer[i])) fingerOf.set(q.answer[i], q.fingers[i]);
-          if (s.demo !== null) nextGlow.set(q.answer[s.demo], 0x38bdf8);
+          if (s.demo !== null) nextGlow.set(q.answer[s.demo], TRAINER_MARK);
           const next = q.answer[from];
           labels.set((m) => {
             const f = fingerOf.get(m);
             if (f !== undefined) return trainer.showLabels ? `${keyLabelText(m, noteNames.style)}\n${f}` : String(f);
             return show.has(m) ? keyLabelText(m, noteNames.style) : null;
           });
-          labels.setEmphasis(next === undefined ? [] : [next], s.demo !== null ? '#0369a1' : '#b45309');
+          labels.setEmphasis(next === undefined ? [] : [next], s.demo !== null ? TRAINER_MARK_TEXT : TRAINER_HINT_TEXT);
         } else {
           labels.set((m) => (show.has(m) ? keyLabelText(m, noteNames.style, q.withOctave) : null));
-          labels.setEmphasis(reveal.length ? reveal : s.progress, s.feedback?.kind === 'right' ? '#15803d' : '#b45309');
+          labels.setEmphasis(reveal.length ? reveal : s.progress, s.feedback?.kind === 'right' ? '#15803d' : TRAINER_HINT_TEXT);
         }
       } else {
         labels.set((m) => (labelVisible(m, noteNames.labels) ? keyLabelText(m, noteNames.style) : null));

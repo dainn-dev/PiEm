@@ -87,7 +87,7 @@ function luminance(css: string): number {
 export class KeyLabels {
   private texts = new Map<number, string>();
   private emphasis = new Set<number>();
-  private emphColor = '#38bdf8';
+  private emphColor = '#8a6400';
   private visible = true;
   private slots = new Map<number, Slot>();
   private cache = new Map<string, TexEntry>();
