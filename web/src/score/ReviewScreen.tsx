@@ -45,7 +45,9 @@ const kindLabel = (k: SongWarning['kind']): string =>
             ? t('Khoá nhạc')
             : k === 'measure-width'
               ? t('Số chỉ nhịp')
-              : t('Khác');
+              : k === 'hand-span'
+                ? t('Hợp âm')
+                : t('Khác');
 
 /**
  * Màn hình kiểm tra kết quả OMR, phủ cả cửa sổ: trái là bản gốc (pdf.js / ảnh), phải là bản nhận dạng (OSMD).

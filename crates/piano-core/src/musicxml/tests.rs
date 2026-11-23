@@ -646,6 +646,60 @@ fn omr_left_hand_above_right_hand_warns_per_run() {
 }
 
 #[test]
+fn omr_unplayable_chord_warns_per_run() {
+    // Tay phải: hợp âm 2 nốt `lo`–`hi` (phách 1, nốt trắng) + nốt trắng; tay trái: `lh` (các nốt cùng lúc).
+    let bar = |lo: (&str, i32), hi: (&str, i32), lh: &[(&str, i32)]| {
+        let mut x = n(lo.0, lo.1, 2, "<staff>1</staff>")
+            + &n(hi.0, hi.1, 2, "<chord/><staff>1</staff>")
+            + &n("G", 4, 2, "<staff>1</staff>")
+            + "<backup><duration>4</duration></backup>";
+        for (k, &(step, oct)) in lh.iter().enumerate() {
+            x += &n(
+                step,
+                oct,
+                4,
+                if k == 0 {
+                    "<staff>2</staff>"
+                } else {
+                    "<chord/><staff>2</staff>"
+                },
+            );
+        }
+        x
+    };
+    let lh = [("C", 3), ("G", 3)];
+    let six = [("C", 3), ("D", 3), ("E", 3), ("F", 3), ("G", 3), ("A", 3)];
+    let body = [
+        measure(1, &(attrs(1, 4, 4, 2) + &bar(("C", 4), ("E", 5), &lh))), // quãng 10 = 16: được
+        measure(2, &bar(("C", 4), ("F", 5), &lh)),                        // 17 nửa cung
+        measure(3, &bar(("C", 4), ("A", 5), &lh)),                        // 21
+        measure(4, &bar(("C", 4), ("C", 5), &lh)),
+        measure(5, &bar(("C", 4), ("C", 5), &six)), // tay trái 6 nốt
+    ]
+    .concat();
+    let song = parse(&omr_score(&[("Piano", &body)]));
+    let w = warnings(&song, SongWarningKind::HandSpan);
+    assert_eq!(w.len(), 2, "{w:?}");
+    assert!(
+        w[0].message.starts_with("Ô nhịp 2–3: tay phải") && w[0].score_index == Some(1),
+        "{w:?}"
+    );
+    assert!(w[0].message.contains("21 nửa cung"), "{w:?}");
+    assert!(
+        w[1].message.starts_with("Ô nhịp 5: tay trái") && w[1].message.contains("6 nốt"),
+        "{w:?}"
+    );
+    // File không phải OMR: không kiểm.
+    assert!(
+        warnings(
+            &parse(&score(&[("Piano", &body)])),
+            SongWarningKind::HandSpan
+        )
+        .is_empty()
+    );
+}
+
+#[test]
 fn omr_unusually_wide_measure_warns() {
     let four = [
         n("C", 5, 1, ""),

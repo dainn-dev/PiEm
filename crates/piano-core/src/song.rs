@@ -107,6 +107,8 @@ pub enum SongWarningKind {
     HandCrossing,
     /// Ô rộng bất thường trên bản in (có thể sai số chỉ nhịp / sót nốt).
     MeasureWidth,
+    /// Hợp âm một tay quá rộng / quá nhiều nốt (có thể OMR đọc sai nốt).
+    HandSpan,
     Other,
 }
 

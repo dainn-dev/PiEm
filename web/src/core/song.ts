@@ -47,6 +47,7 @@ export type SongWarningKind =
   | 'octave-shift'
   | 'hand-crossing'
   | 'measure-width'
+  | 'hand-span'
   | 'other';
 
 /** Dấu hiệu bản nhạc (thường do OMR) có lỗi, để màn hình kiểm tra hiển thị. */

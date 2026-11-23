@@ -8,6 +8,9 @@
 //!   ngược lại). Bản phối bắt chéo tay thật cũng bị báo — cảnh báo chỉ là gợi ý xem lại.
 //! - **Ô rộng bất thường**: trên bản in ô chiếm chỗ nhiều hơn hẳn so với cả số phách lẫn số thời điểm gõ nhận được
 //!   → OMR có thể đọc sai số chỉ nhịp hoặc bỏ sót nốt (vd ô 12/8 bị đọc thành 2/4).
+//! - **Hợp âm một tay không bấm được**: các nốt cùng bắt đầu trên một khuông trải rộng hơn quãng 10 hoặc nhiều hơn 5
+//!   nốt → thường là OMR đọc lệch dòng kẻ / sai quãng tám một nốt, hoặc gộp nốt của hai khuông. Bản in có hợp âm
+//!   rải rộng (ghi dấu rải) cũng bị báo — chỉ là gợi ý xem lại.
 
 use super::dom::Element;
 use super::{Measure, Part, fmt_beats};
@@ -23,6 +26,10 @@ const WIDTH_PER_BEAT_RATIO: f64 = 2.5;
 const WIDTH_PER_ONSET_RATIO: f64 = 2.0;
 /// Cần ít nhất ngần này ô có độ rộng thì mới so được.
 const WIDTH_MIN_MEASURES: usize = 4;
+/// Hợp âm một tay rộng hơn ngần này nửa cung (quãng 10) thì tay thường không với tới.
+const CHORD_SPAN_MAX: i32 = 16;
+/// Một tay bấm cùng lúc nhiều hơn ngần này nốt thì không bấm được.
+const CHORD_NOTES_MAX: usize = 5;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum ShiftKind {
@@ -272,4 +279,78 @@ pub(super) fn measure_width_warnings(part: &Part) -> Vec<SongWarning> {
             })
         })
         .collect()
+}
+
+/// Hợp âm rộng nhất / nhiều nốt nhất (nốt cùng bắt đầu, cùng khuông) trong ô vượt sức một tay:
+/// `(khuông, độ rộng nửa cung, số nốt)` của hợp âm tệ nhất, `None` nếu ô ổn.
+fn unplayable_chord(m: &Measure) -> Option<(u32, i32, usize)> {
+    let mut chords: Vec<(u32, f64, Vec<i32>)> = Vec::new();
+    for n in m.notes.iter().filter(|n| !n.tie_stop) {
+        match chords
+            .iter_mut()
+            .find(|c| c.0 == n.staff && (c.1 - n.offset).abs() < 1e-6)
+        {
+            Some(c) => c.2.push(n.midi),
+            None => chords.push((n.staff, n.offset, vec![n.midi])),
+        }
+    }
+    chords
+        .into_iter()
+        .filter_map(|(staff, _, mut p)| {
+            p.sort_unstable();
+            p.dedup();
+            let span = p.last()? - p.first()?;
+            (span > CHORD_SPAN_MAX || p.len() > CHORD_NOTES_MAX).then_some((staff, span, p.len()))
+        })
+        .max_by_key(|&(_, span, len)| (span, len))
+}
+
+/// Các ô liên tiếp có hợp âm một tay không bấm được (xem [`unplayable_chord`]) → một cảnh báo mỗi đoạn.
+pub(super) fn chord_span_warnings(part: &Part) -> Vec<SongWarning> {
+    let bad: Vec<Option<(u32, i32, usize)>> = part.measures.iter().map(unplayable_chord).collect();
+    let mut out = Vec::new();
+    let mut s = 0;
+    while s < bad.len() {
+        if bad[s].is_none() {
+            s += 1;
+            continue;
+        }
+        let first = s;
+        let mut worst = (0, 0, 0);
+        while let Some(Some(w)) = bad.get(s) {
+            if (w.1, w.2) > (worst.1, worst.2) {
+                worst = *w;
+            }
+            s += 1;
+        }
+        let (a, b) = (
+            label(&part.measures[first], first),
+            label(&part.measures[s - 1], s - 1),
+        );
+        let range = if first + 1 == s {
+            format!("Ô nhịp {a}")
+        } else {
+            format!("Ô nhịp {a}–{b}")
+        };
+        let hand = match (part.staves >= 2, worst.0 >= 2) {
+            (false, _) => "một tay",
+            (true, false) => "tay phải (khuông trên)",
+            (true, true) => "tay trái (khuông dưới)",
+        };
+        let what = if worst.1 > CHORD_SPAN_MAX {
+            format!("hợp âm rộng {} nửa cung (quá quãng 10)", worst.1)
+        } else {
+            format!("{} nốt cùng lúc", worst.2)
+        };
+        out.push(SongWarning {
+            kind: SongWarningKind::HandSpan,
+            message: format!(
+                "{range}: {hand} phải bấm {what}. Có thể OMR đã đọc lệch dòng kẻ / sai quãng tám một nốt, \
+                 hoặc gộp nốt của hai khuông"
+            ),
+            score_index: Some(first as u32),
+            part: Some(part.name.clone()),
+        });
+    }
+    out
 }

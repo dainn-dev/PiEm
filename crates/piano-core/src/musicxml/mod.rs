@@ -914,6 +914,7 @@ pub fn parse_musicxml(xml: &str, name: &str) -> Result<Song, MusicXmlError> {
         if from_omr {
             warnings.extend(omr::hand_crossing_warnings(&parts[p]));
             warnings.extend(omr::measure_width_warnings(&parts[p]));
+            warnings.extend(omr::chord_span_warnings(&parts[p]));
         }
     }
     warnings.extend(text_jump_warning(&parts, master));
