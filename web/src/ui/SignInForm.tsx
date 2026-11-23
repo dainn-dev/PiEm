@@ -226,7 +226,18 @@ function describeError(err: unknown): { text: string; code?: string; deviceLimit
   if (err instanceof ApiError) {
     const code = typeof err.body?.code === 'string' ? err.body.code : undefined;
     const left = typeof err.body?.attemptsLeft === 'number' ? err.body.attemptsLeft : null;
-    const text = left !== null && !err.message.includes(String(left)) ? t('{e} (còn {n} lần thử)', { e: accountErrorText(err), n: left }) : accountErrorText(err);
+    // Lỗi mã 6 số: câu theo ngôn ngữ của app (máy chủ cũ không có `code` → dùng câu máy chủ gửi).
+    const codeText =
+      code === 'code_wrong' && left !== null
+        ? t('Mã không đúng. Hãy kiểm tra lại 6 số trong email mới nhất (còn {n} lần thử).', { n: left })
+        : code === 'code_expired'
+          ? t('Mã đã hết hạn hoặc không còn dùng được (mỗi mã chỉ dùng trong 15 phút). Bấm "Gửi lại mã" để nhận mã mới.')
+          : code === 'code_too_many'
+            ? t('Bạn đã nhập sai 5 lần nên mã này không dùng được nữa. Bấm "Gửi lại mã" để nhận mã mới.')
+            : null;
+    const text =
+      codeText ??
+      (left !== null && !err.message.includes(String(left)) ? t('{e} (còn {n} lần thử)', { e: accountErrorText(err), n: left }) : accountErrorText(err));
     return { text, code, deviceLimit: !!err.body?.devicesLimitReached };
   }
   return { text: accountErrorText(err), deviceLimit: false };

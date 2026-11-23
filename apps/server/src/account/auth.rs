@@ -163,6 +163,33 @@ pub(crate) fn send_welcome(state: &AccountState, user: &User) {
     });
 }
 
+pub(crate) enum CodeError {
+    Wrong(i64),
+    Expired,
+    TooMany,
+}
+
+/// Lỗi khi nhập mã 6 số / bấm link trong thư. Có `code` (`code_wrong` | `code_expired` | `code_too_many`) để app hiện
+/// câu theo ngôn ngữ đang chọn; câu tiếng Việt ở đây dành cho app cũ.
+pub(crate) fn code_error(e: CodeError) -> ApiError {
+    match e {
+        CodeError::Wrong(left) => ApiError::bad_request(format!(
+            "Mã không đúng. Hãy kiểm tra lại 6 số trong email mới nhất (còn {left} lần thử)."
+        ))
+        .coded("code_wrong")
+        .with("attemptsLeft", json!(left)),
+        CodeError::Expired => ApiError::bad_request(format!(
+            "Mã đã hết hạn hoặc không còn dùng được (mỗi mã chỉ dùng trong {} phút). Hãy xin mã mới.",
+            CODE_TTL_MS / 60_000
+        ))
+        .coded("code_expired"),
+        CodeError::TooMany => {
+            ApiError::bad_request(format!("Bạn đã nhập sai {MAX_ATTEMPTS} lần nên mã này không dùng được nữa. Hãy xin mã mới."))
+                .coded("code_too_many")
+        }
+    }
+}
+
 /// Giới hạn số thiết bị đăng nhập đồng thời tối đa cho một tài khoản.
 pub const MAX_ACTIVE_DEVICES: usize = 3;
 
@@ -380,11 +407,9 @@ pub async fn verify_email_code(
             }
             Ok(login_response(&state, token, user))
         }
-        VerifyOutcome::Wrong(left) => {
-            Err(ApiError::bad_request(format!("Mã không đúng (còn {left} lần thử)")).with("attemptsLeft", json!(left)))
-        }
-        VerifyOutcome::Expired => Err(ApiError::bad_request("Mã đã hết hạn hoặc chưa được gửi, hãy xin mã mới")),
-        VerifyOutcome::TooMany => Err(ApiError::bad_request("Nhập sai quá nhiều lần, hãy xin mã mới")),
+        VerifyOutcome::Wrong(left) => Err(code_error(CodeError::Wrong(left))),
+        VerifyOutcome::Expired => Err(code_error(CodeError::Expired)),
+        VerifyOutcome::TooMany => Err(code_error(CodeError::TooMany)),
         VerifyOutcome::DeviceLimit(count) => Err(device_limit_error(count)),
     }
 }
@@ -543,6 +568,7 @@ pub async fn delete_me(State(state): State<AccountState>, user: AuthUser) -> Api
             // ON DELETE CASCADE: sessions, pieces → (piece_history, shares, collaborators), progress,
             // classes → (class_members, class_assignments), class_members của mình ở lớp người khác.
             // ON DELETE SET NULL: orders — đơn mua giữ lại làm chứng từ (kèm email lúc mua), không còn gắn tài khoản.
+            // trial_history (băm email) không gắn tài khoản nên còn lại: đăng ký lại không được dùng thử lần nữa.
             tx.execute("DELETE FROM users WHERE id = ?1", [&id])?;
             tx.commit()?;
             Ok(())

@@ -60,6 +60,22 @@ struct Row {
     trial_used: bool,
 }
 
+/// Khoá của email trong `trial_history`: SHA-256 của email đã chuẩn hoá (không giữ email thật sau khi xoá tài khoản).
+pub(crate) fn trial_email_hash(email: &str) -> Vec<u8> {
+    let e = normalize_email(email).unwrap_or_else(|| email.trim().to_lowercase());
+    super::util::sha256(format!("trial:{e}").as_bytes())
+}
+
+/// Email của tài khoản đã từng dùng thử (kể cả ở tài khoản đã xoá cùng email).
+fn email_used_trial(c: &Connection, user: &str) -> rusqlite::Result<bool> {
+    let email: Option<String> = c.query_row("SELECT email FROM users WHERE id = ?1", [user], |r| r.get(0)).optional()?;
+    let Some(email) = email else { return Ok(false) };
+    Ok(c
+        .query_row("SELECT 1 FROM trial_history WHERE email_hash = ?1", [trial_email_hash(&email)], |_| Ok(()))
+        .optional()?
+        .is_some())
+}
+
 fn row(c: &Connection, user: &str) -> rusqlite::Result<Option<Row>> {
     c.query_row("SELECT plan, expires, trial_used FROM entitlements WHERE user_id = ?1", [user], |r| {
         Ok(Row { plan: r.get(0)?, expires: r.get(1)?, trial_used: r.get::<_, i64>(2)? != 0 })
@@ -106,7 +122,7 @@ pub(crate) fn info(c: &Connection, user: &str, now: i64, state: &AccountState) -
     Ok(LicenseInfo {
         plan,
         expires,
-        trial_used: r.is_some_and(|r| r.trial_used),
+        trial_used: r.is_some_and(|r| r.trial_used) || email_used_trial(c, user)?,
         enforced: enforced(state),
         trial_days: state.cfg.trial_days,
         features,
@@ -143,6 +159,13 @@ pub async fn trial(State(state): State<AccountState>, user: AuthUser) -> ApiResu
             if row(&tx, &user.id)?.is_some_and(|r| r.trial_used) {
                 return Ok(Err("Tài khoản này đã dùng thử Pro rồi"));
             }
+            if email_used_trial(&tx, &user.id)? {
+                return Ok(Err("Email này đã dùng thử Pro rồi"));
+            }
+            tx.execute(
+                "INSERT OR IGNORE INTO trial_history (email_hash, used_at) VALUES (?1, ?2)",
+                params![trial_email_hash(&user.email), now],
+            )?;
             tx.execute(
                 "INSERT INTO entitlements (user_id, plan, expires, trial_used, source, updated) VALUES (?1, 'trial', ?2, 1, 'trial', ?3)
                  ON CONFLICT(user_id) DO UPDATE SET plan = 'trial', expires = ?2, trial_used = 1, source = 'trial', updated = ?3",

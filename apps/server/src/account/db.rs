@@ -299,6 +299,15 @@ const MIGRATIONS: &[&str] = &[
     INSERT INTO cms_outbox (kind, key) SELECT 'user', id FROM users;
     INSERT INTO cms_outbox (kind, key) SELECT 'order', CAST(order_code AS TEXT) FROM orders;
     "#,
+    // 11: email đã dùng thử Pro — tách khỏi entitlements (bị xoá dây chuyền cùng tài khoản) để xoá tài khoản rồi đăng ký
+    // lại không được dùng thử lần nữa. Chỉ lưu SHA-256 của email đã chuẩn hoá (xem `license::trial_email_hash`).
+    // Dữ liệu cũ được điền ở `Db::init` (cần hàm băm, SQL thuần không làm được).
+    r#"
+    CREATE TABLE trial_history (
+        email_hash BLOB PRIMARY KEY,
+        used_at    INTEGER NOT NULL
+    );
+    "#,
 ];
 
 #[derive(Clone)]
@@ -324,6 +333,7 @@ impl Db {
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         migrate(&mut conn)?;
+        backfill_trial_history(&conn)?;
         Ok(Self(Arc::new(Mutex::new(conn))))
     }
 
@@ -346,6 +356,22 @@ impl Db {
         .await
         .map_err(|e| ApiError::internal(format!("luồng DB lỗi: {e}")))?
     }
+}
+
+/// Tài khoản đã dùng thử (hoặc đã có Pro — cờ `trial_used` cũng được đặt khi đó) mà chưa có trong `trial_history`
+/// → thêm vào. Chạy mỗi lần mở DB, không trùng (INSERT OR IGNORE).
+fn backfill_trial_history(conn: &Connection) -> rusqlite::Result<()> {
+    let mut st = conn.prepare(
+        "SELECT u.email, e.updated FROM entitlements e JOIN users u ON u.id = e.user_id WHERE e.trial_used = 1",
+    )?;
+    let rows: Vec<(String, i64)> = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+    for (email, at) in rows {
+        conn.execute(
+            "INSERT OR IGNORE INTO trial_history (email_hash, used_at) VALUES (?1, ?2)",
+            rusqlite::params![super::license::trial_email_hash(&email), at],
+        )?;
+    }
+    Ok(())
 }
 
 fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {

@@ -839,8 +839,8 @@ export const EN = {
   'Đăng xuất': 'Sign out',
   'Đồng bộ tiến độ học': 'Sync learning progress',
   'Sao, kỷ lục và chuỗi ngày được gộp giữa các máy (lấy kết quả tốt nhất).': 'Stars, records and streaks are merged across devices (best result wins).',
-  'Xoá tài khoản {email} cùng mọi bài, link chia sẻ và tiến độ trên máy chủ? Không hoàn tác được. Dữ liệu trên máy này vẫn giữ.':
-    "Delete the account {email} with all its pieces, share links and progress on the server? This can't be undone. Data on this device is kept.",
+  "Xoá tài khoản {email} cùng mọi bài, link chia sẻ và tiến độ trên máy chủ? Gói Pro còn hạn và lịch sử đơn hàng cũng mất — đăng ký lại bằng email này không khôi phục được, và không được dùng thử Pro lần nữa. Không hoàn tác được. Dữ liệu trên máy này vẫn giữ.":
+    "Delete the account {email} with all its pieces, share links and progress on the server? Any remaining Pro time and your order history are lost too — signing up again with this email won't restore them, and the Pro trial can't be used again. This can't be undone. Data on this device is kept.",
   'Xoá tài khoản': 'Delete account',
   'Đã tạo link và sao chép vào bộ nhớ tạm.': 'Link created and copied to the clipboard.',
   'Đã tạo link.': 'Link created.',
@@ -1938,4 +1938,8 @@ export const EN = {
   "Hãy bấm ô \"Tôi không phải người máy\" trước.": "Please tick \"I'm not a robot\" first.",
   "Bấm ô \"Tôi không phải người máy\" rồi bấm Gửi lại mã.": "Tick \"I'm not a robot\", then press Resend code.",
   "Không tải được ô xác nhận của Google. Kiểm tra kết nối mạng rồi mở lại.": "Couldn't load Google's verification box. Check your connection and reopen this screen.",
+  // Lỗi khi nhập mã 6 số
+  "Mã không đúng. Hãy kiểm tra lại 6 số trong email mới nhất (còn {n} lần thử).": "That code isn't right. Check the 6 digits in the latest email ({n} tries left).",
+  "Mã đã hết hạn hoặc không còn dùng được (mỗi mã chỉ dùng trong 15 phút). Bấm \"Gửi lại mã\" để nhận mã mới.": "This code has expired or is no longer valid (each code works for 15 minutes). Press \"Resend code\" to get a new one.",
+  "Bạn đã nhập sai 5 lần nên mã này không dùng được nữa. Bấm \"Gửi lại mã\" để nhận mã mới.": "You entered a wrong code 5 times, so this code no longer works. Press \"Resend code\" to get a new one.",
 } as const satisfies Record<string, string>;

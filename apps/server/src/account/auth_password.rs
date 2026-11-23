@@ -334,11 +334,9 @@ pub async fn reset_password(
             eprintln!("đặt lại mật khẩu: user {}", user.id);
             Ok(login_response(&state, token, user))
         }
-        VerifyOutcome::Wrong(left) => {
-            Err(ApiError::bad_request(format!("Mã không đúng (còn {left} lần thử)")).with("attemptsLeft", json!(left)))
-        }
-        VerifyOutcome::Expired => Err(ApiError::bad_request("Mã hoặc link đã hết hạn, hãy yêu cầu lại")),
-        VerifyOutcome::TooMany => Err(ApiError::bad_request("Nhập sai quá nhiều lần, hãy yêu cầu mã mới")),
+        VerifyOutcome::Wrong(left) => Err(super::auth::code_error(super::auth::CodeError::Wrong(left))),
+        VerifyOutcome::Expired => Err(super::auth::code_error(super::auth::CodeError::Expired)),
+        VerifyOutcome::TooMany => Err(super::auth::code_error(super::auth::CodeError::TooMany)),
         VerifyOutcome::DeviceLimit(count) => Err(device_limit_error(count)),
     }
 }

@@ -144,7 +144,7 @@ export function AccountPanel({ trainer }: AccountPanelProps) {
       )}
       {confirmDelete && (
         <div className="progress-confirm" role="alertdialog">
-          <span>{t('Xoá tài khoản {email} cùng mọi bài, link chia sẻ và tiến độ trên máy chủ? Không hoàn tác được. Dữ liệu trên máy này vẫn giữ.', { email: user.email })}</span>
+          <span>{t('Xoá tài khoản {email} cùng mọi bài, link chia sẻ và tiến độ trên máy chủ? Gói Pro còn hạn và lịch sử đơn hàng cũng mất — đăng ký lại bằng email này không khôi phục được, và không được dùng thử Pro lần nữa. Không hoàn tác được. Dữ liệu trên máy này vẫn giữ.', { email: user.email })}</span>
           <button type="button" className="btn active" disabled={busy} onClick={() => void doDelete()}>
             {t('Xoá')}
           </button>

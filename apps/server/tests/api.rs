@@ -268,10 +268,11 @@ async fn code_attempts_and_expiry() {
     for _ in 0..4 {
         let r = t.post("/api/auth/email/verify", None, json!({ "email": "b@example.com", "code": wrong })).await;
         assert_eq!(r.status, StatusCode::BAD_REQUEST);
+        assert_eq!(r.body["code"], "code_wrong");
     }
     // Lần sai thứ 5 → huỷ mã.
     let r = t.post("/api/auth/email/verify", None, json!({ "email": "b@example.com", "code": wrong })).await;
-    assert!(r.body["error"].as_str().unwrap().contains("quá nhiều"), "{:?}", r.body);
+    assert_eq!(r.body["code"], "code_too_many", "{:?}", r.body);
     let r = t.post("/api/auth/email/verify", None, json!({ "email": "b@example.com", "code": code })).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
 
@@ -280,6 +281,7 @@ async fn code_attempts_and_expiry() {
     t.state.advance_clock(16 * 60 * 1000);
     let r = t.post("/api/auth/email/verify", None, json!({ "email": "c@example.com", "code": code })).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert_eq!(r.body["code"], "code_expired");
     assert!(r.body["error"].as_str().unwrap().contains("hết hạn"));
 }
 
@@ -2037,4 +2039,22 @@ async fn recaptcha_off_by_default() {
     assert!(r.body["recaptchaSiteKey"].is_null());
     let r = t.post("/api/auth/email", None, json!({ "email": "a@example.com" })).await;
     assert_eq!(r.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn trial_not_reusable_after_account_deletion() {
+    let t = setup();
+    let tok = t.login("thu@example.com").await;
+    assert_eq!(t.post("/api/license/trial", Some(&tok), json!({})).await.status, StatusCode::OK);
+    assert_eq!(t.delete("/api/me", Some(&tok)).await.status, StatusCode::NO_CONTENT);
+    // Đăng ký lại cùng email (khác hoa / thường) → tài khoản mới nhưng không được dùng thử lần nữa.
+    let tok = t.login("Thu@Example.com").await;
+    assert_eq!(t.get("/api/license", Some(&tok)).await.body["trialUsed"], true);
+    let r = t.post("/api/license/trial", Some(&tok), json!({})).await;
+    assert_eq!(r.status, StatusCode::CONFLICT);
+    assert!(r.body["error"].as_str().unwrap().contains("Email này"), "{:?}", r.body);
+    // Email khác vẫn dùng thử được.
+    let other = t.login("khac@example.com").await;
+    assert_eq!(t.get("/api/license", Some(&other)).await.body["trialUsed"], false);
+    assert_eq!(t.post("/api/license/trial", Some(&other), json!({})).await.status, StatusCode::OK);
 }
