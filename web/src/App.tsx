@@ -20,7 +20,8 @@ import { PracticeBar, PracticeModeSwitch } from './ui/PracticeBar';
 import { useMediaQuery } from './ui/useMediaQuery';
 import { RotatePrompt } from './ui/RotatePrompt';
 import { setPianoLandscape } from './platform/orientation';
-import { isAndroid } from './platform';
+import { isAndroid, platformName } from './platform';
+import { track } from './analytics';
 import { MidiStatusButton, loadPlayThrough } from './ui/MidiPanel';
 import { EarButton } from './ui/MicPanel';
 import { TrainerCard, type BeginLesson } from './ui/NoteFinderPanel';
@@ -249,6 +250,7 @@ export function App() {
     void updates.startup();
     return off;
   }, [updates]);
+  useEffect(() => track('app_open', { platform: platformName }), []);
   const [song, setSong] = useState<Song | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyText, setBusyText] = useState<string | undefined>(undefined);

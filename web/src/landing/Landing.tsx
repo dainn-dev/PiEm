@@ -6,6 +6,7 @@ import { getLang, setLang, t, type MsgKey } from '../i18n';
 import { shareCodeFromLocation } from '../account/api';
 import { IconArrowUp, IconClose, IconMenu, IconUser } from '../ui/library/icons';
 import { Link, navigate, usePath } from './router';
+import { analyticsAvailable, analyticsEnabled, setAnalyticsEnabled, trackPageview } from '../analytics';
 import { HomePage } from './pages/Home';
 import { FeaturesPage } from './pages/Features';
 import { PricingPage } from './pages/Pricing';
@@ -14,6 +15,11 @@ import { AccountPage, ResetPasswordPage } from './pages/Account';
 import { SharePage } from './pages/Share';
 import { LEGAL_PAGES, LegalPage, LICENSES_PATH } from './pages/Legal';
 import { LicensesPage } from './pages/Licenses';
+import { findSeoSong, SongIndexPage, SongPage, songPageMeta } from './pages/Songs';
+import { LEARN_LINKS, LearnPage } from './pages/Learn';
+import { LEARN_PATHS, SONGS_PATH, type LearnPath } from './routes';
+import { appLd, setPageMeta, useJsonLd } from './seo';
+import { tx } from '../learn/text';
 import '../fonts.css';
 import './landing.css';
 
@@ -34,6 +40,11 @@ const META: Record<string, PageMeta> = {
   '/payment': { title: 'Chính sách thanh toán — PiEm', description: 'Giá, phương thức thanh toán VietQR và cách kích hoạt gói PiEm Pro.' },
   '/refund': { title: 'Chính sách hoàn tiền — PiEm', description: 'Khi nào và cách được hoàn tiền gói PiEm Pro.' },
   '/eula': { title: 'Thoả thuận cấp phép người dùng cuối — PiEm', description: 'Thoả thuận cấp phép người dùng cuối (EULA) của ứng dụng PiEm.' },
+  [SONGS_PATH]: { title: 'Cách đánh piano các bài hát quen thuộc — PiEm', description: 'Hướng dẫn cách đánh piano các bài thiếu nhi, dân ca, cổ điển (Für Elise, Canon, Jingle Bells…) theo mức Cơ bản, Sơ cấp, Trung cấp; tập từng tay và chấm điểm trong app PiEm.' },
+  '/hoc-piano-cho-nguoi-moi': { title: 'Học piano cho người mới bắt đầu tại nhà — PiEm', description: 'Lộ trình tự học piano cho người mới: khoá Solo và Đệm hát, mỗi ngày 10 phút, có chấm điểm. Các chương đầu miễn phí, không cần biết nhạc lý.' },
+  '/hoc-piano-dan-co': { title: 'Học piano với đàn cơ qua micro — PiEm', description: 'Tự học piano trên đàn cơ: app PiEm nghe tiếng đàn qua micro, chấm điểm và chờ bạn bấm đúng nốt. Cách cài đặt, mẹo nhận nốt chính xác và giới hạn cần biết.' },
+  '/hoc-piano-voi-dan-midi': { title: 'Học piano với đàn điện, keyboard MIDI cắm USB — PiEm', description: 'Cắm đàn điện hoặc keyboard MIDI vào máy tính Windows, macOS qua USB để luyện piano với PiEm: chấm điểm từng nốt, chế độ Chờ phím, thu và sửa nhạc.' },
+  '/hoc-dem-hat-piano': { title: 'Học đệm hát piano: hợp âm và điệu đệm — PiEm', description: 'Khoá Đệm hát của PiEm: hợp âm ba, vòng C – F – G, thế đảo, điệu Pop, Valse, Slow rock. Bạn đệm tay trái, app phát giai điệu như người hát.' },
 };
 
 const NAV: { to: string; label: MsgKey }[] = [
@@ -42,22 +53,17 @@ const NAV: { to: string; label: MsgKey }[] = [
   { to: '/download', label: 'Tải app' },
 ];
 
-function setMeta(title: string, description: string): void {
-  document.title = title;
-  let el = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-  if (!el) {
-    el = document.createElement('meta');
-    el.name = 'description';
-    document.head.appendChild(el);
-  }
-  el.content = description;
-}
+const isLearnPath = (p: string): p is LearnPath => (LEARN_PATHS as readonly string[]).includes(p);
 
 export function Landing() {
   const path = usePath();
   const session = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const shareCode = shareCodeFromLocation({ pathname: path });
+  const song = findSeoSong(path);
+  const lang = getLang();
+  // Dữ liệu cấu trúc "ứng dụng" cho trang chủ và trang Tải app (trang chủ đề có FAQPage riêng).
+  useJsonLd(path === '/' || path === '/download' ? appLd(t(META['/'].description)) : null);
 
   useEffect(() => {
     void initSession();
@@ -73,9 +79,15 @@ export function Landing() {
   useEffect(() => {
     setMenuOpen(false);
     const m = META[path];
-    if (m) setMeta(t(m.title), t(m.description));
-    else if (shareCode) setMeta(t('Bài chia sẻ — PiEm'), t('Mở bài nhạc được chia sẻ bằng ứng dụng PiEm.'));
-  }, [path, shareCode]);
+    if (m) setPageMeta(t(m.title), t(m.description), path);
+    else if (song) {
+      const sm = songPageMeta(song);
+      setPageMeta(sm.title, sm.description, path);
+    } else if (shareCode) setPageMeta(t('Bài chia sẻ — PiEm'), t('Mở bài nhạc được chia sẻ bằng ứng dụng PiEm.'), null);
+    else if (path === LICENSES_PATH) setPageMeta(`${t('Giấy phép phần mềm')} — PiEm`, t(META['/'].description), path);
+    else setPageMeta(t('Không tìm thấy trang này'), t(META['/'].description), null);
+    trackPageview();
+  }, [path, shareCode, song, lang]);
 
   let page: ReactNode;
   if (shareCode) page = <SharePage code={shareCode} />;
@@ -87,6 +99,9 @@ export function Landing() {
   else if (path === '/account/reset') page = <ResetPasswordPage />;
   else if (path === LICENSES_PATH) page = <LicensesPage />;
   else if (LEGAL_PAGES.some((l) => l.path === path)) page = <LegalPage doc={LEGAL_PAGES.find((l) => l.path === path)!.doc} />;
+  else if (path === SONGS_PATH) page = <SongIndexPage />;
+  else if (song) page = <SongPage key={song.id} song={song} />;
+  else if (isLearnPath(path)) page = <LearnPage key={path} path={path} />;
   else page = <NotFound />;
 
   const user = session.status === 'signedIn' ? session.user : null;
@@ -154,6 +169,15 @@ export function Landing() {
             <Link to="/download">{t('Tải app')}</Link>
           </div>
           <div>
+            <h4>{t('Học piano')}</h4>
+            {LEARN_LINKS.map((x) => (
+              <Link key={x.to} to={x.to}>
+                {tx(x.label)}
+              </Link>
+            ))}
+            <Link to={SONGS_PATH}>{t('Bài hát')}</Link>
+          </div>
+          <div>
             <h4>{t('Tài khoản')}</h4>
             <Link to="/account">{user ? t('Tài khoản của tôi') : t('Đăng nhập')}</Link>
             {!user && <Link to="/account?mode=signup">{t('Đăng ký')}</Link>}
@@ -173,6 +197,7 @@ export function Landing() {
         </div>
         <div className="lp-wrap lp-footer-bottom">
           <span className="lp-muted lp-small">© {new Date().getFullYear()} PiEm</span>
+          <StatsToggle />
           <div className="lp-lang" role="group" aria-label={t('Ngôn ngữ')}>
             <button type="button" className={getLang() === 'vi' ? 'on' : ''} onClick={() => setLang('vi')}>
               Tiếng Việt
@@ -233,5 +258,28 @@ function NotFound() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Nút cuối trang: bật / tắt thống kê ẩn danh (Umami tự vận hành, xem web/src/analytics.ts). Ẩn khi bản build không
+ *  bật thống kê. Do Not Track / GPC đang bật thì báo "Tắt" và không cho bật (trình duyệt đã từ chối). */
+function StatsToggle() {
+  const [on, setOn] = useState(analyticsEnabled);
+  if (!analyticsAvailable()) return null;
+  const blocked = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true || navigator.doNotTrack === '1';
+  return (
+    <button
+      type="button"
+      className="lp-stats-toggle"
+      disabled={blocked}
+      aria-pressed={on}
+      title={t('Đếm lượt xem và lượt tải ẩn danh, không cookie — xem Chính sách quyền riêng tư mục 3a')}
+      onClick={() => {
+        setAnalyticsEnabled(!on);
+        setOn(!on);
+      }}
+    >
+      {t('Thống kê ẩn danh')}: {on ? t('Bật') : t('Tắt')}
+    </button>
   );
 }

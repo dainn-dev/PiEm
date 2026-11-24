@@ -292,6 +292,9 @@ pub struct EmailBody {
     /// Token reCAPTCHA v2 (xem `recaptcha.rs`).
     #[serde(default)]
     pub(crate) captcha: Option<String>,
+    /// Mã giới thiệu (`?ref=` web đã lưu), giữ kèm mã email để tính khi tài khoản được tạo (xem `referral.rs`).
+    #[serde(default, rename = "ref")]
+    pub(crate) referral: Option<String>,
 }
 
 pub(crate) fn code_hash(email: &str, code: &str) -> Vec<u8> {
@@ -314,13 +317,15 @@ pub async fn request_email_code(
     let now = state.now();
     {
         let (email, ch, lh) = (email.clone(), code_hash(&email, &code), sha256(link_token.as_bytes()));
+        let referral = body.referral.as_deref().and_then(super::referral::normalize_code);
         state
             .db
             .call(move |c| {
                 c.execute(
-                    "INSERT INTO login_codes (email, purpose, code_hash, link_hash, expires, attempts) VALUES (?1, 'login', ?2, ?3, ?4, 0)
-                     ON CONFLICT(email, purpose) DO UPDATE SET code_hash = ?2, link_hash = ?3, expires = ?4, attempts = 0",
-                    params![email, ch, lh, now + CODE_TTL_MS],
+                    "INSERT INTO login_codes (email, purpose, code_hash, link_hash, expires, attempts, referral) VALUES (?1, 'login', ?2, ?3, ?4, 0, ?5)
+                     ON CONFLICT(email, purpose) DO UPDATE SET code_hash = ?2, link_hash = ?3, expires = ?4, attempts = 0,
+                         referral = COALESCE(?5, referral)",
+                    params![email, ch, lh, now + CODE_TTL_MS, referral],
                 )?;
                 Ok(())
             })
@@ -361,6 +366,9 @@ pub struct VerifyBody {
     /// "login" (mặc định) hoặc "signup" (mã gửi bởi `POST /api/auth/signup`; xác nhận xong thì đặt mật khẩu).
     #[serde(default)]
     purpose: Option<String>,
+    /// Mã giới thiệu (xem `referral.rs`); không có thì dùng mã lưu kèm khi xin mã email.
+    #[serde(default, rename = "ref")]
+    referral: Option<String>,
 }
 
 pub(crate) enum VerifyOutcome {
@@ -380,6 +388,7 @@ pub async fn verify_email_code(
 ) -> ApiResult<Response> {
     let body: VerifyBody = parse_json(&body)?;
     let force = body.force;
+    let referral = body.referral;
     let purpose = match body.purpose.as_deref() {
         None | Some("login") => "login",
         Some("signup") => "signup",
@@ -402,6 +411,13 @@ pub async fn verify_email_code(
                     let user = upsert_user_by_email(&tx, &email, now)?;
                     let is_new = user.created == now;
                     apply_signup(&tx, &user.id, password_hash.as_deref(), name.as_deref())?;
+                    if is_new {
+                        let r = match referral {
+                            Some(r) => Some(r),
+                            None => super::referral::stored_for_code(&tx, &email, purpose)?,
+                        };
+                        super::referral::record_signup(&tx, &user.id, r.as_deref(), now)?;
+                    }
                     let user = load_user(&tx, &user.id)?;
                     match create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), force)? {
                         Ok(token) => {
@@ -462,19 +478,23 @@ pub async fn email_link(
         .db
         .call(move |c| {
             let tx = c.transaction()?;
-            let row: Option<(String, String, Option<String>, Option<String>)> = tx
+            type LinkRow = (String, String, Option<String>, Option<String>, Option<String>);
+            let row: Option<LinkRow> = tx
                 .query_row(
-                    "SELECT email, purpose, password_hash, name FROM login_codes
+                    "SELECT email, purpose, password_hash, name, referral FROM login_codes
                      WHERE link_hash = ?1 AND expires > ?2 AND purpose IN ('login', 'signup')",
                     params![hash, now],
-                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
                 )
                 .optional()?;
-            let Some((email, purpose, pw, name)) = row else { return Ok(None) };
+            let Some((email, purpose, pw, name, referral)) = row else { return Ok(None) };
             tx.execute("DELETE FROM login_codes WHERE email = ?1 AND purpose = ?2", params![email, purpose])?;
             let user = upsert_user_by_email(&tx, &email, now)?;
             let is_new = user.created == now;
             apply_signup(&tx, &user.id, pw.as_deref(), name.as_deref())?;
+            if is_new {
+                super::referral::record_signup(&tx, &user.id, referral.as_deref(), now)?;
+            }
             let user = load_user(&tx, &user.id)?;
             let session_res = create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), true)?;
             let token = session_res.expect("force=true always succeeds");
@@ -503,6 +523,9 @@ pub struct GoogleBody {
     id_token: String,
     #[serde(default)]
     force: bool,
+    /// Mã giới thiệu (xem `referral.rs`), chỉ tính khi lần đăng nhập Google này tạo tài khoản mới.
+    #[serde(default, rename = "ref")]
+    referral: Option<String>,
 }
 
 pub async fn google(
@@ -513,6 +536,7 @@ pub async fn google(
 ) -> ApiResult<Response> {
     let body: GoogleBody = parse_json(&body)?;
     let force = body.force;
+    let referral = body.referral;
     state.limiter.check_api(&format!("google-ip:{ip}"), state.cfg.limits.google_ip)?;
     let id = state.google.verify(&body.id_token).await?;
     let now = state.now();
@@ -538,6 +562,9 @@ pub async fn google(
                 tx.execute("UPDATE users SET name = ?1 WHERE id = ?2 AND name IS NULL", params![name, user_id])?;
             }
             let user = load_user(&tx, &user_id)?;
+            if user.created == now {
+                super::referral::record_signup(&tx, &user.id, referral.as_deref(), now)?;
+            }
             let session_res = create_session(&tx, &user.id, now, ttl, ua.as_deref(), Some(&ip_str), dev_id.as_deref(), force)?;
             match session_res {
                 Ok(token) => {

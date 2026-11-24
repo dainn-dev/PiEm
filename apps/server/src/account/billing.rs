@@ -1,7 +1,9 @@
 //! Thanh toán Việt Nam (PayOS / VietQR) và quản lý đơn hàng (L3).
 //!
 //! Luồng:
-//! 1. Client gọi `POST /api/billing/checkout` { plan: "pro_month" | "pro_year" | "pro_lifetime" }
+//! 0. (Tuỳ chọn) `POST /api/billing/quote` { plan, code? } → giá phải trả (flash sale / mã giảm giá / tặng ngày, xem
+//!    `promo.rs`) để hiển thị trước khi tạo đơn.
+//! 1. Client gọi `POST /api/billing/checkout` { plan: "pro_month" | "pro_year" | "pro_lifetime", promo? }
 //!    → Tạo đơn hàng trong bảng `orders`, sinh orderCode duy nhất (số nguyên).
 //!    → Nếu có cấu hình PayOS: gọi API tạo payment link của PayOS và trả URL / mã VietQR.
 //!    → Nếu môi trường dev / chưa có PayOS: trả mock checkout URL / VietQR để thử nghiệm ngay.
@@ -29,6 +31,9 @@ use super::util::random_bytes;
 #[serde(rename_all = "camelCase")]
 pub struct CheckoutRequest {
     pub plan: String,
+    /// Mã giảm giá / tặng thêm ngày (tuỳ chọn). Giá luôn được máy chủ tính lại — không tin số tiền từ client.
+    #[serde(default)]
+    pub promo: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -38,6 +43,14 @@ pub struct CheckoutResponse {
     pub checkout_url: String,
     pub qr_code: Option<String>,
     pub amount: i64,
+    /// Giá thường của gói (trước sale / mã).
+    pub original: i64,
+    /// Số đồng mã giảm (0 = không có mã giảm giá).
+    pub discount: i64,
+    /// Số ngày tặng thêm khi thanh toán (mã `bonus`).
+    pub bonus_days: i64,
+    /// Mã đã áp vào đơn.
+    pub promo_code: Option<String>,
     pub description: String,
     /// Hạn thanh toán (ms): quá hạn thì đơn bị huỷ (xem [`ORDER_TTL_MS`]).
     pub expires_at: i64,
@@ -58,31 +71,125 @@ pub struct OrderSummary {
     pub status: String,
     pub created: i64,
     pub paid_at: Option<i64>,
+    /// Giá thường lúc tạo đơn (đơn cũ: None).
+    pub original_amount: Option<i64>,
+    /// Mã khuyến mãi đã áp.
+    pub promo_code: Option<String>,
+    pub bonus_days: i64,
+}
+
+const ORDER_COLS: &str = "order_code, plan, amount, status, created, paid_at, original_amount, promo_code, bonus_days";
+
+fn order_summary(r: &rusqlite::Row<'_>) -> rusqlite::Result<OrderSummary> {
+    Ok(OrderSummary {
+        order_code: r.get(0)?,
+        plan: r.get(1)?,
+        amount: r.get(2)?,
+        status: r.get(3)?,
+        created: r.get(4)?,
+        paid_at: r.get(5)?,
+        original_amount: r.get(6)?,
+        promo_code: r.get(7)?,
+        bonus_days: r.get(8)?,
+    })
 }
 
 /// Bảng giá Pro (đồng). Soạn ở mục "Bảng giá" trong Strapi, đi theo bản phát hành nội dung (xem `content.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+///
+/// Flash sale (tự áp, không cần mã): `salePercent` (1–90 %, cho mọi gói) và / hoặc giá sale riêng từng gói
+/// (`saleMonth` / `saleYear` / `saleLifetime`, ưu tiên hơn %), trong khoảng `[saleStartsAt, saleEndsAt)` (bỏ trống =
+/// không giới hạn phía đó), nhãn `saleLabel` (vd "Black Friday"). Mã giảm giá không cộng dồn với sale — xem `promo.rs`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Prices {
     pub pro_month: i64,
     pub pro_year: i64,
     pub pro_lifetime: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sale_percent: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sale_month: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sale_year: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sale_lifetime: Option<i64>,
+    /// ms epoch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sale_starts_at: Option<i64>,
+    /// ms epoch (không gồm).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sale_ends_at: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sale_label: Option<String>,
 }
 
 /// Giá khi CMS chưa phát hành bảng giá.
-pub const DEFAULT_PRICES: Prices = Prices { pro_month: 99_000, pro_year: 399_000, pro_lifetime: 999_000 };
+pub const DEFAULT_PRICES: Prices = Prices {
+    pro_month: 99_000,
+    pro_year: 399_000,
+    pro_lifetime: 999_000,
+    sale_percent: None,
+    sale_month: None,
+    sale_year: None,
+    sale_lifetime: None,
+    sale_starts_at: None,
+    sale_ends_at: None,
+    sale_label: None,
+};
+
+/// Số tiền tối thiểu của một đơn (PayOS cần số tiền nguyên dương; dưới 1.000 đ ngân hàng không nhận).
+pub const MIN_AMOUNT: i64 = 1_000;
+
+/// Flash sale đang áp cho một giá: nhãn và lúc kết thúc (ms; None = chưa định ngày kết thúc).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaleInfo {
+    pub label: Option<String>,
+    pub ends_at: Option<i64>,
+}
 
 impl Prices {
-    /// Giá hợp lệ: số nguyên đồng trong [1.000 đ, 100.000.000 đ] (PayOS cần số tiền nguyên dương).
+    /// Giá hợp lệ: số nguyên đồng trong [1.000 đ, 100.000.000 đ] (PayOS cần số tiền nguyên dương); sale: % 1–90, giá
+    /// sale từng gói trong [1.000 đ, giá thường), bắt đầu trước kết thúc, nhãn ≤ 40 ký tự, có nhãn / thời gian thì phải
+    /// có % hoặc giá sale.
     pub fn check(&self) -> Result<(), String> {
         for (name, v) in [("proMonth", self.pro_month), ("proYear", self.pro_year), ("proLifetime", self.pro_lifetime)] {
-            if !(1_000..=100_000_000).contains(&v) {
+            if !(MIN_AMOUNT..=100_000_000).contains(&v) {
                 return Err(format!("{name} = {v} ngoài khoảng 1.000 – 100.000.000 đ"));
             }
+        }
+        if let Some(p) = self.sale_percent
+            && !(1..=90).contains(&p)
+        {
+            return Err(format!("salePercent = {p}: phần trăm sale phải từ 1 tới 90"));
+        }
+        for (name, sale, regular) in [
+            ("saleMonth", self.sale_month, self.pro_month),
+            ("saleYear", self.sale_year, self.pro_year),
+            ("saleLifetime", self.sale_lifetime, self.pro_lifetime),
+        ] {
+            if let Some(s) = sale
+                && !(MIN_AMOUNT..regular).contains(&s)
+            {
+                return Err(format!("{name} = {s}: giá sale phải từ 1.000 đ và thấp hơn giá thường {regular} đ"));
+            }
+        }
+        if let (Some(s), Some(e)) = (self.sale_starts_at, self.sale_ends_at)
+            && s >= e
+        {
+            return Err("thời gian bắt đầu sale (saleStartsAt) phải trước thời gian kết thúc (saleEndsAt)".into());
+        }
+        if self.sale_label.as_ref().is_some_and(|l| l.chars().count() > 40) {
+            return Err("nhãn sale (saleLabel) dài quá 40 ký tự".into());
+        }
+        let configured = self.sale_label.is_some() || self.sale_starts_at.is_some() || self.sale_ends_at.is_some();
+        if configured && !self.has_sale() {
+            return Err("có nhãn / thời gian sale nhưng chưa có phần trăm sale (salePercent) hay giá sale gói nào".into());
         }
         Ok(())
     }
 
+    /// Giá thường của gói.
     pub fn amount(&self, plan: &str) -> Option<i64> {
         match plan {
             "pro_month" => Some(self.pro_month),
@@ -90,6 +197,34 @@ impl Prices {
             "pro_lifetime" => Some(self.pro_lifetime),
             _ => None,
         }
+    }
+
+    fn has_sale(&self) -> bool {
+        self.sale_percent.is_some() || self.sale_month.is_some() || self.sale_year.is_some() || self.sale_lifetime.is_some()
+    }
+
+    /// Sale đang chạy lúc `now`.
+    pub fn sale_live(&self, now: i64) -> bool {
+        self.has_sale() && self.sale_starts_at.is_none_or(|s| now >= s) && self.sale_ends_at.is_none_or(|e| now < e)
+    }
+
+    /// Giá sale của gói lúc `now` (None = không sale gói này, hoặc giá sale không thấp hơn giá thường).
+    pub fn sale_amount(&self, plan: &str, now: i64) -> Option<i64> {
+        if !self.sale_live(now) {
+            return None;
+        }
+        let regular = self.amount(plan)?;
+        let own = match plan {
+            "pro_month" => self.sale_month,
+            "pro_year" => self.sale_year,
+            _ => self.sale_lifetime,
+        };
+        let amount = own.or_else(|| self.sale_percent.map(|p| regular - (regular * p + 50) / 100))?.max(MIN_AMOUNT);
+        (amount < regular).then_some(amount)
+    }
+
+    pub fn sale_info(&self) -> SaleInfo {
+        SaleInfo { label: self.sale_label.clone(), ends_at: self.sale_ends_at }
     }
 }
 
@@ -103,14 +238,64 @@ pub fn plan_details(plan: &str) -> Option<(&'static str, Option<i64>)> {
     }
 }
 
-/// `GET /api/billing/plans` (công khai): giá đang bán, để web / app hiển thị đúng giá CMS.
+/// `GET /api/billing/plans` (công khai): giá đang bán, để web / app hiển thị đúng giá CMS. Mỗi gói
+/// `{ id, amount (giá phải trả, đã tính flash sale), original (giá thường), days, sale: { label, endsAt } | null }`.
 pub async fn plans(State(state): State<AccountState>) -> Json<Value> {
     let p = state.content.prices();
-    let rows: Vec<Value> = ["pro_month", "pro_year", "pro_lifetime"]
+    let now = state.now();
+    let rows: Vec<Value> = super::promo::PLAN_IDS
         .iter()
-        .map(|id| json!({ "id": id, "amount": p.amount(id), "days": plan_details(id).and_then(|d| d.1) }))
+        .map(|id| {
+            let sale = p.sale_amount(id, now);
+            json!({
+                "id": id,
+                "amount": sale.or(p.amount(id)),
+                "original": p.amount(id),
+                "days": plan_details(id).and_then(|d| d.1),
+                "sale": sale.map(|_| p.sale_info()),
+            })
+        })
         .collect();
     Json(json!({ "plans": rows }))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuoteRequest {
+    pub plan: String,
+    #[serde(default)]
+    pub code: Option<String>,
+}
+
+/// Mã người dùng gửi lên (đã chuẩn hoá); rỗng → None.
+fn promo_input(code: Option<&str>) -> Option<String> {
+    code.map(super::promo::normalize).filter(|c| !c.is_empty())
+}
+
+/// `POST /api/billing/quote` `{ plan, code? }` → [`super::promo::Quote`]. Không kèm mã thì không cần đăng nhập; kèm mã
+/// thì cần (điều kiện mã xét theo tài khoản). Mã sai điều kiện → 400 có `code` (xem `promo::promo_error`).
+pub async fn quote(
+    State(state): State<AccountState>,
+    user: Result<AuthUser, ApiError>,
+    body: axum::body::Bytes,
+) -> ApiResult<Json<super::promo::Quote>> {
+    let req: QuoteRequest = parse_json(&body)?;
+    let code = promo_input(req.code.as_deref());
+    let prices = state.content.prices();
+    let now = state.now();
+    let q = match code {
+        None => super::promo::quote(&prices, &req.plan, None, now),
+        Some(code) => {
+            let uid = user?.id;
+            let plan = req.plan.clone();
+            state
+                .db
+                .call(move |c| Ok(super::promo::quote_for(c, &prices, &uid, &plan, Some(&code), now)?))
+                .await?
+                .map_err(super::promo::promo_error)?
+        }
+    };
+    q.map(Json).ok_or_else(|| ApiError::bad_request("Gói không hợp lệ"))
 }
 
 /// Tính chữ ký HMAC-SHA256 dạng hex bằng `ring::hmac`.
@@ -159,7 +344,8 @@ pub async fn checkout(
 ) -> ApiResult<Json<CheckoutResponse>> {
     let req: CheckoutRequest = parse_json(&body)?;
     let (desc, _) = plan_details(&req.plan).ok_or_else(|| ApiError::bad_request("Gói không hợp lệ"))?;
-    let amount = state.content.prices().amount(&req.plan).ok_or_else(|| ApiError::bad_request("Gói không hợp lệ"))?;
+    let prices = state.content.prices();
+    let promo = promo_input(req.promo.as_deref());
 
     let now = state.now();
     let order_id = format!("ord_{}", uuid::Uuid::new_v4().simple());
@@ -167,18 +353,28 @@ pub async fn checkout(
     let email = user.email.clone();
     let plan = req.plan.clone();
 
-    let order_code = state
+    let (order_code, q) = state
         .db
         .call(move |c| {
-            let code = generate_order_code(c, now)?;
-            c.execute(
-                "INSERT INTO orders (id, user_id, email, order_code, plan, amount, currency, status, provider, created, updated)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'VND', 'pending', 'payos', ?7, ?7)",
-                params![order_id, uid, email, code, plan, amount, now],
+            let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            let q = match super::promo::quote_for(&tx, &prices, &uid, &plan, promo.as_deref(), now)? {
+                Ok(Some(q)) => q,
+                Ok(None) => return Err(ApiError::bad_request("Gói không hợp lệ")),
+                Err(e) => return Err(super::promo::promo_error(e)),
+            };
+            let code = generate_order_code(&tx, now)?;
+            tx.execute(
+                "INSERT INTO orders (id, user_id, email, order_code, plan, amount, currency, status, provider, created, updated,
+                                     original_amount, promo_code, discount, bonus_days)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'VND', 'pending', 'payos', ?7, ?7, ?8, ?9, ?10, ?11)",
+                params![order_id, uid, email, code, plan, q.amount, now, q.original, q.applied_code(), q.discount, q.bonus_days],
             )?;
-            Ok(code)
+            tx.commit()?;
+            Ok((code, q))
         })
         .await?;
+    let amount = q.amount;
+    let promo_code = q.applied_code().map(str::to_string);
 
     let public_url = &state.cfg.public_url;
     let return_url = format!("{public_url}/?order={order_code}&status=success");
@@ -240,6 +436,10 @@ pub async fn checkout(
                 checkout_url,
                 qr_code,
                 amount,
+                original: q.original,
+                discount: q.discount,
+                bonus_days: q.bonus_days,
+                promo_code,
                 description: desc.to_string(),
                 expires_at: now + ORDER_TTL_MS,
                 account_name,
@@ -271,6 +471,10 @@ pub async fn checkout(
         checkout_url: mock_checkout_url,
         qr_code: Some(mock_qr),
         amount,
+        original: q.original,
+        discount: q.discount,
+        bonus_days: q.bonus_days,
+        promo_code,
         description: desc.to_string(),
         expires_at: now + ORDER_TTL_MS,
         account_name: None,
@@ -288,18 +492,9 @@ pub async fn get_order(
         .db
         .call(move |c| {
             Ok(c.query_row(
-                "SELECT order_code, plan, amount, status, created, paid_at FROM orders WHERE order_code = ?1 AND user_id = ?2",
+                &format!("SELECT {ORDER_COLS} FROM orders WHERE order_code = ?1 AND user_id = ?2"),
                 params![order_code, uid],
-                |r| {
-                    Ok(OrderSummary {
-                        order_code: r.get(0)?,
-                        plan: r.get(1)?,
-                        amount: r.get(2)?,
-                        status: r.get(3)?,
-                        created: r.get(4)?,
-                        paid_at: r.get(5)?,
-                    })
-                },
+                order_summary,
             )
             .optional()?)
         })
@@ -318,19 +513,9 @@ pub async fn list_orders(
     let orders = state
         .db
         .call(move |c| {
-            let mut stmt = c.prepare(
-                "SELECT order_code, plan, amount, status, created, paid_at FROM orders WHERE user_id = ?1 ORDER BY created DESC LIMIT 50",
-            )?;
-            let rows = stmt.query_map([&uid], |r| {
-                Ok(OrderSummary {
-                    order_code: r.get(0)?,
-                    plan: r.get(1)?,
-                    amount: r.get(2)?,
-                    status: r.get(3)?,
-                    created: r.get(4)?,
-                    paid_at: r.get(5)?,
-                })
-            })?;
+            let mut stmt =
+                c.prepare(&format!("SELECT {ORDER_COLS} FROM orders WHERE user_id = ?1 ORDER BY created DESC LIMIT 50"))?;
+            let rows = stmt.query_map([&uid], order_summary)?;
             let mut list = Vec::new();
             for r in rows {
                 list.push(r?);
@@ -340,6 +525,9 @@ pub async fn list_orders(
         .await?;
     Ok(Json(orders))
 }
+
+/// Người mua (None = tài khoản đã xoá), gói, trạng thái, số ngày tặng thêm, mã khuyến mãi của đơn.
+type PaidOrderRow = (Option<String>, String, String, i64, Option<String>);
 
 /// Hàm áp dụng thanh toán thành công vào đơn hàng và cấp quyền Pro (Idempotent).
 /// Trả `None` nếu không có đơn; `Some((None, plan, _))` nếu đơn thuộc tài khoản đã xoá (ghi nhận tiền, không cấp Pro).
@@ -351,15 +539,15 @@ pub fn apply_successful_payment(
     provider_order_id: Option<&str>,
     now: i64,
 ) -> rusqlite::Result<Option<(Option<String>, String, bool)>> {
-    let row: Option<(Option<String>, String, String, Option<i64>)> = c
+    let row: Option<PaidOrderRow> = c
         .query_row(
-            "SELECT user_id, plan, status, paid_at FROM orders WHERE order_code = ?1",
+            "SELECT user_id, plan, status, bonus_days, promo_code FROM orders WHERE order_code = ?1",
             [order_code],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .optional()?;
 
-    let Some((user_id, plan, status, _)) = row else {
+    let Some((user_id, plan, status, bonus_days, promo_code)) = row else {
         return Ok(None);
     };
     // Tài khoản đã bị xoá trước khi tiền về: vẫn ghi nhận đơn đã thanh toán (để hoàn tiền), nhưng không còn ai để cấp Pro.
@@ -384,8 +572,9 @@ pub fn apply_successful_payment(
         params![provider_order_id, now, order_code],
     )?;
 
-    // Tính ngày hết hạn gói Pro
+    // Tính ngày hết hạn gói Pro (gói có thời hạn + ngày tặng thêm của mã `bonus`)
     let (_, days) = plan_details(&plan).unwrap_or(("", Some(30)));
+    let days = days.map(|d| d + bonus_days.max(0));
     let current_plan = active_plan(c, &user_id, now)?;
     let current_expires: Option<i64> = c
         .query_row("SELECT expires FROM entitlements WHERE user_id = ?1", [&user_id], |r| r.get(0))
@@ -412,7 +601,14 @@ pub fn apply_successful_payment(
         params![user_id, new_expires, now],
     )?;
 
+    // Mã khuyến mãi của đơn: chỉ tính lượt khi đã thanh toán, một lần (kiểm tra lỏng — không làm hỏng đơn đã trả).
+    if let Some(code) = &promo_code {
+        super::promo::record_redemption(c, code, &user_id, order_code, now)?;
+    }
+
     super::notify::emit(c, &user_id, &super::events::payment_ok(order_code), now)?;
+    // Đơn đầu tiên của người được giới thiệu → cả hai được cộng Pro (idempotent, xem `referral.rs`).
+    super::referral::on_paid(c, &user_id, order_code, now)?;
     Ok(Some((Some(user_id), plan, true)))
 }
 
@@ -547,15 +743,15 @@ pub async fn mock_pay(
 }
 
 /// Hoàn tiền một đơn đã thanh toán (idempotent): đánh dấu `refunded`, thu lại thời hạn Pro của đơn đó nếu Pro đang đến
-/// từ thanh toán — gói tháng / năm trừ số ngày của gói (không lùi quá hiện tại), trọn đời thì kết thúc ngay (trừ khi còn
+/// từ thanh toán — gói tháng / năm trừ số ngày của gói và số ngày tặng thêm của mã (không lùi quá hiện tại), trọn đời thì kết thúc ngay (trừ khi còn
 /// đơn trọn đời khác đã thanh toán). Trả `None` nếu không có đơn; `Some(false)` nếu đơn không ở trạng thái hoàn được.
 pub fn refund_order(c: &Connection, order_code: i64, note: Option<&str>, now: i64) -> rusqlite::Result<Option<bool>> {
-    let row: Option<(Option<String>, String, String)> = c
-        .query_row("SELECT user_id, plan, status FROM orders WHERE order_code = ?1", [order_code], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+    let row: Option<(Option<String>, String, String, i64)> = c
+        .query_row("SELECT user_id, plan, status, bonus_days FROM orders WHERE order_code = ?1", [order_code], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
         })
         .optional()?;
-    let Some((user_id, plan, status)) = row else { return Ok(None) };
+    let Some((user_id, plan, status, bonus_days)) = row else { return Ok(None) };
     if status == "refunded" {
         return Ok(Some(true));
     }
@@ -588,7 +784,8 @@ pub fn refund_order(c: &Connection, order_code: i64, note: Option<&str>, now: i6
                 .is_some();
             if other { None } else { Some(now) }
         }
-        (Some(days), Some(e)) => Some((e - days * 86_400_000).max(now)),
+        // Gói có thời hạn: trừ cả số ngày tặng thêm của mã `bonus` đã cấp cùng đơn.
+        (Some(days), Some(e)) => Some((e - (days + bonus_days.max(0)) * 86_400_000).max(now)),
         // Đang trọn đời nhưng hoàn đơn có thời hạn: thời hạn không đổi.
         (Some(_), None) => None,
     };

@@ -3,6 +3,7 @@ import { loadCore } from '../core';
 import { nativeInfo, platformName, type NativeInfo } from '../platform';
 import { isStoreBuild, type UpdateKind, type UpdateManager, type UpdateState } from '../platform/updater';
 import { Toggle } from './MidiPanel';
+import { analyticsAvailable, analyticsEnabled, setAnalyticsEnabled } from '../analytics';
 import { AUDIVERIS_SOURCE_URL, LegalLinks, ThirdPartyLicenses } from './ThirdPartyLicenses';
 import { t, locale } from '../i18n';
 
@@ -48,6 +49,7 @@ export function AboutSettings({ updates }: { updates: UpdateManager }) {
   const [state, setState] = useState<UpdateState>(updates.state);
   const [auto, setAuto] = useState(updates.autoCheck);
   const [licensesOpen, setLicensesOpen] = useState(false);
+  const [stats, setStats] = useState(analyticsEnabled);
 
   useEffect(() => {
     loadCore()
@@ -119,6 +121,18 @@ export function AboutSettings({ updates }: { updates: UpdateManager }) {
         label={t('Tự kiểm tra cập nhật khi mở ứng dụng')}
         hint={updates.kind === 'web' ? t('Báo khi có bản web mới') : t('Chỉ kiểm tra và báo; tải về và cài khi bạn đồng ý')}
       />
+
+      {analyticsAvailable() && (
+        <Toggle
+          checked={stats}
+          onChange={(on) => {
+            setAnalyticsEnabled(on);
+            setStats(on);
+          }}
+          label={t('Gửi thống kê sử dụng ẩn danh')}
+          hint={t('Chỉ gồm sự kiện như mở app, học xong bài, mua gói — không có email, tên hay nội dung bài của bạn. Giúp PiEm biết tính năng nào hữu ích.')}
+        />
+      )}
 
       <details className="about-credits">
         <summary>{t('Ghi công & giấy phép')}</summary>

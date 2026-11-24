@@ -14,6 +14,7 @@ import { refreshLicense, startTrial, useLicense } from '../license/entitlements'
 import { planLabel } from '../license/UpgradeSheet';
 import { PasswordSettings, SignInForm } from './SignInForm';
 import { OrderList } from './OrderList';
+import { ReferralCard } from './ReferralCard';
 import { IconCrown } from './library/icons';
 
 export interface AccountModalProps {
@@ -329,6 +330,9 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                 {actionMsg}
               </div>
             )}
+
+            {/* Giới thiệu bạn bè */}
+            <ReferralCard variant="app" />
 
             {/* Mật khẩu */}
             <div style={{ borderTop: '1px solid var(--hairline)', paddingTop: 10 }}>

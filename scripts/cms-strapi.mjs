@@ -34,8 +34,11 @@ const FIELDS = {
   ],
   song: ['slug', 'sort', 'review', 'title_vi', 'title_en', 'origin_vi', 'origin_en', 'genre', 'level', 'tempo', 'meter_beats', 'meter_unit', 'fifths', 'rh', 'lh', 'chords', 'lyrics', 'pattern', 'pro'],
   campaign: ['slug', 'title', 'badge', 'banner_url', 'content', 'action_type', 'action_label', 'action_url', 'promo_code', 'target_plan', 'priority', 'start_at', 'end_at'],
-  'promo-code': ['code', 'plan', 'days', 'max_uses', 'expires_at'],
-  pricing: ['price_month', 'price_year', 'price_lifetime'],
+  'promo-code': ['code', 'kind', 'value', 'days', 'plans', 'first_purchase_only', 'max_uses', 'starts_at', 'expires_at', 'plan'],
+  pricing: [
+    'price_month', 'price_year', 'price_lifetime',
+    'sale_label', 'sale_percent', 'sale_price_month', 'sale_price_year', 'sale_price_lifetime', 'sale_starts_at', 'sale_ends_at',
+  ],
 };
 
 // Nhãn tiếng Việt trong màn hình soạn (mặc định Strapi hiện tên trường).
@@ -55,15 +58,33 @@ const LABELS = {
   action_label: ['Nhãn nút bấm', 'vd: Nâng cấp ngay, Xem chi tiết, Đã hiểu'],
   action_url: ['Đường dẫn ngoài (khi action_type = link)'],
   promo_code: ['Mã khuyến mãi', 'Tự động điền khi user bấm Nâng cấp'],
-  code: ['Mã', 'Người dùng nhập ở Tài khoản → Đổi mã; 3–40 ký tự A–Z, 0–9, - _ (không phân biệt hoa thường)'],
+  code: ['Mã', 'Người dùng nhập ở ô mã ưu đãi (Tài khoản / bảng Nâng cấp); 3–40 ký tự A–Z, 0–9, - _ (không phân biệt hoa thường)'],
   plan: ['Gói', 'pro'],
-  days: ['Số ngày Pro', 'Bỏ trống = Pro không hết hạn'],
-  max_uses: ['Số lượt tối đa', '0 = không giới hạn; mỗi tài khoản đổi một lần'],
+  kind: [
+    'Loại mã',
+    'days = tặng ngày Pro (bấm Kích hoạt, không mua) · percent = giảm % khi mua · amount = giảm số tiền khi mua · bonus = mua gói tháng / năm được tặng thêm ngày. Mã giảm giá không cộng dồn với flash sale: giá nào tốt hơn cho khách thì áp',
+  ],
+  value: ['Giá trị', 'percent: % giảm (1–90) · amount: số đồng giảm (giá sau giảm không dưới 1.000 đ) · bonus: số ngày tặng thêm. Bỏ trống với loại days'],
+  days: ['Số ngày Pro', 'Chỉ cho loại days. Bỏ trống = Pro không hết hạn'],
+  plans: ['Gói áp dụng', 'Bỏ trống = mọi gói; hoặc liệt kê, cách nhau dấu phẩy: pro_month, pro_year, pro_lifetime (bonus không áp cho pro_lifetime)'],
+  first_purchase_only: ['Chỉ lần mua đầu', 'Chỉ tài khoản chưa từng thanh toán đơn nào (không dùng cho loại days)'],
+  starts_at: ['Bắt đầu dùng được từ', 'Bỏ trống = dùng được ngay'],
+  max_uses: ['Số lượt tối đa', '0 = không giới hạn; mỗi tài khoản dùng một lần. Mã khi mua chỉ tính lượt khi đơn đã thanh toán'],
   expires_at: ['Hạn dùng mã', 'Bỏ trống = không hết hạn. Gỡ xuất bản mã = mã hết hạn ngay'],
-  target_plan: ['Đối tượng', 'free_only = Chỉ người dùng Free · all = Toàn bộ người dùng'],
+  target_plan: [
+    'Đối tượng',
+    'free_only = Chưa có Pro (kể cả khách, người đang dùng thử) · all = Toàn bộ · trial = Đang dùng thử Pro · lapsed = Từng có Pro / dùng thử nay đã hết (win-back)',
+  ],
   price_month: ['Giá gói 1 tháng (đ)', 'Số nguyên, vd 99000. Bấm Xuất bản để áp dụng; đơn đã tạo giữ giá cũ'],
   price_year: ['Giá gói 1 năm (đ)', 'vd 399000. App tự tính % tiết kiệm so với 12 tháng'],
   price_lifetime: ['Giá gói trọn đời (đ)', 'vd 999000'],
+  sale_label: ['Nhãn flash sale', 'vd Black Friday — hiện cạnh giá gạch ngang. Để trống cả mục sale = không sale'],
+  sale_percent: ['Sale: % giảm mọi gói', '1–90. Tự áp, không cần mã; gói có giá sale riêng thì dùng giá riêng'],
+  sale_price_month: ['Sale: giá gói 1 tháng (đ)', 'Tuỳ chọn, thấp hơn giá thường'],
+  sale_price_year: ['Sale: giá gói 1 năm (đ)', 'Tuỳ chọn, thấp hơn giá thường'],
+  sale_price_lifetime: ['Sale: giá gói trọn đời (đ)', 'Tuỳ chọn, thấp hơn giá thường'],
+  sale_starts_at: ['Sale bắt đầu', 'Bỏ trống = ngay khi xuất bản'],
+  sale_ends_at: ['Sale kết thúc', 'App hiện ngày kết thúc / đếm ngược. Bỏ trống = tới khi xoá sale'],
   priority: ['Độ ưu tiên', 'Số lớn ưu tiên hiển thị trước (mặc định 10)'],
   start_at: ['Thời gian bắt đầu'],
   end_at: ['Thời gian kết thúc'],
@@ -120,7 +141,7 @@ const LIST_COLUMNS = {
   lesson: ['slug', 'title_vi', 'unit', 'review'],
   song: ['slug', 'title_vi', 'level', 'review'],
   campaign: ['slug', 'title', 'badge', 'action_type', 'target_plan'],
-  'promo-code': ['code', 'days', 'max_uses', 'expires_at'],
+  'promo-code': ['code', 'kind', 'value', 'days', 'max_uses', 'expires_at'],
 };
 
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o?.[k] !== undefined).map((k) => [k, o[k]]));
@@ -508,12 +529,33 @@ export async function pull() {
     clean({
       code: String(m.code ?? '').trim().toUpperCase(),
       plan: m.plan || 'pro',
+      kind: m.kind || 'days',
       days: m.days ?? undefined,
+      value: m.value ?? undefined,
+      // "pro_month, pro_year" → ['pro_month', 'pro_year']; trống = mọi gói. Máy chủ kiểm tra tên gói.
+      plans: String(m.plans ?? '')
+        .split(/[\s,;]+/)
+        .filter(Boolean),
+      firstPurchaseOnly: m.first_purchase_only ? true : undefined,
       maxUses: m.max_uses ?? 0,
+      startsAt: m.starts_at ? new Date(m.starts_at).getTime() : undefined,
       expiresAt: m.expires_at ? new Date(m.expires_at).getTime() : undefined,
     }),
   );
-  if (pricing) src.prices = { proMonth: pricing.price_month, proYear: pricing.price_year, proLifetime: pricing.price_lifetime };
+  if (pricing)
+    src.prices = clean({
+      proMonth: pricing.price_month,
+      proYear: pricing.price_year,
+      proLifetime: pricing.price_lifetime,
+      // Flash sale (tuỳ chọn) — máy chủ kiểm tra (% 1–90, giá sale thấp hơn giá thường, bắt đầu trước kết thúc).
+      salePercent: pricing.sale_percent ?? undefined,
+      saleMonth: pricing.sale_price_month ?? undefined,
+      saleYear: pricing.sale_price_year ?? undefined,
+      saleLifetime: pricing.sale_price_lifetime ?? undefined,
+      saleStartsAt: pricing.sale_starts_at ? new Date(pricing.sale_starts_at).getTime() : undefined,
+      saleEndsAt: pricing.sale_ends_at ? new Date(pricing.sale_ends_at).getTime() : undefined,
+      saleLabel: pricing.sale_label?.trim() || undefined,
+    });
   const n = src.courses.reduce((a, c) => a + c.units.reduce((b, u) => b + u.lessons.length, 0), 0);
   console.log(
     `Strapi: ${src.courses.length} khoá, ${n} bài học, ${src.songs.length} bài hát, ${src.campaigns.length} chiến dịch, ${src.promoCodes.length} mã khuyến mãi đã xuất bản` +

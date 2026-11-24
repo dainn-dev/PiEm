@@ -32,6 +32,7 @@
 //! (`/api/progress`) vẫn mở cho mọi gói.
 //! | `GET /api/notifications` · `POST /api/notifications/read` · `DELETE /api/notifications/{id}` · `/api/admin/broadcasts…` · `GET/PUT /api/me/notification-prefs` | hộp thư, tin quản trị gửi từ CMS, cài đặt nhắc luyện tập / giữ chuỗi (xem `notify.rs`) |
 //! | `GET/POST /api/classes/{id}/sessions` · `PUT/DELETE …/sessions/{sid}` · `GET /api/me/schedule` | lịch học của lớp (xem `schedule.rs`) |
+//! | `GET /api/me/referral` | mã + link giới thiệu bạn bè, số người đã mời / đã mua (xem `referral.rs`) |
 //! | `GET /api/content/catalog` · `GET /api/content/packs/{id}` · `PUT /api/content/publish` | nội dung học (xem `content.rs`) |
 
 pub mod admin;
@@ -60,7 +61,9 @@ pub mod push;
 mod pieces;
 pub mod profile;
 mod progress;
+pub mod promo;
 pub mod quota;
+pub mod referral;
 mod share;
 pub mod token;
 mod util;
@@ -417,6 +420,7 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/push/web", put(push::register_web).delete(push::remove_web))
         .route("/api/push/fcm", put(push::register_fcm).delete(push::remove_fcm))
         .route("/api/me/password", axum::routing::put(auth_password::change_password))
+        .route("/api/me/referral", get(referral::get))
         .route("/api/pieces", get(pieces::list))
         .route("/api/pieces/{id}", get(pieces::get).put(pieces::put).delete(pieces::delete))
         .route("/api/pieces/{id}/history", get(pieces::history))
@@ -449,6 +453,7 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/license/redeem", post(admin::redeem_promo))
         .route("/api/license/public-key", get(license::public_key))
         .route("/api/billing/plans", get(billing::plans))
+        .route("/api/billing/quote", post(billing::quote))
         .route("/api/billing/checkout", post(billing::checkout))
         .route("/api/billing/orders", get(billing::list_orders))
         .route("/api/billing/orders/{orderCode}", get(billing::get_order))

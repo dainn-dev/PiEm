@@ -20,8 +20,27 @@
       "type": "string",
       "default": "pro"
     },
+    "kind": {
+      "type": "enumeration",
+      "enum": ["days", "percent", "amount", "bonus"],
+      "default": "days"
+    },
     "days": {
       "type": "integer"
+    },
+    "value": {
+      "type": "integer",
+      "min": 1
+    },
+    "plans": {
+      "type": "string"
+    },
+    "first_purchase_only": {
+      "type": "boolean",
+      "default": false
+    },
+    "starts_at": {
+      "type": "datetime"
     },
     "max_uses": {
       "type": "integer",

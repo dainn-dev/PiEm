@@ -12,6 +12,7 @@
 import type { Composition } from '../compose/types';
 import { getLang, t } from '../i18n';
 import { isTauri } from '../platform';
+import { clearReferral, pendingReferral } from './referral';
 import { clearSession, getState, getToken } from './store';
 import type {
   AuthConfig,
@@ -239,7 +240,14 @@ export function getAuthConfig(opts?: RequestOptions): Promise<AuthConfig> {
 
 /** Xin mã 6 số + link đăng nhập gửi tới `email` (hết hạn 15 phút). */
 export function requestEmailCode(email: string, captcha?: string, opts?: RequestOptions): Promise<EmailCodeResult> {
-  return json('POST', '/api/auth/email', { ...opts, auth: false, body: { email, captcha } });
+  return json('POST', '/api/auth/email', { ...opts, auth: false, body: { email, captcha, ref: pendingReferral() } });
+}
+
+/** Đăng nhập xong: mã giới thiệu đã được máy chủ xét (chỉ tính cho tài khoản vừa tạo) → bỏ. */
+async function consumingReferral<T>(p: Promise<T>): Promise<T> {
+  const r = await p;
+  clearReferral();
+  return r;
 }
 
 /** Đổi mã lấy phiên. Sai mã → ApiError 400, `body.attemptsLeft` = số lần thử còn lại. Không tự lưu phiên (xem session.ts). */
@@ -250,13 +258,19 @@ export function verifyEmailCode(
   opts?: RequestOptions & { purpose?: 'login' | 'signup' },
 ): Promise<LoginResult> {
   const purpose = opts?.purpose ?? 'login';
-  return json('POST', '/api/auth/email/verify', { ...opts, auth: false, body: { email, code, force, purpose } });
+  return consumingReferral(
+    json('POST', '/api/auth/email/verify', { ...opts, auth: false, body: { email, code, force, purpose, ref: pendingReferral() } }),
+  );
 }
 
 /** Đăng ký bằng email + mật khẩu: máy chủ gửi mã xác nhận (xác nhận bằng `verifyEmailCode(..., { purpose: 'signup' })`).
  *  Email đã có mật khẩu → ApiError 409 `body.code = 'account_exists'`. */
 export function signUp(email: string, password: string, name?: string, captcha?: string, opts?: RequestOptions): Promise<EmailCodeResult> {
-  return json('POST', '/api/auth/signup', { ...opts, auth: false, body: { email, password, name: name || undefined, captcha } });
+  return json('POST', '/api/auth/signup', {
+    ...opts,
+    auth: false,
+    body: { email, password, name: name || undefined, captcha, ref: pendingReferral() },
+  });
 }
 
 /** Đăng nhập bằng mật khẩu. Sai → ApiError 400 `body.code = 'bad_credentials'`; tài khoản chưa có mật khẩu →
@@ -285,7 +299,7 @@ export function changePassword(newPassword: string, currentPassword?: string, op
 
 /** Đổi ID token của Google Sign-In (credential của GIS) lấy phiên. Không tự lưu phiên (xem session.ts). */
 export function loginWithGoogle(idToken: string, force = false, opts?: RequestOptions): Promise<LoginResult> {
-  return json('POST', '/api/auth/google', { ...opts, auth: false, body: { idToken, force } });
+  return consumingReferral(json('POST', '/api/auth/google', { ...opts, auth: false, body: { idToken, force, ref: pendingReferral() } }));
 }
 
 export function getMe(opts?: RequestOptions): Promise<User> {
@@ -526,6 +540,14 @@ export interface CheckoutResponse {
   checkoutUrl: string;
   qrCode: string | null;
   amount: number;
+  /** Giá thường của gói (trước flash sale / mã). Máy chủ cũ không gửi. */
+  original?: number;
+  /** Số đồng mã giảm giá đã trừ. */
+  discount?: number;
+  /** Số ngày Pro tặng thêm khi thanh toán (mã `bonus`). */
+  bonusDays?: number;
+  /** Mã khuyến mãi đã áp vào đơn. */
+  promoCode?: string | null;
   description: string;
   /** Hạn thanh toán (ms); quá hạn thì máy chủ huỷ đơn (`status: 'cancelled'`). Máy chủ cũ không gửi. */
   expiresAt?: number;
@@ -540,11 +562,56 @@ export interface OrderSummary {
   status: 'pending' | 'paid' | 'cancelled' | 'refunded';
   created: number;
   paidAt: number | null;
+  /** Giá thường lúc tạo đơn (đơn cũ: null). */
+  originalAmount?: number | null;
+  promoCode?: string | null;
+  bonusDays?: number;
 }
 
-/** Tạo đơn hàng thanh toán PayOS / VietQR. */
-export function createCheckout(plan: 'pro_month' | 'pro_year' | 'pro_lifetime', opts?: RequestOptions): Promise<CheckoutResponse> {
-  return json<CheckoutResponse>('POST', '/api/billing/checkout', { ...opts, body: { plan } });
+/** Tạo đơn hàng thanh toán PayOS / VietQR, kèm mã giảm giá / tặng ngày (máy chủ tự tính lại giá). */
+export async function createCheckout(
+  plan: 'pro_month' | 'pro_year' | 'pro_lifetime',
+  promo?: string | null,
+  opts?: RequestOptions,
+): Promise<CheckoutResponse> {
+  try {
+    return await json<CheckoutResponse>('POST', '/api/billing/checkout', { ...opts, body: promo ? { plan, promo } : { plan } });
+  } catch (e) {
+    throw localizePromoError(e);
+  }
+}
+
+/** Flash sale đang áp: nhãn (vd "Black Friday") và lúc kết thúc (ms; null = chưa định). */
+export interface SaleInfo {
+  label: string | null;
+  endsAt: number | null;
+}
+
+export type PromoKind = 'days' | 'percent' | 'amount' | 'bonus';
+
+/** Báo giá một gói (`POST /api/billing/quote`). */
+export interface PriceQuote {
+  plan: 'pro_month' | 'pro_year' | 'pro_lifetime';
+  /** Số tiền phải trả. */
+  amount: number;
+  /** Giá thường. */
+  original: number;
+  /** Số đồng mã giảm (0 = không). */
+  discount: number;
+  /** Số ngày tặng thêm (mã `bonus`). */
+  bonusDays: number;
+  sale: SaleInfo | null;
+  /** `applied: false` = mã hợp lệ nhưng giá sale đang tốt hơn (không cộng dồn). */
+  code: { code: string; kind: PromoKind; value: number; applied: boolean } | null;
+}
+
+/** Giá của gói (kèm mã nếu có — cần đăng nhập). Lỗi mã đã có câu theo ngôn ngữ của app; `body.code` giữ mã lỗi. */
+export async function quotePrice(plan: 'pro_month' | 'pro_year' | 'pro_lifetime', code?: string | null, opts?: RequestOptions): Promise<PriceQuote> {
+  try {
+    return await json<PriceQuote>('POST', '/api/billing/quote', { ...opts, body: code ? { plan, code } : { plan } });
+  } catch (e) {
+    throw localizePromoError(e);
+  }
 }
 
 /** Tra cứu trạng thái đơn hàng. */
@@ -555,6 +622,29 @@ export function getOrder(orderCode: number, opts?: RequestOptions): Promise<Orde
 /** Lịch sử đơn hàng của người dùng. */
 export function listOrders(opts?: RequestOptions): Promise<OrderSummary[]> {
   return json<OrderSummary[]>('GET', '/api/billing/orders', opts);
+}
+
+// --- Giới thiệu bạn bè (apps/server/src/account/referral.rs) ---------------------------------------------------------
+
+export interface ReferralInfo {
+  code: string;
+  /** https://piano.dainn.online/?ref=MÃ */
+  link: string;
+  /** Số người đã đăng ký bằng link. */
+  invited: number;
+  /** Số người trong đó đã mua Pro lần đầu. */
+  rewarded: number;
+  /** Số ngày Pro mỗi bên được cộng cho một lượt. */
+  rewardDays: number;
+  /** Tổng số ngày Pro mình đã được cộng. */
+  earnedDays: number;
+  /** Số lần thưởng tối đa trong 12 tháng. */
+  yearlyCap: number;
+}
+
+/** Mã + link giới thiệu (máy chủ tạo mã lần đầu hỏi) và số người đã mời / đã mua. */
+export function getReferral(opts?: RequestOptions): Promise<ReferralInfo> {
+  return json<ReferralInfo>('GET', '/api/me/referral', opts);
 }
 
 // --- Mã khuyến mãi, báo cáo vi phạm, chiến dịch ---------------------------------------------------------------------
@@ -577,18 +667,47 @@ export async function redeemPromo(code: string, opts?: RequestOptions): Promise<
 function localizePromoError(e: unknown): unknown {
   if (!(e instanceof ApiError) || typeof e.body?.code !== 'string') return e;
   const at = typeof e.body.expiredAt === 'number' ? e.body.expiredAt : null;
-  const text: string | null =
-    e.body.code === 'promo_not_found'
-      ? t('Mã khuyến mãi không đúng. Hãy kiểm tra lại từng ký tự (không phân biệt chữ hoa / thường).')
-      : e.body.code === 'promo_expired'
-        ? at !== null
-          ? t('Mã khuyến mãi này đã hết hạn từ ngày {date}.', { date: new Date(at).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'vi-VN') })
-          : t('Mã khuyến mãi này đã hết hạn.')
-        : e.body.code === 'promo_used_up'
-          ? t('Mã khuyến mãi này đã hết lượt sử dụng.')
-          : e.body.code === 'promo_already_used'
-            ? t('Tài khoản của bạn đã dùng mã này rồi — mỗi tài khoản chỉ dùng được một lần.')
-            : null;
+  const startsAt = typeof e.body.startsAt === 'number' ? e.body.startsAt : null;
+  const dateLocale = getLang() === 'en' ? 'en-GB' : 'vi-VN';
+  const planNames: Record<string, string> = { pro_month: t('Gói 1 tháng'), pro_year: t('Gói 1 năm'), pro_lifetime: t('Trọn đời') };
+  const plans = Array.isArray(e.body.plans) ? e.body.plans.map((p) => planNames[String(p)] ?? String(p)).join(', ') : '';
+  let text: string | null;
+  switch (e.body.code) {
+    case 'promo_not_found':
+      text = t('Mã khuyến mãi không đúng. Hãy kiểm tra lại từng ký tự (không phân biệt chữ hoa / thường).');
+      break;
+    case 'promo_expired':
+      text = at !== null ? t('Mã khuyến mãi này đã hết hạn từ ngày {date}.', { date: new Date(at).toLocaleDateString(dateLocale) }) : t('Mã khuyến mãi này đã hết hạn.');
+      break;
+    case 'promo_not_started':
+      text =
+        startsAt !== null
+          ? t('Mã khuyến mãi này bắt đầu áp dụng từ {date}.', {
+              date: new Date(startsAt).toLocaleString(dateLocale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+            })
+          : t('Mã khuyến mãi này chưa tới thời gian áp dụng.');
+      break;
+    case 'promo_used_up':
+      text = t('Mã khuyến mãi này đã hết lượt sử dụng.');
+      break;
+    case 'promo_already_used':
+      text = t('Tài khoản của bạn đã dùng mã này rồi — mỗi tài khoản chỉ dùng được một lần.');
+      break;
+    case 'promo_wrong_plan':
+      text = plans ? t('Mã khuyến mãi này chỉ áp dụng cho: {plans}.', { plans }) : t('Mã khuyến mãi này không áp dụng cho gói đã chọn.');
+      break;
+    case 'promo_first_purchase_only':
+      text = t('Mã khuyến mãi này chỉ dành cho lần mua đầu tiên.');
+      break;
+    case 'promo_redeem_only':
+      text = t('Đây là mã tặng ngày Pro — đổi ở ô mã ưu đãi, không cần thanh toán.');
+      break;
+    case 'promo_checkout_only':
+      text = t('Mã này được áp dụng khi thanh toán — hãy chọn gói rồi thanh toán kèm mã.');
+      break;
+    default:
+      text = null;
+  }
   return text ? new ApiError(e.status, text, e.body, e.retryAfter) : e;
 }
 
@@ -602,7 +721,8 @@ export function submitReport(shareCode: string, reason: string, details?: string
 }
 
 export type CampaignActionType = 'upgrade' | 'link' | 'info';
-export type CampaignTargetPlan = 'all' | 'free_only';
+/** `trial` = đang dùng thử Pro · `lapsed` = từng có Pro / dùng thử, nay đã hết (win-back). */
+export type CampaignTargetPlan = 'all' | 'free_only' | 'trial' | 'lapsed';
 
 /** Chiến dịch / popup khuyến mãi (soạn trong Strapi) — như CampaignRow của apps/server/src/account/campaign.rs. */
 export interface Campaign {

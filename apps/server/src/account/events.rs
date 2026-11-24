@@ -397,6 +397,50 @@ pub fn pro_granted(days: Option<i64>) -> NewNotification {
     n("plan_granted", texts("Bạn có PiEm Pro".into(), vi, "You have PiEm Pro".into(), en), None, None, false)
 }
 
+/// Bạn bè mình giới thiệu vừa mua Pro lần đầu (người giới thiệu). `days` = số ngày Pro được cộng (0: đang Pro trọn
+/// đời, hoặc đã đủ `cap` lần thưởng trong 12 tháng — `capped`). Không nêu tên người được giới thiệu.
+pub fn referral_reward(referee_key: &str, days: i64, capped: bool, cap: i64) -> NewNotification {
+    let t = if days > 0 {
+        texts(
+            format!("Bạn được thêm {days} ngày PiEm Pro"),
+            "Một người bạn bạn giới thiệu vừa mua PiEm Pro lần đầu. Cảm ơn bạn đã giới thiệu PiEm!".into(),
+            format!("You got {days} extra days of PiEm Pro"),
+            "A friend you invited just bought PiEm Pro for the first time. Thanks for recommending PiEm!".into(),
+        )
+    } else if capped {
+        texts(
+            "Bạn bè đã mua PiEm Pro nhờ bạn giới thiệu".into(),
+            format!("Cảm ơn bạn! Bạn đã nhận đủ {cap} lần thưởng giới thiệu trong 12 tháng qua nên lần này không được cộng thêm ngày Pro."),
+            "A friend bought PiEm Pro thanks to you".into(),
+            format!("Thank you! You've already received the maximum of {cap} referral rewards in the past 12 months, so no extra Pro days this time."),
+        )
+    } else {
+        texts(
+            "Bạn bè đã mua PiEm Pro nhờ bạn giới thiệu".into(),
+            "Cảm ơn bạn đã giới thiệu PiEm! Bạn đang dùng Pro trọn đời nên không cần cộng thêm ngày.".into(),
+            "A friend bought PiEm Pro thanks to you".into(),
+            "Thanks for recommending PiEm! You already have lifetime Pro, so no extra days are needed.".into(),
+        )
+    };
+    n("plan_referral", t, None, Some(format!("referral:{referee_key}")), days > 0)
+}
+
+/// Người được giới thiệu mua Pro lần đầu: được cộng `days` ngày.
+pub fn referral_bonus(days: i64) -> NewNotification {
+    n(
+        "plan_referral",
+        texts(
+            format!("Quà giới thiệu: thêm {days} ngày PiEm Pro"),
+            format!("Bạn đăng ký qua link giới thiệu của bạn bè nên đơn mua Pro đầu tiên được tặng thêm {days} ngày."),
+            format!("Referral gift: {days} extra days of PiEm Pro"),
+            format!("You signed up with a friend's invite link, so your first Pro purchase comes with {days} extra days."),
+        ),
+        None,
+        Some("referral-bonus".into()),
+        false,
+    )
+}
+
 // --- Bảo mật ---------------------------------------------------------------------------------------------------------
 
 /// "Chrome trên Windows", "app PiEm trên Android"… từ User-Agent (đủ để người dùng nhận ra máy).

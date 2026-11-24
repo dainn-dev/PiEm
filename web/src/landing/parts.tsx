@@ -1,5 +1,6 @@
 // Mảnh giao diện dùng chung của landing page: biểu tượng nền tảng, hình đàn minh hoạ, nút tải app, kệ bài hát.
 import type { ReactNode } from 'react';
+import { track } from '../analytics';
 import type { Genre } from '../content/schema';
 import { getLang, t, type MsgKey } from '../i18n';
 import { detectOs, RELEASES_PAGE, useLatestRelease, type DownloadOs } from '../platform/releases';
@@ -76,7 +77,12 @@ export function DownloadCards() {
                 {t('Sắp có')}
               </span>
             ) : (
-              <a className={`lp-btn ${mine === os ? 'lp-btn-primary' : 'lp-btn-outline'}`} href={href} rel="noreferrer">
+              <a
+                className={`lp-btn ${mine === os ? 'lp-btn-primary' : 'lp-btn-outline'}`}
+                href={href}
+                rel="noreferrer"
+                onClick={() => track('download', { os, version: asset?.version ?? 'page' })}
+              >
                 {t('Tải về')}
               </a>
             )}

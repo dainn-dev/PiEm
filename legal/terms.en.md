@@ -1,6 +1,6 @@
 # PiEm Terms of Use
 
-Updated: 23 November 2026
+Updated: 24 November 2026
 
 These terms apply when you use the PiEm application (Windows, macOS, Android), the website https://piano.dainn.online
 (information, accounts, purchasing plans) and the related server services (accounts, sync, link sharing, sheet-music
@@ -56,6 +56,11 @@ link and suspend repeat infringers.
   free plan.
 - **Devices**: one account can be signed in on up to 3 devices at a time.
 - **Promo codes** are issued by us, usable once per account per code, and cannot be exchanged for cash.
+- **Refer a friend**: a new account created through an invite link is linked to its referrer (one referrer, no
+  self-referral). When that account completes its first paid Pro order, both get 30 extra days of Pro (added to any
+  remaining time; lifetime plans get nothing extra). Each referrer can receive at most 12 rewards in any 12 months.
+  Rewards cannot be exchanged for cash; we may revoke them if the order is refunded or in case of abuse (fake accounts,
+  self-referral).
 - **Refunds**: 100% refund when something goes wrong (charged but not activated, duplicate payment, prolonged fault on
   PiEm's side) and 100% within 7 days of each account's first purchase, no reason needed. Details and how to ask:
   [Refund policy](/refund).

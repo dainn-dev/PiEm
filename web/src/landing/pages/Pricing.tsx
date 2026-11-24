@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useSession } from '../../account/session';
 import { t, type MsgKey } from '../../i18n';
 import { formatVnd, PLAN_ROWS, usePlans, type PlanOption } from '../../license/plans';
+import { PriceTag, SaleNote } from '../../license/promo';
 import { IconCheck, IconCrown } from '../../ui/library/icons';
 import { goBuy } from '../Checkout';
-import { Link } from '../router';
+import { Link, useQuery } from '../router';
 
 const FAQ: { q: MsgKey; a: MsgKey }[] = [
   { q: 'Tôi có thể học trên trình duyệt không?', a: 'Không. Học và chơi đàn chỉ có trong app PiEm cho Windows, macOS và Android. Trang web dùng để tải app, đăng nhập và mua gói Pro.' },
@@ -19,6 +20,8 @@ export function PricingPage() {
   const session = useSession();
   const plans = usePlans();
   const signedIn = session.status === 'signedIn';
+  // `?promo=MÃ` (link chiến dịch) → giữ sang trang Tài khoản để điền sẵn ở bước thanh toán.
+  const promo = useQuery().get('promo');
   const [plan, setPlan] = useState<PlanOption>('pro_year');
 
   return (
@@ -55,9 +58,10 @@ export function PricingPage() {
                 <IconCrown size={18} /> {t(p.name)}
               </h3>
               <div className="lp-plan-price lp-plan-price-lg">
-                {formatVnd(p.price)}
+                <PriceTag price={p.price} original={p.original} />
                 {p.per && <small> {t(p.per)}</small>}
               </div>
+              {p.sale && <SaleNote sale={p.sale} className="lp-sale-note" />}
               <p className="lp-muted">
                 {p.id === 'pro_month' ? t('Linh hoạt, trả theo tháng.') : p.id === 'pro_year' ? t('Khoảng {price} mỗi tháng — lựa chọn phổ biến nhất.', { price: formatVnd(Math.round(p.price / 12 / 1000) * 1000) }) : t('Trả một lần, dùng mãi mãi.')}
               </p>
@@ -66,7 +70,7 @@ export function PricingPage() {
                 <li>{t('Sáng tác, chia sẻ, mời sửa chung')}</li>
                 <li>{t('200 trang PDF → bản nhạc mỗi tháng')}</li>
               </ul>
-              <button type="button" className={`lp-btn ${p.id === 'pro_year' ? 'lp-btn-primary' : 'lp-btn-outline'}`} onClick={() => goBuy(p.id, signedIn)}>
+              <button type="button" className={`lp-btn ${p.id === 'pro_year' ? 'lp-btn-primary' : 'lp-btn-outline'}`} onClick={() => goBuy(p.id, signedIn, promo)}>
                 {signedIn ? t('Mua gói này') : t('Đăng ký để mua')}
               </button>
             </article>

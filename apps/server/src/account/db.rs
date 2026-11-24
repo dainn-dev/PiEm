@@ -417,6 +417,44 @@ const MIGRATIONS: &[&str] = &[
         created     INTEGER NOT NULL
     );
     "#,
+    // 17: giới thiệu bạn bè (`referral.rs`): mã giới thiệu của mỗi tài khoản (tạo khi cần), lượt giới thiệu (mỗi tài
+    // khoản được giới thiệu một lần, lúc tạo tài khoản) và mã giới thiệu đi kèm mã email đang chờ xác nhận (link trong
+    // thư có thể mở ở trình duyệt khác). Xoá tài khoản → giữ dòng (đặt NULL) để vẫn đếm hạn mức thưởng của người giới thiệu.
+    r#"
+    CREATE TABLE referral_codes (
+        user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        code        TEXT NOT NULL UNIQUE,
+        created     INTEGER NOT NULL
+    );
+    CREATE TABLE referrals (
+        id            INTEGER PRIMARY KEY,
+        referee_id    TEXT UNIQUE REFERENCES users(id) ON DELETE SET NULL,
+        referrer_id   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created       INTEGER NOT NULL,
+        rewarded_at   INTEGER,
+        order_code    INTEGER,
+        referrer_days INTEGER NOT NULL DEFAULT 0,
+        referee_days  INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX referrals_referrer ON referrals(referrer_id, rewarded_at);
+    ALTER TABLE login_codes ADD COLUMN referral TEXT;
+    "#,
+    // 18: mã khuyến mãi khi mua (`promo.rs`): loại mã (`days` = tặng ngày qua đổi mã — mặc định cho mã cũ · `percent` /
+    // `amount` = giảm giá · `bonus` = tặng thêm ngày khi mua gói có thời hạn), giá trị, gói áp dụng (danh sách cách nhau
+    // bởi dấu phẩy, NULL = mọi gói), chỉ lần mua đầu, thời điểm bắt đầu. Đơn hàng ghi giá gốc, mã đã áp, số tiền giảm và
+    // số ngày tặng thêm (hoàn tiền trừ cả phần tặng); lượt đổi mã ghi kèm đơn (đếm khi đơn được thanh toán).
+    r#"
+    ALTER TABLE promo_codes ADD COLUMN kind TEXT NOT NULL DEFAULT 'days';
+    ALTER TABLE promo_codes ADD COLUMN value INTEGER;
+    ALTER TABLE promo_codes ADD COLUMN plans TEXT;
+    ALTER TABLE promo_codes ADD COLUMN first_purchase_only INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE promo_codes ADD COLUMN starts_at INTEGER;
+    ALTER TABLE promo_redemptions ADD COLUMN order_code INTEGER;
+    ALTER TABLE orders ADD COLUMN original_amount INTEGER;
+    ALTER TABLE orders ADD COLUMN promo_code TEXT;
+    ALTER TABLE orders ADD COLUMN discount INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE orders ADD COLUMN bonus_days INTEGER NOT NULL DEFAULT 0;
+    "#,
 ];
 
 #[derive(Clone)]

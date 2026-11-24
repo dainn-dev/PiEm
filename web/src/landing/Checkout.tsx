@@ -1,14 +1,18 @@
 // Chọn gói và thanh toán PiEm Pro trên web (PayOS / VietQR), nhập mã khuyến mãi, bắt đầu dùng thử.
 // Cùng luồng với UpgradeSheet trong app: tạo đơn → hiện mã VietQR → hỏi trạng thái đơn mỗi 2,5 giây.
+// Mã ưu đãi: giảm giá / tặng thêm ngày → hiện giá mới và gửi kèm khi tạo đơn; mã tặng ngày Pro → đổi ngay (xem
+// license/promo.tsx). `?promo=MÃ` trên URL điền sẵn mã.
 import { useEffect, useState } from 'react';
-import { createCheckout, getOrder, redeemPromo, type CheckoutResponse } from '../account/api';
+import { createCheckout, getOrder, type CheckoutResponse } from '../account/api';
 import { formatMmSs, useCountdown } from '../license/orderTimer';
 import { checkoutQr, QrCode, TransferDetails } from '../license/PaymentQr';
 import { t } from '../i18n';
 import { daysLeft, refreshLicense, startTrial, useLicense } from '../license/entitlements';
-import { formatVnd, PLANS, usePlans, type PlanOption } from '../license/plans';
+import { PLANS, usePlans, type PlanOption } from '../license/plans';
+import { PriceTag, PromoSummary, SaleNote, usePromoCode } from '../license/promo';
 import { IconCheck } from '../ui/library/icons';
-import { Link, navigate } from './router';
+import { Link, navigate, useQuery } from './router';
+import { track } from '../analytics';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -22,9 +26,10 @@ export function PlanCards({ selected, onSelect }: { selected: PlanOption; onSele
           {p.badge && <span className="lp-badge">{p.badge}</span>}
           <span className="lp-plan-name">{t(p.name)}</span>
           <span className="lp-plan-price">
-            {formatVnd(p.price)}
+            <PriceTag price={p.price} original={p.original} />
             {p.per && <small> {t(p.per)}</small>}
           </span>
+          {p.sale && <SaleNote sale={p.sale} className="lp-sale-note" />}
           <span className="lp-plan-check" aria-hidden>
             {selected === p.id && <IconCheck size={16} />}
           </span>
@@ -35,16 +40,23 @@ export function PlanCards({ selected, onSelect }: { selected: PlanOption; onSele
 }
 
 /** Khối mua gói đầy đủ cho người đã đăng nhập (trang Tài khoản). */
-export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: PlanOption }) {
+export function CheckoutPanel({ initialPlan = 'pro_year', initialPromoCode }: { initialPlan?: PlanOption; initialPromoCode?: string | null }) {
   const lic = useLicense();
+  const query = useQuery();
   const [plan, setPlan] = useState<PlanOption>(initialPlan);
   const [checkout, setCheckout] = useState<CheckoutResponse | null>(null);
   const [paid, setPaid] = useState(false);
   const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [promo, setPromo] = useState('');
-  const [promoMsg, setPromoMsg] = useState<string | null>(null);
+  const promo = usePromoCode({
+    plan,
+    signedIn: lic.signedIn,
+    initialCode: initialPromoCode ?? query.get('promo'),
+    // Đang Pro: không có bước mua, ô mã chỉ để đổi mã tặng ngày.
+    redeemOnly: lic.plan === 'pro',
+    onRedeemed: () => refreshLicense(),
+  });
 
   useEffect(() => setPlan(initialPlan), [initialPlan]);
 
@@ -54,6 +66,7 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
       try {
         const order = await getOrder(checkout.orderCode);
         if (order.status === 'paid') {
+          track('purchase', { plan, where: 'web' });
           setPaid(true);
           window.clearInterval(id);
           await refreshLicense();
@@ -72,7 +85,8 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
     setBusy(true);
     setError(null);
     try {
-      const res = await createCheckout(plan);
+      const res = await createCheckout(plan, promo.checkoutCode);
+      track('checkout_start', { plan, where: 'web', ...(res.promoCode ? { promo: res.promoCode } : {}) });
       setExpired(false);
       setCheckout(res);
     } catch (e) {
@@ -87,23 +101,6 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
     setError(null);
     try {
       await startTrial();
-    } catch (e) {
-      setError(errText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const redeem = async () => {
-    if (!promo.trim()) return;
-    setBusy(true);
-    setError(null);
-    setPromoMsg(null);
-    try {
-      const res = await redeemPromo(promo.trim());
-      setPromoMsg(res.message);
-      setPromo('');
-      await refreshLicense();
     } catch (e) {
       setError(errText(e));
     } finally {
@@ -145,6 +142,7 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
         <>
           {lic.plan === 'trial' && <div className="lp-notice ok">{t('Đang dùng thử Pro · còn {n} ngày', { n: daysLeft(lic) })}</div>}
           <PlanCards selected={plan} onSelect={setPlan} />
+          {promo.quote && <PromoSummary quote={promo.quote} className="lp-promo-sum" />}
           <div className="lp-actions">
             <button type="button" className="lp-btn lp-btn-primary lp-btn-lg" disabled={busy} onClick={() => void buy()}>
               {t('Thanh toán qua PayOS (VietQR / Chuyển khoản)')}
@@ -161,26 +159,33 @@ export function CheckoutPanel({ initialPlan = 'pro_year' }: { initialPlan?: Plan
         className="lp-promo"
         onSubmit={(e) => {
           e.preventDefault();
-          void redeem();
+          void promo.apply();
         }}
       >
         <input
           className="lp-input"
-          value={promo}
-          onChange={(e) => setPromo(e.target.value.toUpperCase())}
+          value={promo.input}
+          onChange={(e) => promo.setInput(e.target.value)}
           placeholder={t('Nhập mã ưu đãi / Gift code…')}
           aria-label={t('Nhập mã ưu đãi / Gift code…')}
         />
-        <button type="submit" className="lp-btn lp-btn-outline" disabled={busy || !promo.trim()}>
-          {t('Kích hoạt')}
-        </button>
+        {promo.quote ? (
+          <button type="button" className="lp-btn lp-btn-ghost" onClick={promo.clear}>
+            {t('Bỏ mã')}
+          </button>
+        ) : (
+          <button type="submit" className="lp-btn lp-btn-outline" disabled={busy || promo.busy || !promo.input.trim()}>
+            {lic.plan === 'pro' ? t('Kích hoạt') : t('Áp dụng')}
+          </button>
+        )}
       </form>
       <p className="lp-legal-note">
         {t('Khi thanh toán, bạn đồng ý với')} <Link to="/terms">{t('Điều khoản sử dụng')}</Link>,{' '}
         <Link to="/payment">{t('Chính sách thanh toán')}</Link> {t('và')} <Link to="/refund">{t('Chính sách hoàn tiền')}</Link>.{' '}
         {t('Hoàn 100% trong 7 ngày với lần mua đầu tiên.')}
       </p>
-      {promoMsg && <p className="lp-msg ok">✓ {promoMsg}</p>}
+      {promo.success && <p className="lp-msg ok">✓ {promo.success}</p>}
+      {promo.error && <p className="lp-msg bad">{promo.error}</p>}
       {error && <p className="lp-msg bad">{error}</p>}
     </div>
   );
@@ -250,7 +255,10 @@ export function PaymentView({
       </div>
       <div className="lp-pay-info">
         <p className="lp-eyebrow">{info ? `PiEm Pro · ${t(info.name)}` : 'PiEm Pro'}</p>
-        <div className="lp-plan-price lp-plan-price-lg">{formatVnd(checkout.amount)}</div>
+        <div className="lp-plan-price lp-plan-price-lg">
+          <PriceTag price={checkout.amount} original={checkout.original} />
+        </div>
+        {(checkout.bonusDays ?? 0) > 0 && <p className="lp-promo-sum">{t('+{n} ngày Pro tặng thêm', { n: checkout.bonusDays ?? 0 })}</p>}
         <ol className="lp-pay-steps">
           <li>{t('Quét mã QR bằng app ngân hàng, hoặc chuyển khoản tay theo thông tin bên dưới.')}</li>
           <li>{t('Giữ trang này mở — gói Pro được kích hoạt ngay khi thanh toán được xác nhận.')}</li>
@@ -271,7 +279,8 @@ export function PaymentView({
   );
 }
 
-/** Nút mua trên trang Bảng giá: đã đăng nhập → Tài khoản (chọn sẵn gói); chưa → Đăng nhập rồi quay lại. */
-export function goBuy(plan: PlanOption, signedIn: boolean): void {
-  navigate(signedIn ? `/account?plan=${plan}` : `/account?mode=signup&plan=${plan}`);
+/** Nút mua trên trang Bảng giá: đã đăng nhập → Tài khoản (chọn sẵn gói, giữ mã ưu đãi nếu có); chưa → Đăng nhập rồi quay lại. */
+export function goBuy(plan: PlanOption, signedIn: boolean, promo?: string | null): void {
+  const extra = promo ? `&promo=${encodeURIComponent(promo)}` : '';
+  navigate(signedIn ? `/account?plan=${plan}${extra}` : `/account?mode=signup&plan=${plan}${extra}`);
 }

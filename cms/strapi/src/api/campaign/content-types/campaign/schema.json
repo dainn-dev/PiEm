@@ -46,7 +46,7 @@
     },
     "target_plan": {
       "type": "enumeration",
-      "enum": ["all", "free_only"],
+      "enum": ["all", "free_only", "trial", "lapsed"],
       "default": "free_only"
     },
     "priority": {

@@ -92,7 +92,39 @@ Lỗi gói có thêm `code` máy đọc (`pro_required`, `omr_quota` — 403; `s
 `PUT /api/content/publish` (khoá `campaigns`, `promoCodes` — xem `src/account/content.rs`); máy chủ không còn API sửa
 hai thứ này. `GET /api/campaigns/active` (popup đang chạy cho người xem), `POST /api/license/redeem` `{ code }` (đổi mã
 lấy Pro, mỗi tài khoản một lần mỗi mã). Danh sách trong bản phát hành là đầy đủ: mục gỡ khỏi Strapi → chiến dịch tắt,
-mã hết hạn ngay (lịch sử đổi mã giữ lại).
+mã hết hạn ngay (lịch sử đổi mã giữ lại). Đối tượng chiến dịch (`targetPlan`): `all` · `free_only` (mặc định; khách và
+tài khoản chưa có Pro) · `trial` (đang dùng thử) · `lapsed` (từng có Pro / dùng thử, nay hết — win-back); `trial` /
+`lapsed` cần đăng nhập; giá trị khác → bản phát hành bị từ chối (400).
+
+**Thanh toán & khuyến mãi** (`src/account/billing.rs`, `src/account/promo.rs`, migration 18). Loại mã (`kind`):
+`days` (mặc định, mã cũ — tặng N ngày / trọn đời, chỉ qua `/api/license/redeem`) · `percent` (giảm 1–90 %) · `amount`
+(giảm số đồng; giá sau giảm không dưới 1.000 đ) · `bonus` (mua gói tháng / năm được cộng thêm N ngày; không áp cho trọn
+đời). Điều kiện tuỳ chọn: `plans`, `firstPurchaseOnly` (chưa có đơn đã thanh toán / đã hoàn), `startsAt`, `expiresAt`,
+`maxUses`; mỗi tài khoản một lần. Bảng giá CMS có thể kèm **flash sale** (`salePercent` và / hoặc `saleMonth` /
+`saleYear` / `saleLifetime`, `saleStartsAt`, `saleEndsAt`, `saleLabel`) — tự áp trong khoảng thời gian, không cần mã.
+**Mã giảm giá không cộng dồn với sale: giá thấp hơn cho khách được áp** (mã kém hơn → `code.applied = false`, đơn tính
+giá sale, mã không bị tính lượt); mã `bonus` vẫn cộng ngày khi đang sale. Lượt dùng của mã khi mua chỉ được tính khi đơn
+đã thanh toán (một lần, kể cả webhook gửi lại); lúc đó không kiểm tra lại điều kiện nên `used_count` có thể vượt nhẹ
+`maxUses` khi nhiều đơn cùng thanh toán. Hoàn tiền trừ cả số ngày tặng thêm. Mô tả PayOS giữ nguyên (`PiEm Pro 1 thang`…).
+
+| | | |
+|---|---|---|
+| `GET /api/billing/plans` | công khai | `{ plans: [{ id, amount, original, days, sale: { label, endsAt } \| null }] }` (`amount` = giá đang bán, đã tính sale) |
+| `POST /api/billing/quote` | `{ plan, code? }` (có `code` thì cần đăng nhập) | `{ plan, amount, original, discount, bonusDays, sale: { label, endsAt } \| null, code: { code, kind, value, applied } \| null }` |
+| `POST /api/billing/checkout` | `{ plan, promo? }` | `{ orderCode, checkoutUrl, qrCode, amount, original, discount, bonusDays, promoCode, description, expiresAt, accountName }` — giá luôn tính lại ở máy chủ |
+| `GET /api/billing/orders` · `/{orderCode}` | | `{ orderCode, plan, amount, status, created, paidAt, originalAmount, promoCode, bonusDays }` |
+| `POST /api/license/redeem` | `{ code }` | `{ success, days, message }` (chỉ mã `days`) |
+
+Lỗi mã (400, trường `code`): `promo_not_found` · `promo_expired` (+ `expiredAt`) · `promo_not_started` (+ `startsAt`) ·
+`promo_used_up` · `promo_already_used` · `promo_wrong_plan` (+ `plans`) · `promo_first_purchase_only` ·
+`promo_redeem_only` (mã `days` gửi lúc mua) · `promo_checkout_only` (mã giảm giá / tặng thêm gửi tới redeem).
+
+**Giới thiệu bạn bè** (`src/account/referral.rs`, migration 17): `GET /api/me/referral` → `{ code, link, invited,
+rewarded, rewardDays, earnedDays, yearlyCap }` (mã 8 ký tự tạo khi hỏi lần đầu, `link` = `PIEM_PUBLIC_URL/?ref=MÃ`).
+Web gửi kèm `ref` ở `POST /api/auth/email`, `/api/auth/signup` (lưu kèm mã email, link trong thư vẫn tính),
+`/api/auth/email/verify`, `/api/auth/google`; chỉ ghi nhận khi lần đó tạo tài khoản mới, không tự giới thiệu, một người
+giới thiệu mỗi tài khoản. Đơn Pro thanh toán đầu tiên của người được giới thiệu → cả hai +30 ngày Pro (Pro trọn đời
+không cộng), idempotent; người giới thiệu tối đa 12 lần thưởng / 365 ngày (vượt: chỉ người được giới thiệu được cộng).
 
 **Quản trị** (`src/account/admin.rs`) — giao diện là trang "PiEm · Quản trị" trong Strapi (plugin
 `cms/strapi/src/plugins/piem-admin`). Xác thực: token dịch vụ `PIEM_ADMIN_TOKEN` (≥ 24 ký tự, cùng giá trị ở CMS) qua

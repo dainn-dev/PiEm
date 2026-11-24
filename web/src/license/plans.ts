@@ -2,7 +2,7 @@
 // Giá soạn ở mục "Bảng giá" trong CMS; máy chủ tính giá khi tạo đơn (POST /api/billing/checkout) và trả giá đang bán ở
 // GET /api/billing/plans — `usePlans()` lấy giá đó, chưa lấy được (mất mạng, máy chủ cũ) thì dùng giá mặc định dưới đây.
 import { useEffect, useState } from 'react';
-import { apiUrl } from '../account/api';
+import { apiUrl, type SaleInfo } from '../account/api';
 import { t, type MsgKey } from '../i18n';
 
 export type PlanOption = 'pro_month' | 'pro_year' | 'pro_lifetime';
@@ -10,8 +10,12 @@ export type PlanOption = 'pro_month' | 'pro_year' | 'pro_lifetime';
 export interface PlanInfo {
   id: PlanOption;
   name: MsgKey;
-  /** Giá (đồng). */
+  /** Giá phải trả (đồng) — đã tính flash sale nếu đang chạy. */
   price: number;
+  /** Giá thường khi đang sale (để gạch ngang); không sale thì không có. */
+  original?: number;
+  /** Flash sale đang áp cho gói (nhãn, lúc kết thúc). */
+  sale?: SaleInfo | null;
   /** Đơn vị hiển thị sau giá (null = trả một lần). */
   per: MsgKey | null;
   /** Nhãn nổi bật đã dịch (gói năm: "Tiết kiệm N%" so với 12 tháng). */
@@ -25,17 +29,30 @@ export const PLANS: readonly PlanInfo[] = [
   { id: 'pro_lifetime', name: 'Trọn đời', price: 999_000, per: null },
 ];
 
-/** Giá đang bán từ máy chủ (đồng), theo gói. */
-const live: Partial<Record<PlanOption, number>> = {};
+/** Giá đang bán từ máy chủ (đồng), theo gói: giá phải trả, giá thường, sale. */
+const live: Partial<Record<PlanOption, { amount: number; original: number; sale: SaleInfo | null }>> = {};
 let loading: Promise<void> | null = null;
 const subscribers = new Set<() => void>();
 
 function loadPrices(): Promise<void> {
   loading ??= fetch(apiUrl('/api/billing/plans'))
     .then((r) => (r.ok ? r.json() : null))
-    .then((body: { plans?: { id: PlanOption; amount?: number }[] } | null) => {
-      for (const p of body?.plans ?? []) if (typeof p.amount === 'number' && p.amount > 0) live[p.id] = p.amount;
+    .then((body: { plans?: { id: PlanOption; amount?: number; original?: number; sale?: SaleInfo | null }[] } | null) => {
+      for (const p of body?.plans ?? [])
+        if (typeof p.amount === 'number' && p.amount > 0)
+          // Máy chủ cũ không có `original` / `sale`.
+          live[p.id] = { amount: p.amount, original: typeof p.original === 'number' ? p.original : p.amount, sale: p.sale ?? null };
       subscribers.forEach((f) => f());
+      // Sale hết giờ → lấy lại giá (một lần, khi tới giờ kết thúc sớm nhất trong vòng 24 giờ).
+      const ends = Object.values(live)
+        .map((l) => l?.sale?.endsAt ?? Infinity)
+        .reduce((a, b) => Math.min(a, b), Infinity);
+      const wait = ends - Date.now();
+      if (wait > 0 && wait < 86_400_000)
+        setTimeout(() => {
+          loading = null;
+          void loadPrices();
+        }, wait + 1000);
     })
     .catch(() => {
       loading = null; // lần sau mở lại thì thử tiếp
@@ -43,10 +60,15 @@ function loadPrices(): Promise<void> {
   return loading;
 }
 
-/** Gói kèm giá hiện hành (giá máy chủ nếu đã lấy được) và % tiết kiệm của gói năm. */
+/** Gói kèm giá hiện hành (giá máy chủ nếu đã lấy được, đã tính flash sale) và % tiết kiệm của gói năm (theo giá thường). */
 export function currentPlans(): PlanInfo[] {
-  const list = PLANS.map((p) => ({ ...p, price: live[p.id] ?? p.price }));
-  const pct = yearSavingPct(list);
+  const list: PlanInfo[] = PLANS.map((p) => {
+    const l = live[p.id];
+    if (!l) return { ...p };
+    const onSale = !!l.sale && l.amount < l.original;
+    return { ...p, price: l.amount, ...(onSale ? { original: l.original, sale: l.sale } : {}) };
+  });
+  const pct = yearSavingPct(list.map((p) => ({ ...p, price: p.original ?? p.price })));
   if (pct !== null) list[1] = { ...list[1], badge: t('Tiết kiệm {n}%', { n: pct }) };
   return list;
 }

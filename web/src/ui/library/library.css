@@ -2076,6 +2076,34 @@
   text-align: center;
 }
 
+/* Mã ưu đãi / flash sale: giá gạch ngang, nhãn sale, tóm tắt mã đã áp */
+.lib-plan-pick-price .promo-was,
+.lib-checkout-amount .promo-was,
+.lib-promo-sum .promo-was {
+  margin-right: 2px;
+  color: var(--muted, var(--body));
+  font-size: 0.72em;
+  font-weight: 500;
+}
+
+.lib-sale-note {
+  color: var(--brand);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-promo-sum {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  text-align: center;
+}
+
+.lib-promo-sum .promo-off {
+  color: var(--success);
+  font-weight: 700;
+}
+
 /* Thanh toán VietQR */
 .lib-checkout {
   display: flex;

@@ -2141,7 +2141,7 @@ async fn prices_follow_cms_release() {
     // Chưa phát hành giá → giá mặc định.
     let r = t.get("/api/billing/plans", None).await;
     assert_eq!(r.status, StatusCode::OK);
-    assert_eq!(r.body["plans"][0], json!({ "id": "pro_month", "amount": 99000, "days": 30 }));
+    assert_eq!(r.body["plans"][0], json!({ "id": "pro_month", "amount": 99000, "original": 99000, "days": 30, "sale": null }));
     assert_eq!(r.body["plans"][2]["amount"], 999000);
     assert!(r.body["plans"][2]["days"].is_null());
 
@@ -2171,4 +2171,330 @@ async fn prices_follow_cms_release() {
     // Khởi động lại (nạp từ đĩa) → vẫn giá CMS.
     let reloaded = account::content::ContentStore::load(&t.state.cfg.content_dir);
     assert_eq!(reloaded.prices().pro_lifetime, 899000);
+}
+
+#[tokio::test]
+async fn referral_signup_and_first_purchase_reward() {
+    let t = setup();
+    let a = t.login("referrer@example.com").await;
+    let info = t.get("/api/me/referral", Some(&a)).await;
+    assert_eq!(info.status, StatusCode::OK, "{:?}", info.body);
+    let code = info.body["code"].as_str().unwrap().to_string();
+    assert_eq!(info.body["link"], format!("https://piano.example.com/?ref={code}"));
+    assert_eq!((info.body["invited"].as_i64(), info.body["rewardDays"].as_i64()), (Some(0), Some(30)));
+    assert_eq!(t.get("/api/me/referral", Some(&a)).await.body["code"], code.as_str(), "mã cố định");
+
+    // Mã giới thiệu gửi lúc xin mã email (link trong thư có thể mở ở trình duyệt khác) → tính khi tài khoản được tạo.
+    let r = t.post("/api/auth/email", None, json!({ "email": "friend@example.com", "ref": code.to_lowercase() })).await;
+    let dev = r.body["devCode"].as_str().unwrap().to_string();
+    let r = t.post("/api/auth/email/verify", None, json!({ "email": "friend@example.com", "code": dev })).await;
+    let b = r.body["token"].as_str().unwrap().to_string();
+    assert_eq!(t.get("/api/me/referral", Some(&a)).await.body["invited"], 1);
+    // Tài khoản đã có không được gán người giới thiệu.
+    let r = t.post("/api/auth/email", None, json!({ "email": "referrer@example.com", "ref": code })).await;
+    let dev = r.body["devCode"].as_str().unwrap().to_string();
+    t.post("/api/auth/email/verify", None, json!({ "email": "referrer@example.com", "code": dev })).await;
+    assert_eq!(t.get("/api/me/referral", Some(&a)).await.body["invited"], 1);
+
+    let order = t.post("/api/billing/checkout", Some(&b), json!({ "plan": "pro_month" })).await.body["orderCode"].as_i64().unwrap();
+    assert_eq!(t.post(&format!("/api/billing/mock-pay/{order}"), Some(&b), json!({})).await.status, StatusCode::OK);
+    let now = t.state.now();
+    let day = 86_400_000;
+    let lb = t.get("/api/license", Some(&b)).await.body;
+    assert_eq!(lb["plan"], "pro");
+    assert!(lb["expires"].as_i64().unwrap() > now + 59 * day, "30 ngày mua + 30 ngày thưởng: {lb:?}");
+    let la = t.get("/api/license", Some(&a)).await.body;
+    assert_eq!(la["plan"], "pro");
+    assert!(la["expires"].as_i64().unwrap() > now + 29 * day);
+    // Thanh toán lặp lại: không cộng thêm.
+    t.post(&format!("/api/billing/mock-pay/{order}"), Some(&b), json!({})).await;
+    assert_eq!(t.get("/api/license", Some(&a)).await.body["expires"], la["expires"]);
+    let info = t.get("/api/me/referral", Some(&a)).await.body;
+    assert_eq!((info["invited"].as_i64(), info["rewarded"].as_i64(), info["earnedDays"].as_i64()), (Some(1), Some(1), Some(30)));
+}
+
+// ---------------------------------------------------------------- mã giảm giá / tặng thêm ngày, flash sale, win-back
+
+impl T {
+    /// Số lượt đã tính của mã (`promo_codes.used_count`).
+    async fn used(&self, code: &str) -> i64 {
+        let code = code.to_string();
+        self.state
+            .db
+            .call(move |c| Ok(c.query_row("SELECT used_count FROM promo_codes WHERE code = ?1", [&code], |r| r.get(0))?))
+            .await
+            .unwrap()
+    }
+
+    /// Mua gói (kèm mã tuỳ chọn) rồi thanh toán giả; trả mã đơn.
+    async fn buy(&self, tok: &str, plan: &str, promo: Option<&str>) -> i64 {
+        let r = self.post("/api/billing/checkout", Some(tok), json!({ "plan": plan, "promo": promo })).await;
+        assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+        let code = r.body["orderCode"].as_i64().unwrap();
+        assert_eq!(self.post(&format!("/api/billing/mock-pay/{code}"), Some(tok), json!({})).await.status, StatusCode::OK);
+        code
+    }
+}
+
+fn checkout_promos(now: i64) -> Value {
+    json!([
+        { "code": "NAM20", "kind": "percent", "value": 20, "plans": ["pro_year"] },
+        { "code": "GIAM20K", "kind": "amount", "value": 20000 },
+        { "code": "GIAMSAU", "kind": "amount", "value": 500000 },
+        { "code": "MOI10", "kind": "percent", "value": 10, "firstPurchaseOnly": true },
+        { "code": "TANG90", "kind": "bonus", "value": 90 },
+        { "code": "MOT", "kind": "percent", "value": 15, "maxUses": 1 },
+        { "code": "SAU", "kind": "percent", "value": 10, "startsAt": now + 86_400_000 },
+        { "code": "TET", "days": 30 }
+    ])
+}
+
+#[tokio::test]
+async fn discount_codes_quote_checkout_and_count_on_payment() {
+    let t = setup();
+    let mut rel = release("v1");
+    rel["promoCodes"] = checkout_promos(t.state.now());
+    let r = t.publish(CONTENT_TOKEN, rel).await;
+    assert_eq!((r.status, r.body["promoCodes"].as_i64()), (StatusCode::OK, Some(8)), "{:?}", r.body);
+    let a = t.login("discount-a@example.com").await;
+
+    // Báo giá không mã: không cần đăng nhập. Có mã: cần đăng nhập.
+    let q = t.post("/api/billing/quote", None, json!({ "plan": "pro_year" })).await;
+    assert_eq!(q.status, StatusCode::OK, "{:?}", q.body);
+    assert_eq!((q.body["amount"].as_i64(), q.body["original"].as_i64(), &q.body["sale"], &q.body["code"]), (Some(399000), Some(399000), &Value::Null, &Value::Null));
+    assert_eq!(t.post("/api/billing/quote", None, json!({ "plan": "pro_year", "code": "NAM20" })).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(t.post("/api/billing/quote", None, json!({ "plan": "pro_week" })).await.status, StatusCode::BAD_REQUEST);
+
+    // Giảm %: 20 % của 399.000 = 79.800.
+    let q = t.post("/api/billing/quote", Some(&a), json!({ "plan": "pro_year", "code": " nam20 " })).await;
+    assert_eq!(q.status, StatusCode::OK, "{:?}", q.body);
+    assert_eq!((q.body["amount"].as_i64(), q.body["discount"].as_i64()), (Some(319200), Some(79800)));
+    assert_eq!(q.body["code"], json!({ "code": "NAM20", "kind": "percent", "value": 20, "applied": true }));
+    // Giảm tiền; không xuống dưới 1.000 đ.
+    let q = t.post("/api/billing/quote", Some(&a), json!({ "plan": "pro_month", "code": "GIAM20K" })).await;
+    assert_eq!((q.body["amount"].as_i64(), q.body["discount"].as_i64()), (Some(79000), Some(20000)));
+    let q = t.post("/api/billing/quote", Some(&a), json!({ "plan": "pro_month", "code": "GIAMSAU" })).await;
+    assert_eq!((q.body["amount"].as_i64(), q.body["discount"].as_i64()), (Some(1000), Some(98000)));
+
+    // Lỗi có mã máy đọc.
+    let err = |r: Res| (r.status, r.body["code"].as_str().unwrap_or_default().to_string());
+    let bad = StatusCode::BAD_REQUEST;
+    let r = t.post("/api/billing/quote", Some(&a), json!({ "plan": "pro_month", "code": "NAM20" })).await;
+    assert_eq!(r.body["plans"], json!(["pro_year"]));
+    assert_eq!(err(r), (bad, "promo_wrong_plan".into()));
+    let r = t.post("/api/billing/quote", Some(&a), json!({ "plan": "pro_lifetime", "code": "TANG90" })).await;
+    assert_eq!(err(r), (bad, "promo_wrong_plan".into()), "mã tặng ngày không áp cho trọn đời");
+    let r = t.post("/api/billing/quote", Some(&a), json!({ "plan": "pro_year", "code": "TET" })).await;
+    assert_eq!(err(r), (bad, "promo_redeem_only".into()));
+    let r = t.post("/api/billing/checkout", Some(&a), json!({ "plan": "pro_year", "promo": "TET" })).await;
+    assert_eq!(err(r), (bad, "promo_redeem_only".into()), "checkout cũng kiểm tra");
+    let r = t.post("/api/billing/quote", Some(&a), json!({ "plan": "pro_year", "code": "SAU" })).await;
+    assert!(r.body["startsAt"].is_number());
+    assert_eq!(err(r), (bad, "promo_not_started".into()));
+    let r = t.post("/api/billing/quote", Some(&a), json!({ "plan": "pro_year", "code": "KHONGCO" })).await;
+    assert_eq!(err(r), (bad, "promo_not_found".into()));
+    let r = t.post("/api/license/redeem", Some(&a), json!({ "code": "NAM20" })).await;
+    assert_eq!(err(r), (bad, "promo_checkout_only".into()));
+    assert_eq!(t.get("/api/license", Some(&a)).await.body["plan"], "free");
+
+    // Tạo đơn kèm mã: máy chủ tự tính giá, mô tả PayOS không đổi; chưa thanh toán thì chưa tính lượt.
+    let r = t.post("/api/billing/checkout", Some(&a), json!({ "plan": "pro_year", "promo": "nam20" })).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!((r.body["amount"].as_i64(), r.body["original"].as_i64(), r.body["discount"].as_i64()), (Some(319200), Some(399000), Some(79800)));
+    assert_eq!((r.body["promoCode"].as_str(), r.body["description"].as_str()), (Some("NAM20"), Some("PiEm Pro 1 nam")));
+    let first = r.body["orderCode"].as_i64().unwrap();
+    assert_eq!(t.used("NAM20").await, 0);
+    // Tạo lại đơn (vd đơn cũ hết hạn) vẫn được.
+    let second = t.post("/api/billing/checkout", Some(&a), json!({ "plan": "pro_year", "promo": "NAM20" })).await.body["orderCode"].as_i64().unwrap();
+    assert_eq!(t.get(&format!("/api/billing/orders/{second}"), Some(&a)).await.body["promoCode"], "NAM20");
+
+    // Thanh toán → tính một lượt; webhook lặp lại / đơn thứ hai cùng mã cũng được trả → không tính thêm.
+    t.post(&format!("/api/billing/mock-pay/{first}"), Some(&a), json!({})).await;
+    assert_eq!(t.used("NAM20").await, 1);
+    t.post(&format!("/api/billing/mock-pay/{first}"), Some(&a), json!({})).await;
+    t.post(&format!("/api/billing/mock-pay/{second}"), Some(&a), json!({})).await;
+    assert_eq!(t.used("NAM20").await, 1);
+    let order_of: Option<i64> = t
+        .state
+        .db
+        .call(|c| Ok(c.query_row("SELECT order_code FROM promo_redemptions WHERE code = 'NAM20'", [], |r| r.get(0))?))
+        .await
+        .unwrap();
+    assert_eq!(order_of, Some(first));
+    let r = t.post("/api/billing/quote", Some(&a), json!({ "plan": "pro_year", "code": "NAM20" })).await;
+    assert_eq!(err(r), (bad, "promo_already_used".into()));
+
+    // Chỉ lần mua đầu: a đã có đơn thanh toán; tài khoản mới thì được.
+    let r = t.post("/api/billing/quote", Some(&a), json!({ "plan": "pro_month", "code": "MOI10" })).await;
+    assert_eq!(err(r), (bad, "promo_first_purchase_only".into()));
+    let b = t.login("discount-b@example.com").await;
+    let r = t.post("/api/billing/quote", Some(&b), json!({ "plan": "pro_month", "code": "MOI10" })).await;
+    assert_eq!((r.status, r.body["amount"].as_i64()), (StatusCode::OK, Some(89100)));
+
+    // Hết lượt: chỉ đơn đã thanh toán mới tính; đơn đã trả tiền không bao giờ bị từ chối (có thể vượt nhẹ).
+    let c = t.login("discount-c@example.com").await;
+    let d = t.login("discount-d@example.com").await;
+    let ob = t.post("/api/billing/checkout", Some(&b), json!({ "plan": "pro_month", "promo": "MOT" })).await.body["orderCode"].as_i64().unwrap();
+    let oc = t.post("/api/billing/checkout", Some(&c), json!({ "plan": "pro_month", "promo": "MOT" })).await.body["orderCode"].as_i64().unwrap();
+    t.post(&format!("/api/billing/mock-pay/{ob}"), Some(&b), json!({})).await;
+    assert_eq!(t.used("MOT").await, 1);
+    let r = t.post("/api/billing/quote", Some(&d), json!({ "plan": "pro_month", "code": "MOT" })).await;
+    assert_eq!(err(r), (bad, "promo_used_up".into()));
+    t.post(&format!("/api/billing/mock-pay/{oc}"), Some(&c), json!({})).await;
+    assert_eq!(t.get(&format!("/api/billing/orders/{oc}"), Some(&c)).await.body["status"], "paid");
+    assert_eq!(t.used("MOT").await, 2);
+}
+
+#[tokio::test]
+async fn bonus_code_adds_days_and_refund_takes_them_back() {
+    const ADMIN: &str = "admin-token-for-tests-0123456789";
+    let t = setup_with(|c| c.admin_token = Some(ADMIN.into()));
+    let mut rel = release("v1");
+    rel["promoCodes"] = checkout_promos(t.state.now());
+    t.publish(CONTENT_TOKEN, rel).await;
+    let tok = t.login("bonus@example.com").await;
+    let day = 86_400_000;
+
+    t.buy(&tok, "pro_month", None).await;
+    let after_month = t.get("/api/license", Some(&tok)).await.body["expires"].as_i64().unwrap();
+    let r = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_year", "promo": "TANG90" })).await;
+    assert_eq!((r.body["amount"].as_i64(), r.body["bonusDays"].as_i64(), r.body["promoCode"].as_str()), (Some(399000), Some(90), Some("TANG90")));
+    let year = r.body["orderCode"].as_i64().unwrap();
+    t.post(&format!("/api/billing/mock-pay/{year}"), Some(&tok), json!({})).await;
+    let lic = t.get("/api/license", Some(&tok)).await.body;
+    assert_eq!(lic["expires"].as_i64().unwrap(), after_month + (365 + 90) * day, "gói năm + 90 ngày tặng");
+    assert_eq!(t.used("TANG90").await, 1);
+    let orders = t.get("/api/billing/orders", Some(&tok)).await.body;
+    assert_eq!(orders[0]["bonusDays"], 90);
+
+    // Hoàn đơn năm → trừ cả 365 + 90 ngày, còn đúng phần của gói tháng.
+    let r = t.post(&format!("/api/admin/orders/{year}/refund"), Some(ADMIN), json!({})).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(t.get("/api/license", Some(&tok)).await.body["expires"].as_i64().unwrap(), after_month);
+}
+
+#[tokio::test]
+async fn flash_sale_window_and_no_stacking_with_codes() {
+    let t = setup();
+    let now = t.state.now();
+    let hour = 3_600_000;
+
+    // Sale sai → 400.
+    let mut bad = release("v0");
+    bad["prices"] = json!({ "proMonth": 99000, "proYear": 399000, "proLifetime": 999000, "salePercent": 95 });
+    assert_eq!(t.publish(CONTENT_TOKEN, bad).await.status, StatusCode::BAD_REQUEST);
+    let mut bad = release("v0");
+    bad["prices"] = json!({ "proMonth": 99000, "proYear": 399000, "proLifetime": 999000, "saleYear": 399000 });
+    assert_eq!(t.publish(CONTENT_TOKEN, bad).await.status, StatusCode::BAD_REQUEST, "giá sale phải thấp hơn giá thường");
+    let mut bad = release("v0");
+    bad["prices"] = json!({ "proMonth": 99000, "proYear": 399000, "proLifetime": 999000, "saleLabel": "BF" });
+    assert_eq!(t.publish(CONTENT_TOKEN, bad).await.status, StatusCode::BAD_REQUEST, "nhãn mà không có giá sale");
+
+    // Black Friday: 30 % mọi gói, riêng gói năm 249.000 đ, trong [now + 1h, now + 2h).
+    let mut rel = release("v1");
+    rel["prices"] = json!({
+        "proMonth": 99000, "proYear": 399000, "proLifetime": 999000,
+        "salePercent": 30, "saleYear": 249000, "saleStartsAt": now + hour, "saleEndsAt": now + 2 * hour, "saleLabel": "Black Friday"
+    });
+    rel["promoCodes"] = json!([
+        { "code": "NUA", "kind": "percent", "value": 50 },
+        { "code": "MUOI", "kind": "percent", "value": 10 },
+        { "code": "TANG30", "kind": "bonus", "value": 30 }
+    ]);
+    let r = t.publish(CONTENT_TOKEN, rel).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let plans = t.get("/api/billing/plans", None).await.body;
+    assert_eq!((plans["plans"][0]["amount"].as_i64(), &plans["plans"][0]["sale"]), (Some(99000), &Value::Null), "chưa tới giờ sale");
+
+    t.state.advance_clock(hour + 1000);
+    let plans = t.get("/api/billing/plans", None).await.body;
+    assert_eq!(plans["plans"][0], json!({ "id": "pro_month", "amount": 69300, "original": 99000, "days": 30, "sale": { "label": "Black Friday", "endsAt": now + 2 * hour } }));
+    assert_eq!(plans["plans"][1]["amount"], 249000);
+    assert_eq!(plans["plans"][2]["amount"], 699300);
+
+    let tok = t.login("sale@example.com").await;
+    let r = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_month" })).await;
+    assert_eq!((r.body["amount"].as_i64(), r.body["original"].as_i64(), r.body["discount"].as_i64()), (Some(69300), Some(99000), Some(0)));
+    // Mã 50 % tốt hơn sale → giá theo mã (trên giá thường), không còn sale.
+    let q = t.post("/api/billing/quote", Some(&tok), json!({ "plan": "pro_month", "code": "NUA" })).await.body;
+    assert_eq!((q["amount"].as_i64(), q["discount"].as_i64(), &q["sale"], &q["code"]["applied"]), (Some(49500), Some(49500), &Value::Null, &json!(true)));
+    // Mã 10 % kém hơn sale → giá sale, mã không áp và không bị tính lượt khi thanh toán.
+    let q = t.post("/api/billing/quote", Some(&tok), json!({ "plan": "pro_month", "code": "MUOI" })).await.body;
+    assert_eq!((q["amount"].as_i64(), q["discount"].as_i64(), &q["code"]["applied"]), (Some(69300), Some(0), &json!(false)));
+    assert_eq!(q["sale"]["label"], "Black Friday");
+    let r = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_month", "promo": "MUOI" })).await;
+    assert_eq!((r.body["amount"].as_i64(), &r.body["promoCode"]), (Some(69300), &Value::Null));
+    let o = r.body["orderCode"].as_i64().unwrap();
+    t.post(&format!("/api/billing/mock-pay/{o}"), Some(&tok), json!({})).await;
+    assert_eq!(t.used("MUOI").await, 0);
+    // Mã tặng ngày cộng được với sale.
+    let q = t.post("/api/billing/quote", Some(&tok), json!({ "plan": "pro_year", "code": "TANG30" })).await.body;
+    assert_eq!((q["amount"].as_i64(), q["bonusDays"].as_i64()), (Some(249000), Some(30)));
+
+    // Hết giờ sale → giá thường.
+    t.state.advance_clock(hour);
+    let plans = t.get("/api/billing/plans", None).await.body;
+    assert_eq!((plans["plans"][1]["amount"].as_i64(), &plans["plans"][1]["sale"]), (Some(399000), &Value::Null));
+    let r = t.post("/api/billing/checkout", Some(&tok), json!({ "plan": "pro_year" })).await;
+    assert_eq!(r.body["amount"], 399000);
+}
+
+#[tokio::test]
+async fn promo_code_validation_in_release() {
+    let t = setup();
+    for (bad, why) in [
+        (json!([{ "code": "A1B", "kind": "percent", "value": 95 }]), "% > 90"),
+        (json!([{ "code": "A1B", "kind": "percent" }]), "thiếu giá trị"),
+        (json!([{ "code": "A1B", "kind": "amount", "value": 500 }]), "giảm dưới 1.000 đ"),
+        (json!([{ "code": "A1B", "kind": "bonus", "value": 30, "plans": ["pro_lifetime"] }]), "tặng ngày cho trọn đời"),
+        (json!([{ "code": "A1B", "kind": "days", "days": 30, "value": 10 }]), "mã ngày kèm giá trị"),
+        (json!([{ "code": "A1B", "kind": "days", "firstPurchaseOnly": true }]), "điều kiện mua cho mã ngày"),
+        (json!([{ "code": "A1B", "kind": "free" }]), "loại lạ"),
+        (json!([{ "code": "A1B", "kind": "percent", "value": 10, "plans": ["pro_week"] }]), "gói lạ"),
+        (json!([{ "code": "A1B", "kind": "percent", "value": 10, "startsAt": 5, "expiresAt": 5 }]), "bắt đầu sau hạn"),
+    ] {
+        let mut rel = release("v1");
+        rel["promoCodes"] = bad;
+        let r = t.publish(CONTENT_TOKEN, rel).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{why}: {:?}", r.body);
+    }
+    let mut rel = release("v1");
+    rel["campaigns"] = json!([{ "id": "x", "title": "x", "content": "x", "targetPlan": "vip" }]);
+    assert_eq!(t.publish(CONTENT_TOKEN, rel).await.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn campaigns_target_trial_and_lapsed_users() {
+    let t = setup();
+    let now = t.state.now();
+    let camp = |id: &str, target: &str, priority: i64| {
+        json!({ "id": id, "title": id, "content": "x", "actionType": "upgrade", "promoCode": "QUAYLAI",
+                "targetPlan": target, "priority": priority, "startAt": now - 1000, "endAt": now + 60 * 86_400_000_i64 })
+    };
+    let mut rel = release("v1");
+    rel["campaigns"] = json!([camp("winback", "lapsed", 30), camp("trial-end", "trial", 20)]);
+    let r = t.publish(CONTENT_TOKEN, rel).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let active = |tok: Option<String>| {
+        let t = &t;
+        async move { t.get("/api/campaigns/active", tok.as_deref()).await.body["campaign"]["id"].clone() }
+    };
+
+    assert_eq!(active(None).await, Value::Null, "khách không thuộc trial / lapsed");
+    let free = t.login("never-pro@example.com").await;
+    assert_eq!(active(Some(free.clone())).await, Value::Null, "chưa từng Pro không phải lapsed");
+    let trial = t.login("trialer@example.com").await;
+    assert_eq!(t.post("/api/license/trial", Some(&trial), json!({})).await.status, StatusCode::OK);
+    assert_eq!(active(Some(trial.clone())).await, "trial-end");
+    let pro = t.login_pro("pro-now@example.com").await;
+    assert_eq!(active(Some(pro)).await, Value::Null);
+    // Mua tháng rồi hết hạn → lapsed.
+    let buyer = t.login("buyer-lapsed@example.com").await;
+    t.buy(&buyer, "pro_month", None).await;
+    assert_eq!(active(Some(buyer.clone())).await, Value::Null);
+
+    t.state.advance_clock(31 * 86_400_000);
+    assert_eq!(active(Some(trial)).await, "winback", "dùng thử hết hạn");
+    assert_eq!(active(Some(buyer)).await, "winback", "Pro đã mua hết hạn");
+    assert_eq!(active(Some(free)).await, Value::Null);
 }

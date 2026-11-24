@@ -114,6 +114,30 @@ image mới rồi `docker compose up -d server` (migration DB chạy khi khởi 
   `AI: <mô hình> qua <base url>`. Nên đặt giới hạn chi tiêu cho workspace trong Anthropic Console.
 - `PIEM_DEV=1` trả mã đăng nhập trong phản hồi — chỉ dùng khi thử nghiệm, không bao giờ khi chạy công khai.
 
+## Thống kê ẩn danh — Umami (tuỳ chọn)
+
+Đo kênh marketing (utm_*) và phễu: xem trang → `download` → `signup` / `login` → `checkout_start` → `purchase`; trong
+app: `app_open`, `upgrade_view`, `lesson_complete`. Mã gửi: `web/src/analytics.ts` — không cookie, không email / tên /
+mã tài khoản; tôn trọng Do Not Track / GPC; người dùng app tắt ở Cài đặt → Thông tin.
+
+1. `.env` trên máy chủ: `UMAMI_DB_PASSWORD`, `UMAMI_APP_SECRET` (`openssl rand -hex 32`), thêm `analytics` vào
+   `COMPOSE_PROFILES`, rồi `docker compose up -d analytics` (lần đầu kéo image arm64 ~300 MB, tự tạo bảng).
+2. Mở bảng điều khiển: `ssh -L 3000:127.0.0.1:3000 <máy chủ>` → http://localhost:3000, đăng nhập `admin` / `umami`
+   và **đổi mật khẩu ngay**. (Muốn mở qua Internet: thêm tên miền con, vd. `piem-stats.<tên miền>` → `http://analytics:3000`
+   trong `cloudflared.yml`, nên đặt sau Cloudflare Access.)
+3. Settings → Websites → Add: tên `PiEm`, domain `piano.dainn.online` → chép **Website ID**.
+4. Build web / app với `VITE_UMAMI_WEBSITE_ID=<id>` (ghi vào `web/.env.production` để mọi lần build đều có — ID không
+   phải bí mật), deploy lại web và phát hành app. Bản build không có biến này không gửi gì.
+5. Kiểm tra: mở landing với `?utm_source=test`, xem Realtime trong Umami. Không chạy Umami thì nginx trả 204 cho
+   `/stats/api/send`, trang không báo lỗi.
+6. Ghim phiên bản image sau lần đầu: `UMAMI_IMAGE=ghcr.io/umami-software/umami:<bản đang chạy>`.
+
+**Trước khi bật** (cập nhật chính sách — `legal/privacy.*.md` hiện ghi "không đo lường / phân tích mặc định"):
+sửa mục 1 thành *"Thống kê sử dụng ẩn danh, tự vận hành (Umami trên máy chủ PiEm): không cookie, không gắn với tài
+khoản; tắt trong Cài đặt → Thông tin hoặc bật Do Not Track trên trình duyệt"*, thêm một dòng vào bảng mục 3 (sự kiện
+sử dụng, giữ 12 tháng — đặt Data retention trong Umami), đổi ngày cập nhật và báo trong app trước khi có hiệu lực
+(mục 8 của chính sách).
+
 ## Nội dung học + CMS Strapi/PostgreSQL (tuỳ chọn)
 
 Khoá học, bài học, bài hát được soạn trong **Strapi** (service `cms`) và lưu trong PostgreSQL riêng (`cms-db`). Sau khi

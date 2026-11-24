@@ -1,6 +1,6 @@
 # Điều khoản sử dụng PiEm
 
-Cập nhật: 23/11/2026
+Cập nhật: 24/11/2026
 
 Điều khoản này áp dụng khi bạn dùng ứng dụng PiEm (Windows, macOS, Android), trang web https://piano.dainn.online
 (giới thiệu, tài khoản, mua gói) và các dịch vụ máy chủ đi kèm (tài khoản, đồng bộ, chia sẻ link, nhận dạng bản nhạc
@@ -55,6 +55,11 @@ khoá tài khoản vi phạm nhiều lần.
   về gói miễn phí.
 - **Thiết bị**: một tài khoản đăng nhập tối đa 3 thiết bị cùng lúc.
 - **Mã khuyến mãi** do chúng tôi phát hành, mỗi tài khoản dùng mỗi mã một lần, không quy đổi thành tiền.
+- **Giới thiệu bạn bè**: tài khoản mới tạo qua link giới thiệu được ghi nhận người giới thiệu (một người, không tự giới
+  thiệu chính mình). Khi tài khoản đó thanh toán thành công đơn Pro đầu tiên, cả hai được cộng thêm 30 ngày Pro (nối vào
+  thời hạn đang có; gói trọn đời không cộng thêm). Mỗi người giới thiệu nhận tối đa 12 lần thưởng trong 12 tháng. Thưởng
+  không quy đổi thành tiền; chúng tôi có thể thu hồi thưởng khi đơn được hoàn tiền hoặc phát hiện gian lận (tài khoản
+  ảo, tự giới thiệu).
 - **Hoàn tiền**: hoàn 100% khi có lỗi (đã trừ tiền nhưng không kích hoạt được, thanh toán trùng, lỗi kéo dài từ phía
   PiEm) và hoàn 100% trong 7 ngày với lần mua đầu tiên của mỗi tài khoản, không cần lý do. Chi tiết và cách yêu cầu:
   [Chính sách hoàn tiền](/refund).

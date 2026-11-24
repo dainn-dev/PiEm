@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json';
 import release from '../release.config.json';
+import { seoPlugin } from './seo-plugin';
 
 // Phiên bản app (đặt bằng `node scripts/release.mjs --version x.y.z`) + mã build duy nhất mỗi lần build.
 // Bản web so mã build trong /version.json với bản đang chạy để biết đã có bản mới (xem platform/updater.ts).
@@ -29,7 +30,7 @@ function versionFile(): Plugin {
 
 // Tauri cần cổng cố định (devUrl trong tauri.conf.json).
 export default defineConfig({
-  plugins: [react(), versionFile()],
+  plugins: [react(), versionFile(), seoPlugin()],
   define: {
     __APP_VERSION__: JSON.stringify(VERSION),
     __BUILD_ID__: JSON.stringify(BUILD_ID),

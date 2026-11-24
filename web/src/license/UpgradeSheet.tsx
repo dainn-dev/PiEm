@@ -1,12 +1,14 @@
 // Bảng nâng cấp Pro: bảng so sánh Free / Pro, dùng thử 14 ngày, mua gói (PayOS / VietQR).
 import { useEffect, useState } from 'react';
-import { createCheckout, getOrder, redeemPromo, type CheckoutResponse } from '../account/api';
+import { track } from '../analytics';
+import { createCheckout, getOrder, type CheckoutResponse } from '../account/api';
 import { formatMmSs, useCountdown } from './orderTimer';
 import { checkoutQr, QrCode, TransferDetails } from './PaymentQr';
 import { t, type MsgKey } from '../i18n';
 import { IconCheck, IconCrown } from '../ui/library/icons';
 import { daysLeft, refreshLicense, startTrial, useLicense } from './entitlements';
-import { PLAN_ROWS, formatVnd, usePlans, type PlanOption } from './plans';
+import { PLAN_ROWS, usePlans, type PlanOption } from './plans';
+import { PriceTag, PromoSummary, SaleNote, usePromoCode } from './promo';
 
 export type { PlanOption } from './plans';
 
@@ -34,9 +36,22 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
   const left = useCountdown(checkout?.expiresAt);
   const isExpired = expired || left === 0;
   const qr = checkout ? checkoutQr(checkout) : null;
-  const [promoCode, setPromoCode] = useState(initialPromoCode ?? '');
-  const [promoSuccess, setPromoSuccess] = useState<string | null>(null);
-  const [promoBusy, setPromoBusy] = useState(false);
+  // Mã ưu đãi (điền sẵn từ chiến dịch): giảm giá / tặng thêm ngày → giá mới, gửi kèm khi tạo đơn; mã tặng ngày → đổi ngay.
+  const promo = usePromoCode({
+    plan: selectedPlan,
+    signedIn: lic.signedIn,
+    initialCode: initialPromoCode,
+    onRedeemed: async () => {
+      await refreshLicense();
+      setTimeout(() => {
+        onClose();
+        onUnlocked?.();
+      }, 1500);
+    },
+    onNeedSignIn: () => onSignIn?.(),
+  });
+
+  useEffect(() => track('upgrade_view'), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -51,6 +66,7 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
       try {
         const order = await getOrder(checkout.orderCode);
         if (order.status === 'paid') {
+          track('purchase', { plan: selectedPlan, where: 'app' });
           setPaidSuccess(true);
           await refreshLicense();
           window.clearInterval(interval);
@@ -100,36 +116,14 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
     setBusy(true);
     setError(null);
     try {
-      const res = await createCheckout(selectedPlan);
+      const res = await createCheckout(selectedPlan, promo.checkoutCode);
+      track('checkout_start', { plan: selectedPlan, where: 'app', ...(res.promoCode ? { promo: res.promoCode } : {}) });
       setExpired(false);
       setCheckout(res);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
-    }
-  };
-
-  const handleRedeemPromo = async () => {
-    if (!promoCode.trim()) return;
-    if (!lic.signedIn) {
-      onSignIn?.();
-      return;
-    }
-    setPromoBusy(true);
-    setError(null);
-    try {
-      const res = await redeemPromo(promoCode.trim());
-      setPromoSuccess(res.message);
-      await refreshLicense();
-      setTimeout(() => {
-        onClose();
-        onUnlocked?.();
-      }, 1500);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setPromoBusy(false);
     }
   };
 
@@ -176,8 +170,9 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                 <div className="lib-checkout-card">
                   <h3>{checkout.description}</h3>
                   <div className="lib-checkout-amount">
-                    {checkout.amount.toLocaleString('vi-VN')} đ
+                    <PriceTag price={checkout.amount} original={checkout.original} />
                   </div>
+                  {(checkout.bonusDays ?? 0) > 0 && <p className="lib-checkout-note">{t('+{n} ngày Pro tặng thêm', { n: checkout.bonusDays ?? 0 })}</p>}
                   <div className="lib-checkout-qr">
                     <QrCode text={qr} size={220} />
                   </div>
@@ -208,11 +203,14 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
             {/* Chọn gói thanh toán */}
             {lic.plan !== 'pro' && (
               <div className="lib-plan-picks">
-                {plans.map((p) => [p.id, t(p.name), formatVnd(p.price), p.badge ?? null] as const).map(([id, name, price, badge]) => (
-                  <button key={id} type="button" className={`lib-plan-pick${selectedPlan === id ? ' on' : ''}`} aria-pressed={selectedPlan === id} onClick={() => setSelectedPlan(id)}>
-                    {badge && <span className="lib-plan-save">{badge}</span>}
-                    <span className="lib-plan-pick-name">{name}</span>
-                    <b className="lib-plan-pick-price">{price}</b>
+                {plans.map((p) => (
+                  <button key={p.id} type="button" className={`lib-plan-pick${selectedPlan === p.id ? ' on' : ''}`} aria-pressed={selectedPlan === p.id} onClick={() => setSelectedPlan(p.id)}>
+                    {p.badge && <span className="lib-plan-save">{p.badge}</span>}
+                    <span className="lib-plan-pick-name">{t(p.name)}</span>
+                    <b className="lib-plan-pick-price">
+                      <PriceTag price={p.price} original={p.original} />
+                    </b>
+                    {p.sale && <SaleNote sale={p.sale} className="lib-sale-note" />}
                   </button>
                 ))}
               </div>
@@ -223,23 +221,27 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                 <input
                   type="text"
                   placeholder={t('Nhập mã ưu đãi / Gift code…')}
-                  value={promoCode}
-                  onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                  value={promo.input}
+                  onChange={(e) => promo.setInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && void promo.apply()}
                   className="lib-promo-input"
                 />
-                <button
-                  type="button"
-                  className="lib-btn"
-                  disabled={promoBusy || !promoCode.trim()}
-                  onClick={() => void handleRedeemPromo()}
-                >
-                  {promoBusy ? '…' : t('Kích hoạt')}
-                </button>
+                {promo.quote ? (
+                  <button type="button" className="lib-btn" onClick={promo.clear}>
+                    {t('Bỏ mã')}
+                  </button>
+                ) : (
+                  <button type="button" className="lib-btn" disabled={promo.busy || !promo.input.trim()} onClick={() => void promo.apply()}>
+                    {promo.busy ? '…' : t('Áp dụng')}
+                  </button>
+                )}
               </div>
             )}
-            {promoSuccess && (
+            {lic.plan !== 'pro' && promo.quote && <PromoSummary quote={promo.quote} className="lib-promo-sum" />}
+            {promo.error && <p className="lib-plan-note error">{promo.error}</p>}
+            {promo.success && (
               <div className="lib-promo-ok">
-                ✓ {promoSuccess}
+                ✓ {promo.success}
               </div>
             )}
 

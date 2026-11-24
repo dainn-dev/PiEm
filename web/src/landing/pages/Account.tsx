@@ -5,7 +5,9 @@ import { getLang, t, type MsgKey } from '../../i18n';
 import { daysLeft, useLicense } from '../../license/entitlements';
 import { formatVnd, planLabel, PLANS, type PlanOption } from '../../license/plans';
 import { PasswordSettings, ResetPasswordForm, SignInForm } from '../../ui/SignInForm';
+import { ReferralCard } from '../../ui/ReferralCard';
 import { CheckoutPanel } from '../Checkout';
+import { AccountDataSection } from '../DeleteAccount';
 import { Link, navigate, useQuery } from '../router';
 import { PrimaryDownload } from '../parts';
 
@@ -97,6 +99,9 @@ export function AccountPage() {
             <p className="lp-lead lp-lead-sm">
               {t('Một tài khoản cho web và app: gói Pro, tiến độ học và bài sáng tác được đồng bộ trên tối đa 3 thiết bị.')}
             </p>
+            {query.get('deleted') === '1' && (
+              <p className="lp-msg ok">{t('Đã xoá tài khoản và dữ liệu trên máy chủ. Cảm ơn bạn đã dùng PiEm.')}</p>
+            )}
             {session.linkResult === 'expired' && <p className="lp-msg bad">{t('Link đăng nhập đã hết hạn hoặc đã dùng — hãy xin mã mới.')}</p>}
           </div>
           <div className="lp-card lp-auth-card">
@@ -158,9 +163,13 @@ export function AccountPage() {
             <h3>{t('Mật khẩu')}</h3>
             <PasswordSettings />
             <hr />
+            <ReferralCard variant="landing" />
+            <hr />
             <button type="button" className="lp-btn lp-btn-ghost" disabled={busy} onClick={() => void doSignOut()}>
               {t('Đăng xuất')}
             </button>
+            <hr />
+            <AccountDataSection email={user.email} />
           </aside>
         </div>
       </section>

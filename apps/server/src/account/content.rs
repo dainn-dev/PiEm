@@ -18,9 +18,13 @@
 //! nhất — máy chủ không còn API sửa hai thứ này):
 //! - `campaigns`: chiến dịch / popup khuyến mãi → bảng `campaigns` (`created_by = 'cms'`).
 //! - `promoCodes`: mã khuyến mãi → bảng `promo_codes` (giữ `used_count`, lịch sử đổi mã). Không ghi vào `content/` của repo
-//!   (mã là bí mật) — chỉ `cms.mjs release` (kéo thẳng từ Strapi) gửi lên.
-//! - `prices`: bảng giá Pro (`{ proMonth, proYear, proLifetime }`, đồng; mục "Bảng giá" trong Strapi) → `<content_dir>/
-//!   prices.json`, dùng khi tạo đơn và ở `GET /api/billing/plans`. Chưa có → giá mặc định (`billing::DEFAULT_PRICES`).
+//!   (mã là bí mật) — chỉ `cms.mjs release` (kéo thẳng từ Strapi) gửi lên. Mỗi mã `{ code, kind?, days?, value?, plans?,
+//!   firstPurchaseOnly?, maxUses?, startsAt?, expiresAt? }` — loại và điều kiện xem `promo.rs`.
+//! - `prices`: bảng giá Pro (`{ proMonth, proYear, proLifetime }`, đồng; mục "Bảng giá" trong Strapi; kèm flash sale tuỳ
+//!   chọn `salePercent`, `saleMonth` / `saleYear` / `saleLifetime`, `saleStartsAt`, `saleEndsAt`, `saleLabel`) →
+//!   `<content_dir>/prices.json`, dùng khi tạo đơn và ở `GET /api/billing/plans`. Chưa có → giá mặc định
+//!   (`billing::DEFAULT_PRICES`).
+//! - Chiến dịch: `targetPlan` ∈ `all` · `free_only` (mặc định) · `trial` · `lapsed`; sai → 400.
 //!
 //! Danh sách có mặt = đầy đủ: chiến dịch CMS không còn trong danh sách → tắt (`active = 0`); mã CMS không còn → hết hạn
 //! ngay (không xoá, để lịch sử đổi mã chặn đổi lại). Khoá vắng mặt → giữ nguyên dữ liệu cũ. Dữ liệu sai → 400, không
@@ -108,18 +112,42 @@ struct ReleaseIn<'a> {
 pub struct PromoPublishRow {
     pub code: String,
     pub plan: Option<String>,
-    /// Số ngày Pro (None = không hết hạn).
+    /// Loại mã: `days` (mặc định) · `percent` · `amount` · `bonus` (xem `promo.rs`).
+    pub kind: Option<String>,
+    /// Mã `days`: số ngày Pro (None = không hết hạn).
     pub days: Option<i64>,
+    /// `percent`: % giảm (1–90) · `amount`: số đồng giảm · `bonus`: số ngày tặng thêm.
+    pub value: Option<i64>,
+    /// Gói được áp (`pro_month` / `pro_year` / `pro_lifetime`); None / rỗng = mọi gói.
+    pub plans: Option<Vec<String>>,
+    /// Chỉ cho tài khoản chưa có đơn đã thanh toán.
+    pub first_purchase_only: Option<bool>,
     /// 0 / None = không giới hạn lượt.
     pub max_uses: Option<i64>,
+    /// Bắt đầu dùng được (ms epoch).
+    pub starts_at: Option<i64>,
     /// Hạn dùng mã (ms epoch).
     pub expires_at: Option<i64>,
 }
 
-/// Mã khuyến mãi đã chuẩn hoá: (code, plan, days, max_uses, expires_at).
-type PromoRow = (String, String, Option<i64>, i64, Option<i64>);
+/// Mã khuyến mãi đã chuẩn hoá.
+#[derive(Debug, PartialEq)]
+struct PromoRow {
+    code: String,
+    plan: String,
+    kind: &'static str,
+    days: Option<i64>,
+    value: Option<i64>,
+    /// "pro_month,pro_year" (None = mọi gói).
+    plans: Option<String>,
+    first_purchase_only: bool,
+    max_uses: i64,
+    starts_at: Option<i64>,
+    expires_at: Option<i64>,
+}
 
 fn check_promos(rows: Vec<PromoPublishRow>) -> Result<Vec<PromoRow>, String> {
+    use super::promo::{Kind, PLAN_IDS};
     let mut seen = std::collections::HashSet::new();
     rows.into_iter()
         .map(|r| {
@@ -134,16 +162,103 @@ fn check_promos(rows: Vec<PromoPublishRow>) -> Result<Vec<PromoRow>, String> {
             if plan != "pro" {
                 return Err(format!("mã {code}: gói phải là pro"));
             }
-            if r.days.is_some_and(|d| !(1..=3650).contains(&d)) {
-                return Err(format!("mã {code}: số ngày phải từ 1 tới 3650"));
-            }
+            let kind_s = r.kind.as_deref().map(str::trim).filter(|k| !k.is_empty()).unwrap_or("days");
+            let kind = Kind::parse(kind_s)
+                .ok_or_else(|| format!("mã {code}: loại mã \"{kind_s}\" không hợp lệ (days / percent / amount / bonus)"))?;
             let max_uses = r.max_uses.unwrap_or(0);
             if max_uses < 0 {
                 return Err(format!("mã {code}: số lượt không được âm"));
             }
-            Ok((code, plan, r.days, max_uses, r.expires_at))
+            if let (Some(s), Some(e)) = (r.starts_at, r.expires_at)
+                && s >= e
+            {
+                return Err(format!("mã {code}: thời gian bắt đầu phải trước hạn dùng"));
+            }
+            let mut plans: Vec<String> = Vec::new();
+            for p in r.plans.unwrap_or_default() {
+                let p = p.trim().to_string();
+                if p.is_empty() || plans.contains(&p) {
+                    continue;
+                }
+                if !PLAN_IDS.contains(&p.as_str()) {
+                    return Err(format!("mã {code}: gói áp dụng \"{p}\" không hợp lệ (pro_month / pro_year / pro_lifetime)"));
+                }
+                plans.push(p);
+            }
+            let first = r.first_purchase_only.unwrap_or(false);
+            let value = match kind {
+                Kind::Days => {
+                    if r.days.is_some_and(|d| !(1..=3650).contains(&d)) {
+                        return Err(format!("mã {code}: số ngày phải từ 1 tới 3650"));
+                    }
+                    if r.value.is_some() {
+                        return Err(format!("mã {code}: mã tặng ngày (days) dùng trường \"Số ngày Pro\", bỏ trống \"Giá trị\""));
+                    }
+                    if !plans.is_empty() || first {
+                        return Err(format!(
+                            "mã {code}: điều kiện gói / lần mua đầu chỉ áp cho mã khi mua (percent / amount / bonus), không cho mã tặng ngày"
+                        ));
+                    }
+                    None
+                }
+                Kind::Percent => match r.value {
+                    Some(v) if (1..=90).contains(&v) => Some(v),
+                    v => return Err(format!("mã {code}: mã giảm % cần giá trị từ 1 tới 90 (đang là {v:?})")),
+                },
+                Kind::Amount => match r.value {
+                    Some(v) if (1_000..=100_000_000).contains(&v) => Some(v),
+                    v => return Err(format!("mã {code}: mã giảm tiền cần giá trị từ 1.000 tới 100.000.000 đ (đang là {v:?})")),
+                },
+                Kind::Bonus => {
+                    let v = match r.value {
+                        Some(v) if (1..=3650).contains(&v) => v,
+                        v => return Err(format!("mã {code}: mã tặng thêm ngày cần giá trị từ 1 tới 3650 ngày (đang là {v:?})")),
+                    };
+                    if plans.iter().any(|p| p == "pro_lifetime") {
+                        return Err(format!("mã {code}: mã tặng thêm ngày không áp cho gói trọn đời"));
+                    }
+                    if plans.is_empty() {
+                        plans = vec!["pro_month".into(), "pro_year".into()];
+                    }
+                    Some(v)
+                }
+            };
+            if kind != Kind::Days && r.days.is_some() {
+                return Err(format!("mã {code}: trường \"Số ngày Pro\" chỉ dùng cho mã tặng ngày (days) — dùng \"Giá trị\""));
+            }
+            Ok(PromoRow {
+                code,
+                plan,
+                kind: kind.as_str(),
+                days: r.days,
+                value,
+                plans: (!plans.is_empty()).then(|| plans.join(",")),
+                first_purchase_only: first,
+                max_uses,
+                starts_at: r.starts_at,
+                expires_at: r.expires_at,
+            })
         })
         .collect()
+}
+
+/// Đối tượng chiến dịch: mọi người · chỉ chưa có Pro · đang dùng thử · đã từng Pro / dùng thử nay hết (win-back).
+pub const CAMPAIGN_TARGETS: [&str; 4] = ["all", "free_only", "trial", "lapsed"];
+
+fn check_campaigns(rows: &[CampaignPublishRow]) -> Result<(), String> {
+    for c in rows {
+        if let Some(t) = c.target_plan.as_deref()
+            && !CAMPAIGN_TARGETS.contains(&t)
+        {
+            return Err(format!("chiến dịch {}: đối tượng \"{t}\" không hợp lệ (all / free_only / trial / lapsed)", c.id));
+        }
+        if let Some(a) = c.action_type.as_deref()
+            && !["upgrade", "link", "info"].contains(&a)
+        {
+            return Err(format!("chiến dịch {}: hành động \"{a}\" không hợp lệ (upgrade / link / info)", c.id));
+        }
+    }
+    Ok(())
 }
 
 #[derive(Deserialize, Debug)]
@@ -271,6 +386,17 @@ fn parse_release(raw: &[u8]) -> Result<Release, String> {
     Ok(Release { version: head.version, catalog: Bytes::copy_from_slice(rel.catalog.get().as_bytes()), packs })
 }
 
+/// Ghi chú sale cho log ("" nếu không có sale).
+fn sale_note(p: &super::billing::Prices) -> String {
+    if p.sale_percent.is_none() && p.sale_month.is_none() && p.sale_year.is_none() && p.sale_lifetime.is_none() {
+        return String::new();
+    }
+    format!(
+        " · sale {:?} ({:?}% / {:?} / {:?} / {:?}) {:?} → {:?}",
+        p.sale_label, p.sale_percent, p.sale_month, p.sale_year, p.sale_lifetime, p.sale_starts_at, p.sale_ends_at
+    )
+}
+
 fn release_path(dir: &Path) -> PathBuf {
     dir.join("release.json")
 }
@@ -297,7 +423,7 @@ impl ContentStore {
         match std::fs::read(prices_path(dir)) {
             Ok(raw) => match serde_json::from_slice::<super::billing::Prices>(&raw).map_err(|e| e.to_string()).and_then(|p| p.check().map(|()| p)) {
                 Ok(p) => {
-                    eprintln!("bảng giá: {} / {} / {} đ (CMS)", p.pro_month, p.pro_year, p.pro_lifetime);
+                    eprintln!("bảng giá: {} / {} / {} đ (CMS){}", p.pro_month, p.pro_year, p.pro_lifetime, sale_note(&p));
                     *store.prices.write().unwrap_or_else(|e| e.into_inner()) = Some(p);
                 }
                 Err(e) => eprintln!("CẢNH BÁO: bảng giá {} hỏng ({e}) — dùng giá mặc định", prices_path(dir).display()),
@@ -310,7 +436,7 @@ impl ContentStore {
 
     /// Bảng giá đang dùng: giá CMS đã phát hành, chưa có thì giá mặc định.
     pub fn prices(&self) -> super::billing::Prices {
-        self.prices.read().unwrap_or_else(|e| e.into_inner()).unwrap_or(super::billing::DEFAULT_PRICES)
+        self.prices.read().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or(super::billing::DEFAULT_PRICES)
     }
 
     fn get(&self) -> Option<Arc<Release>> {
@@ -421,6 +547,9 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
     // Chiến dịch / mã khuyến mãi từ Strapi: đọc + kiểm tra trước khi lưu, sai thì không đổi gì.
     let extra: ReleaseIn = serde_json::from_slice(&body).map_err(|e| ApiError::bad_request(format!("Bản phát hành không hợp lệ: {e}")))?;
     let campaigns = extra.campaigns;
+    if let Some(c) = &campaigns {
+        check_campaigns(c).map_err(|e| ApiError::bad_request(format!("Bản phát hành không hợp lệ: {e}")))?;
+    }
     let promos = match extra.promo_codes {
         Some(rows) => Some(check_promos(rows).map_err(|e| ApiError::bad_request(format!("Bản phát hành không hợp lệ: {e}")))?),
         None => None,
@@ -431,6 +560,7 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
     }
     let dir = state.cfg.content_dir.clone();
     let raw = body.clone();
+    let prices_file = prices.clone();
     tokio::task::spawn_blocking(move || -> std::io::Result<()> {
         std::fs::create_dir_all(&dir)?;
         let path = release_path(&dir);
@@ -440,7 +570,7 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
             let _ = std::fs::copy(&path, dir.join("release.prev.json"));
         }
         std::fs::rename(&tmp, &path)?;
-        if let Some(p) = prices {
+        if let Some(p) = prices_file {
             let tmp = dir.join("prices.json.tmp");
             std::fs::write(&tmp, serde_json::to_vec(&p).map_err(std::io::Error::other)?)?;
             std::fs::rename(&tmp, prices_path(&dir))?;
@@ -454,9 +584,10 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
     let new_content = state.content.new_content(&rel.catalog).filter(|n| !n.is_empty());
     state.content.set(rel);
     eprintln!("nội dung: đã phát hành bản {version} ({packs} gói)");
+    let has_prices = prices.is_some();
     if let Some(p) = prices {
+        eprintln!("bảng giá: {} / {} / {} đ (CMS){}", p.pro_month, p.pro_year, p.pro_lifetime, sale_note(&p));
         *state.content.prices.write().unwrap_or_else(|e| e.into_inner()) = Some(p);
-        eprintln!("bảng giá: {} / {} / {} đ (CMS)", p.pro_month, p.pro_year, p.pro_lifetime);
     }
 
     let now = state.now();
@@ -491,7 +622,7 @@ pub async fn publish(State(state): State<AccountState>, headers: HeaderMap, body
     };
 
     Ok(Json(json!({
-        "version": version, "packs": packs, "campaigns": n_camp, "promoCodes": n_promo, "prices": prices.is_some(),
+        "version": version, "packs": packs, "campaigns": n_camp, "promoCodes": n_promo, "prices": has_prices,
         "announced": announced,
     }))
     .into_response())
@@ -539,16 +670,20 @@ fn sync_campaigns(tx: &rusqlite::Transaction<'_>, camps: Vec<CampaignPublishRow>
 /// Mã khuyến mãi CMS: thêm / cập nhật (giữ số lượt đã dùng); mã CMS không còn trong danh sách → hết hạn ngay.
 fn sync_promos(tx: &rusqlite::Transaction<'_>, promos: Vec<PromoRow>, now: i64) -> rusqlite::Result<()> {
     let mut keep = std::collections::HashSet::new();
-    for (code, plan, days, max_uses, expires_at) in promos {
+    for p in promos {
         tx.execute(
-            "INSERT INTO promo_codes (code, plan, days, max_uses, used_count, expires_at, created_at, created_by)
-             VALUES (?1, ?2, ?3, ?4, 0, ?5, ?6, 'cms')
+            "INSERT INTO promo_codes (code, plan, days, max_uses, used_count, expires_at, created_at, created_by,
+                                      kind, value, plans, first_purchase_only, starts_at)
+             VALUES (?1, ?2, ?3, ?4, 0, ?5, ?6, 'cms', ?7, ?8, ?9, ?10, ?11)
              ON CONFLICT(code) DO UPDATE SET
                 plan=excluded.plan, days=excluded.days, max_uses=excluded.max_uses,
-                expires_at=excluded.expires_at, created_by='cms'",
-            rusqlite::params![code, plan, days, max_uses, expires_at, now],
+                expires_at=excluded.expires_at, created_by='cms', kind=excluded.kind, value=excluded.value,
+                plans=excluded.plans, first_purchase_only=excluded.first_purchase_only, starts_at=excluded.starts_at",
+            rusqlite::params![
+                p.code, p.plan, p.days, p.max_uses, p.expires_at, now, p.kind, p.value, p.plans, p.first_purchase_only, p.starts_at
+            ],
         )?;
-        keep.insert(code);
+        keep.insert(p.code);
     }
     let codes: Vec<String> = tx
         .prepare("SELECT code FROM promo_codes WHERE created_by = 'cms' AND (expires_at IS NULL OR expires_at > ?1)")?

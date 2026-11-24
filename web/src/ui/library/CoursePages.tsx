@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { allLessons, courseById, courses, findLesson, setLastCourse, type Activity, type Course, type CourseId, type Lesson } from '../../learn/courses';
 import { activityProgress, courseProgress, earnedSkills, focusCourse, lessonProgress, nextLesson, type CourseProgress } from '../../learn/progress';
 import type { Trainer } from '../../learn/Trainer';
+import { track } from '../../analytics';
 import { ROLE_NAMES } from '../../learn/session';
 import { targetDone } from '../../learn/assignments';
 import { AssignmentRow, useMyAssignments } from './ClassesPage';
@@ -389,7 +390,7 @@ export function LessonPage({ nav, lessonId }: { nav: LibraryNav; lessonId: strin
     if (!found || !lp?.done || lp.doneAt) return;
     const before = courseProgress(trainer, found.course);
     const beforeAdj = { ...before, done: Math.max(0, before.done - 1), ratio: Math.max(0, before.done - 1) / before.total };
-    trainer.markLesson(found.lesson.id);
+    if (trainer.markLesson(found.lesson.id)) track('lesson_complete', { lesson: found.lesson.id, course: found.course.id });
     setCelebrate({ before: beforeAdj, after: courseProgress(trainer, found.course) });
   }, [found, lp?.done, lp?.doneAt, trainer]);
 

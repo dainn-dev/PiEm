@@ -11,6 +11,7 @@
 import { useSyncExternalStore } from 'react';
 import * as api from './api';
 import { ApiError } from './api';
+import { track } from '../analytics';
 import {
   clearSession,
   getCookieFlag,
@@ -135,7 +136,9 @@ function finishLogin(r: LoginResult): User {
 
 /** Nhập mã 6 số. Sai mã → ApiError 400 (`err.body.attemptsLeft`); hết hạn / sai quá 5 lần → ApiError 400, xin mã mới. */
 export async function signInWithCode(email: string, code: string, force = false): Promise<User> {
-  return finishLogin(await api.verifyEmailCode(email.trim(), code.trim(), force));
+  const user = await finishLogin(await api.verifyEmailCode(email.trim(), code.trim(), force));
+  track('login', { method: 'email_code' });
+  return user;
 }
 
 /** Đăng ký email + mật khẩu → máy chủ gửi mã xác nhận. */
@@ -145,7 +148,9 @@ export function signUp(email: string, password: string, name?: string, captcha?:
 
 /** Nhập mã xác nhận đăng ký → tài khoản được tạo (hoặc đặt mật khẩu cho tài khoản cũ) và đăng nhập. */
 export async function confirmSignUp(email: string, code: string, force = false): Promise<User> {
-  return finishLogin(await api.verifyEmailCode(email.trim(), code.trim(), force, { purpose: 'signup' }));
+  const user = await finishLogin(await api.verifyEmailCode(email.trim(), code.trim(), force, { purpose: 'signup' }));
+  track('signup', { method: 'password' });
+  return user;
 }
 
 export async function signInWithPassword(email: string, password: string, force = false, captcha?: string): Promise<User> {
@@ -169,7 +174,9 @@ export async function changePassword(newPassword: string, currentPassword?: stri
 
 /** Đăng nhập bằng ID token (credential) của Google Identity Services. */
 export async function signInWithGoogle(idToken: string, force = false): Promise<User> {
-  return finishLogin(await api.loginWithGoogle(idToken, force));
+  const user = await finishLogin(await api.loginWithGoogle(idToken, force));
+  track('login', { method: 'google' });
+  return user;
 }
 
 /** Đăng xuất: thu hồi phiên trên máy chủ (bỏ qua nếu mất mạng) và luôn bỏ phiên ở máy này. */

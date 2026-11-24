@@ -126,7 +126,46 @@ services:
     depends_on:
       - cms
 
+  # Thống kê ẩn danh (Umami): landing + app gửi sự kiện tới /stats/api/send → nginx → đây. Chỉ chạy khi bật profile
+  # "analytics" (COMPOSE_PROFILES=server,cms,analytics). Bảng điều khiển chỉ mở ở 127.0.0.1:3000 trên máy chủ
+  # (ssh -L 3000:127.0.0.1:3000 …) hoặc qua tunnel ở tên miền con riêng — xem README → Thống kê. Nên ghim phiên bản
+  # (UMAMI_IMAGE=ghcr.io/umami-software/umami:<bản>) sau lần chạy đầu để khỏi tự lên bản lớn.
+  analytics:
+    image: ${UMAMI_IMAGE:-ghcr.io/umami-software/umami:latest}
+    profiles: ["analytics"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:?đặt UMAMI_DB_PASSWORD trong .env}@analytics-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:?đặt UMAMI_APP_SECRET trong .env}
+      DISABLE_TELEMETRY: "1"
+      # nginx đã thay IP thật vào X-Forwarded-For (CF-Connecting-IP từ tunnel); Umami chỉ dùng IP để băm phiên / đoán quốc gia.
+      CLIENT_IP_HEADER: x-forwarded-for
+    depends_on:
+      analytics-db:
+        condition: service_healthy
+
+  analytics-db:
+    image: postgres:16-alpine
+    pull_policy: missing
+    profiles: ["analytics"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:?đặt UMAMI_DB_PASSWORD trong .env}
+    volumes:
+      - analytics-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
 volumes:
   piem-data:
   cms-postgres:
   cms-uploads:
+  analytics-postgres:

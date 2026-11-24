@@ -31,6 +31,7 @@ async fn issue_code(
     purpose: &'static str,
     password_hash: Option<String>,
     name: Option<String>,
+    referral: Option<String>,
     mail_of: impl Fn(&str, &str) -> super::mail_templates::Mail,
     link_of: impl Fn(&str) -> String,
 ) -> ApiResult<String> {
@@ -43,11 +44,11 @@ async fn issue_code(
             .db
             .call(move |c| {
                 c.execute(
-                    "INSERT INTO login_codes (email, purpose, code_hash, link_hash, expires, attempts, password_hash, name)
-                     VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?7)
+                    "INSERT INTO login_codes (email, purpose, code_hash, link_hash, expires, attempts, password_hash, name, referral)
+                     VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?7, ?8)
                      ON CONFLICT(email, purpose) DO UPDATE SET code_hash = ?3, link_hash = ?4, expires = ?5, attempts = 0,
-                         password_hash = ?6, name = ?7",
-                    params![email, purpose, ch, lh, now + CODE_TTL_MS, password_hash, name],
+                         password_hash = ?6, name = ?7, referral = COALESCE(?8, referral)",
+                    params![email, purpose, ch, lh, now + CODE_TTL_MS, password_hash, name, referral],
                 )?;
                 Ok(())
             })
@@ -99,6 +100,9 @@ pub struct SignupBody {
     name: Option<String>,
     #[serde(default)]
     captcha: Option<String>,
+    /// Mã giới thiệu (xem `referral.rs`), lưu kèm mã xác nhận.
+    #[serde(default, rename = "ref")]
+    referral: Option<String>,
 }
 
 /// `POST /api/auth/signup` — đăng ký bằng email + mật khẩu: gửi mã xác nhận; nhập mã ở
@@ -137,6 +141,7 @@ pub async fn signup(
         "signup",
         Some(hash),
         clean_name(body.name),
+        body.referral.as_deref().and_then(super::referral::normalize_code),
         |code, link| super::mail_templates::signup_code(code, link, &public),
         |token| format!("{public}/api/auth/email/link?token={}", percent_encode(token)),
     )
@@ -239,6 +244,7 @@ pub async fn forgot_password(
         &state,
         &email,
         "reset",
+        None,
         None,
         None,
         |code, link| super::mail_templates::reset_code(code, link, &public),

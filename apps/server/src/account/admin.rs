@@ -19,6 +19,7 @@ use super::auth::{AuthUser, parse_json};
 use super::error::{ApiError, ApiResult};
 use super::license::{active_plan, grant as license_grant};
 use super::limit::ClientIp;
+use super::promo::{self, PromoError, promo_error};
 
 /// Extractor bảo vệ các endpoint admin: token dịch vụ của Strapi, hoặc người dùng có email trong `PIEM_ADMIN_EMAILS`.
 /// Không phải admin → 403. `email` = người thao tác (ghi nhật ký): `cms:<email>` khi qua Strapi.
@@ -267,7 +268,8 @@ pub struct RedeemRequest {
     pub code: String,
 }
 
-/// Người dùng đổi mã nhận Pro (`POST /api/license/redeem`).
+/// Người dùng đổi mã nhận Pro (`POST /api/license/redeem`). Chỉ mã loại `days`; mã giảm giá / tặng thêm ngày →
+/// `promo_checkout_only` (xem `promo.rs`).
 pub async fn redeem_promo(
     State(state): State<AccountState>,
     user: AuthUser,
@@ -282,38 +284,18 @@ pub async fn redeem_promo(
         .db
         .call(move |c| {
             let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-            let promo: Option<(Option<i64>, i64, i64, Option<i64>)> = tx
-                .query_row(
-                    "SELECT days, max_uses, used_count, expires_at FROM promo_codes WHERE code = ?1",
-                    [&code],
-                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-                )
-                .optional()?;
-
-            let Some((days, max_uses, used_count, expires_at)) = promo else {
+            let Some(promo) = promo::load(&tx, &code)? else {
                 return Ok(Err(PromoError::NotFound));
             };
-
-            if let Some(exp) = expires_at && now >= exp {
-                return Ok(Err(PromoError::Expired(exp)));
+            // Mã giảm giá / tặng thêm ngày chỉ dùng khi thanh toán.
+            if promo.kind != promo::Kind::Days {
+                return Ok(Err(PromoError::CheckoutOnly));
             }
-            if max_uses > 0 && used_count >= max_uses {
-                return Ok(Err(PromoError::UsedUp));
+            // Đã bắt đầu, chưa hết hạn, còn lượt, tài khoản chưa dùng.
+            if let Err(e) = promo::check_common(&tx, &promo, &uid, now)? {
+                return Ok(Err(e));
             }
-
-            // Kiểm tra user đã nhập mã này chưa
-            let already: bool = tx
-                .query_row(
-                    "SELECT 1 FROM promo_redemptions WHERE code = ?1 AND user_id = ?2",
-                    params![code, uid],
-                    |_| Ok(true),
-                )
-                .optional()?
-                .unwrap_or(false);
-
-            if already {
-                return Ok(Err(PromoError::AlreadyUsed));
-            }
+            let days = promo.days;
 
             // Cập nhật lượt dùng
             tx.execute("UPDATE promo_codes SET used_count = used_count + 1 WHERE code = ?1", [&code])?;
@@ -364,36 +346,6 @@ pub async fn redeem_promo(
             }
         }))),
         Err(e) => Err(promo_error(e)),
-    }
-}
-
-enum PromoError {
-    NotFound,
-    /// Hết hạn lúc (ms).
-    Expired(i64),
-    UsedUp,
-    AlreadyUsed,
-}
-
-/// Lỗi đổi mã khuyến mãi: có `code` (`promo_not_found` | `promo_expired` + `expiredAt` | `promo_used_up` |
-/// `promo_already_used`) để app hiện câu theo ngôn ngữ; câu tiếng Việt dành cho app cũ.
-fn promo_error(e: PromoError) -> ApiError {
-    match e {
-        PromoError::NotFound => {
-            ApiError::bad_request("Mã khuyến mãi không đúng. Hãy kiểm tra lại từng ký tự (không phân biệt chữ hoa / thường).")
-                .coded("promo_not_found")
-        }
-        PromoError::Expired(at) => ApiError::bad_request(format!(
-            "Mã khuyến mãi này đã hết hạn từ ngày {}.",
-            super::mail_templates::vn_time(at, false)
-        ))
-        .coded("promo_expired")
-        .with("expiredAt", json!(at)),
-        PromoError::UsedUp => {
-            ApiError::bad_request("Mã khuyến mãi này đã hết lượt sử dụng.").coded("promo_used_up")
-        }
-        PromoError::AlreadyUsed => ApiError::bad_request("Tài khoản của bạn đã dùng mã này rồi — mỗi tài khoản chỉ dùng được một lần.")
-            .coded("promo_already_used"),
     }
 }
 

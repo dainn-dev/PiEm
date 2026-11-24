@@ -1,9 +1,13 @@
 //! Hệ thống Chiến dịch Khuyến mãi & Thông báo Popup (Campaign System).
+//!
+//! Đối tượng (`target_plan`): `all` (mọi người, kể cả khách) · `free_only` (khách + tài khoản chưa có Pro; người đang
+//! dùng thử vẫn thấy) · `trial` (đang dùng thử Pro) · `lapsed` (đã từng có Pro hoặc dùng thử, nay không còn — win-back).
+//! `trial` / `lapsed` cần đăng nhập. Chiến dịch có `promo_code` là mã giảm giá thì app điền sẵn mã vào bước thanh toán.
 
 use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -24,7 +28,7 @@ pub struct CampaignRow {
     pub action_label: String,
     pub action_url: Option<String>,
     pub promo_code: Option<String>,
-    pub target_plan: String, // "all" | "free_only"
+    pub target_plan: String, // "all" | "free_only" | "trial" | "lapsed"
     pub priority: i64,
     pub start_at: i64,
     pub end_at: i64,
@@ -54,6 +58,48 @@ fn map_campaign_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<CampaignRow> {
     })
 }
 
+/// Trạng thái của người xem để chọn chiến dịch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Audience {
+    /// Chưa đăng nhập.
+    Guest,
+    Free,
+    /// Từng có Pro / dùng thử, nay hết.
+    Lapsed,
+    Trial,
+    Pro,
+}
+
+/// Phân loại tài khoản: Pro / dùng thử còn hạn, hay Free — Free mà đã từng dùng thử, có Pro (đơn đã thanh toán, mã, cấp
+/// tay — dòng `entitlements` gói pro / trial đã hết hạn) thì là `Lapsed`.
+pub fn audience(c: &Connection, uid: &str, now: i64) -> rusqlite::Result<Audience> {
+    match active_plan(c, uid, now)? {
+        Some("pro") => return Ok(Audience::Pro),
+        Some(_) => return Ok(Audience::Trial),
+        None => {}
+    }
+    let had_entitlement = c
+        .query_row(
+            "SELECT 1 FROM entitlements WHERE user_id = ?1 AND (trial_used = 1 OR plan IN ('pro', 'trial'))",
+            [uid],
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some();
+    Ok(if had_entitlement || super::promo::has_paid_order(c, uid)? { Audience::Lapsed } else { Audience::Free })
+}
+
+/// Chiến dịch nhắm `target` có hiện cho người xem `who` không.
+pub fn targets(target: &str, who: Audience) -> bool {
+    match target {
+        "all" => true,
+        "free_only" => who != Audience::Pro,
+        "trial" => who == Audience::Trial,
+        "lapsed" => who == Audience::Lapsed,
+        _ => false,
+    }
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // 1. Client Endpoint: Lấy chiến dịch đang hoạt động (Public / Optional Auth)
 
@@ -74,7 +120,7 @@ pub async fn get_active_campaign(
         .db
         .call(move |c| {
             // Xác định user_id và gói hiện tại nếu có token
-            let mut is_pro = false;
+            let mut who = Audience::Guest;
             if let Some(tok) = token {
                 let hash = sha256(tok.as_bytes());
                 let user_id: Option<String> = c
@@ -85,9 +131,7 @@ pub async fn get_active_campaign(
                     )
                     .optional()?;
                 if let Some(uid) = user_id {
-                    if active_plan(c, &uid, now)? == Some("pro") {
-                        is_pro = true;
-                    }
+                    who = audience(c, &uid, now)?;
                 }
             }
 
@@ -102,8 +146,8 @@ pub async fn get_active_campaign(
             let rows = stmt.query_map([now], map_campaign_row)?;
             for r in rows {
                 let camp = r?;
-                if camp.target_plan == "free_only" && is_pro {
-                    continue; // Bỏ qua nếu chiến dịch chỉ dành cho tài khoản Free mà người này đã là Pro
+                if !targets(&camp.target_plan, who) {
+                    continue; // Không đúng đối tượng (vd chỉ dành cho Free mà người này đã là Pro)
                 }
                 return Ok(Some(camp));
             }
