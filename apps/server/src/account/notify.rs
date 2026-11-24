@@ -281,7 +281,7 @@ fn live_broadcasts_for(c: &Connection, uid: &str, email: &str, now: i64) -> rusq
                 r.read_at
          FROM broadcasts b LEFT JOIN broadcast_reads r ON r.broadcast_id = b.id AND r.user_id = ?1
          WHERE b.status = 'active' AND b.send_at <= ?2 AND b.expires_at > ?2 AND COALESCE(r.hidden, 0) = 0
-         ORDER BY b.send_at DESC LIMIT ?3",
+         ORDER BY b.send_at DESC, b.rowid DESC LIMIT ?3",
     )?;
     let rows = st.query_map(params![uid, now, MAX_LIVE_BROADCASTS], |r| {
         let audience: String = r.get(8)?;
@@ -342,7 +342,7 @@ pub async fn list(State(state): State<AccountState>, user: AuthUser, Query(q): Q
         .call(move |c| {
             let mut st = c.prepare(
                 "SELECT id, kind, title_vi, body_vi, title_en, body_en, action, image_url, created, read_at
-                 FROM notifications WHERE user_id = ?1 AND created < ?2 ORDER BY created DESC LIMIT ?3",
+                 FROM notifications WHERE user_id = ?1 AND created < ?2 ORDER BY created DESC, rowid DESC LIMIT ?3",
             )?;
             let mut items: Vec<Item> = st
                 .query_map(params![user.id, before, (limit + 1) as i64], |r| {
@@ -363,8 +363,9 @@ pub async fn list(State(state): State<AccountState>, user: AuthUser, Query(q): Q
             let broadcasts = live_broadcasts_for(c, &user.id, &user.email, now)?;
             let unread = personal_unread(c, &user.id)? + broadcasts.iter().filter(|(i, _)| !i.read).count() as i64;
             items.extend(broadcasts.into_iter().filter(|(i, _)| i.created < before).map(|b| translate(b, en)));
-            // Mới → cũ; cùng thời điểm thì theo mã cho thứ tự ổn định giữa các trang.
-            items.sort_by(|a, b| b.created.cmp(&a.created).then_with(|| b.id.cmp(&a.id)));
+            // Mới → cũ. Cùng mili giây: giữ thứ tự SQL (rowid giảm dần = ghi sau đứng trước; tin riêng trước tin chung) —
+            // sort_by ổn định. Không phân xử bằng `id`: id ngẫu nhiên nên hai tin cùng lúc sẽ đảo thứ tự lung tung.
+            items.sort_by_key(|i| std::cmp::Reverse(i.created));
             let more = items.len() > limit;
             items.truncate(limit);
             Ok(json!({ "items": items, "unread": unread, "more": more }))
