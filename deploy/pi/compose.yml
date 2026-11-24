@@ -130,6 +130,8 @@ services:
   # "analytics" (COMPOSE_PROFILES=server,cms,analytics). Bảng điều khiển chỉ mở ở 127.0.0.1:3000 trên máy chủ
   # (ssh -L 3000:127.0.0.1:3000 …) hoặc qua tunnel ở tên miền con riêng — xem README → Thống kê. Nên ghim phiên bản
   # (UMAMI_IMAGE=ghcr.io/umami-software/umami:<bản>) sau lần chạy đầu để khỏi tự lên bản lớn.
+  # Biến UMAMI_* không đánh dấu bắt buộc (:?) vì compose kiểm tra biến của MỌI service, kể cả profile đang tắt —
+  # thiếu thì cả `docker compose` lỗi. Bật profile mà chưa đặt thì Umami báo lỗi kết nối DB khi khởi động.
   analytics:
     image: ${UMAMI_IMAGE:-ghcr.io/umami-software/umami:latest}
     profiles: ["analytics"]
@@ -137,8 +139,8 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:?đặt UMAMI_DB_PASSWORD trong .env}@analytics-db:5432/umami
-      APP_SECRET: ${UMAMI_APP_SECRET:?đặt UMAMI_APP_SECRET trong .env}
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:-}@analytics-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:-}
       DISABLE_TELEMETRY: "1"
       # nginx đã thay IP thật vào X-Forwarded-For (CF-Connecting-IP từ tunnel); Umami chỉ dùng IP để băm phiên / đoán quốc gia.
       CLIENT_IP_HEADER: x-forwarded-for
@@ -154,7 +156,7 @@ services:
     environment:
       POSTGRES_DB: umami
       POSTGRES_USER: umami
-      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:?đặt UMAMI_DB_PASSWORD trong .env}
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:-}
     volumes:
       - analytics-postgres:/var/lib/postgresql/data
     healthcheck:
