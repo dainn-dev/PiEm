@@ -29,6 +29,9 @@ const PATTERNS: Record<DownloadOs, RegExp> = {
   android: /\.apk$/i,
 };
 
+/** Trang PiEm trên Microsoft Store (bản Windows, Store tự cập nhật). */
+export const MS_STORE_URL = 'https://apps.microsoft.com/detail/9NB4BFQN22SH';
+
 /** Trang danh sách release (dùng khi API lỗi). */
 export const RELEASES_PAGE = `https://github.com/${__RELEASE_REPO__}/releases/latest`;
 

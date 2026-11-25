@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { track } from '../analytics';
 import type { Genre } from '../content/schema';
 import { getLang, t, type MsgKey } from '../i18n';
-import { detectOs, RELEASES_PAGE, useLatestRelease, type DownloadOs } from '../platform/releases';
+import { detectOs, MS_STORE_URL, RELEASES_PAGE, useLatestRelease, type DownloadOs } from '../platform/releases';
 import { CoverArt } from '../ui/library/CoverArt';
 import { IconPlay } from '../ui/library/icons';
 
@@ -95,6 +95,17 @@ export function DownloadCards() {
                     ? t('Mở trang phát hành')
                     : t('Đang tìm bản mới nhất…')}
             </p>
+            {os === 'windows' && (
+              <a
+                className="lp-dl-store lp-small"
+                href={MS_STORE_URL}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => track('download', { os, version: 'ms-store' })}
+              >
+                {t('Hoặc cài từ Microsoft Store')}
+              </a>
+            )}
           </div>
         );
       })}

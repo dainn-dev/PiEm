@@ -1365,6 +1365,12 @@ select.lp-input {
   width: 100%;
 }
 
+.lp-dl-store {
+  color: var(--lp-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .lp-dl-icon {
   display: grid;
   place-items: center;

@@ -1828,6 +1828,7 @@ export const EN = {
   'Máy của bạn': 'Your device',
   'Sắp có': 'Coming soon',
   'Tải về': 'Download',
+  'Hoặc cài từ Microsoft Store': 'Or get it from the Microsoft Store',
   'Chưa có trong bản phát hành mới nhất': 'Not in the latest release yet',
   'Mở trang phát hành': 'Open the releases page',
   'Đang tìm bản mới nhất…': 'Finding the latest version…',
