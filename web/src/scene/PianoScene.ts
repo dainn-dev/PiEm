@@ -7,6 +7,7 @@ export const FIRST_KEY = 21; // A0
 export const LAST_KEY = 108; // C8
 
 // Phím xoay quanh mép sau (origin của node trong GLB); rotation.x dương = lún xuống.
+const DEFAULT_BACKGROUND = 0x141519;
 const PRESS_ANGLE_WHITE = 0.065; // đầu phím trắng lún ~10 mm
 const PRESS_ANGLE_BLACK = 0.09; // phím đen ngắn hơn nên cần góc lớn hơn
 const SPEED_DOWN = 45; // 1/s, hệ số tiến tới vị trí đích
@@ -97,7 +98,7 @@ export class PianoScene {
     container.appendChild(renderer.domElement);
     this.renderer = renderer;
 
-    this.scene.background = new THREE.Color(0x141519);
+    this.scene.background = new THREE.Color(DEFAULT_BACKGROUND);
     const pmrem = new THREE.PMREMGenerator(renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.55;
@@ -135,6 +136,14 @@ export class PianoScene {
     this.resizeObserver.observe(container);
     this.resize();
     this.raf = requestAnimationFrame(this.tick);
+  }
+
+  /**
+   * Màu nền (null = nền mặc định). Nền Color được vẽ bằng màu xoá của renderer, không qua tone mapping → đúng màu
+   * tuyệt đối, để OBS tách nền (chroma key) ở chế độ dạy online.
+   */
+  setBackground(color: number | null): void {
+    (this.scene.background as THREE.Color).set(color ?? DEFAULT_BACKGROUND);
   }
 
   async load(url: string): Promise<void> {

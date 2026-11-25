@@ -18,14 +18,29 @@ import { ProgressSettings } from './ProgressSettings';
 import { ContentSettings } from './ContentSettings';
 import { AccountPanel } from './AccountPanel';
 import { t, setLang, useLang, type Lang } from '../i18n';
+import { StreamSettingsPanel, type StreamSettings } from './StreamMode';
 
-export type SettingsSection = 'lang' | 'account' | 'view' | 'names' | 'progress' | 'notify' | 'content' | 'sheet' | 'midi' | 'mic' | 'audio' | 'keys' | 'about';
+export type SettingsSection =
+  | 'lang'
+  | 'account'
+  | 'view'
+  | 'stream'
+  | 'names'
+  | 'progress'
+  | 'notify'
+  | 'content'
+  | 'sheet'
+  | 'midi'
+  | 'mic'
+  | 'audio'
+  | 'keys'
+  | 'about';
 
 /**
  * Mục về đàn: chỉ hiện trong ngăn ⚙ ở màn đàn. Các mục còn lại (ngôn ngữ, tài khoản, tiến độ, nội dung, thông tin &
  * cập nhật) chỉ hiện ở trang Cài đặt của thư viện — hai nơi không trùng nhau.
  */
-export const PIANO_SECTIONS: ReadonlySet<SettingsSection> = new Set<SettingsSection>(['view', 'names', 'sheet', 'midi', 'mic', 'audio', 'keys']);
+export const PIANO_SECTIONS: ReadonlySet<SettingsSection> = new Set<SettingsSection>(['view', 'stream', 'names', 'sheet', 'midi', 'mic', 'audio', 'keys']);
 
 /** Không hiện ở đâu nữa: Bản nhạc (nút ở thanh phát + đầu bảng), Nghe qua micro (nút tai cạnh nút đàn MIDI). */
 const REMOVED_SECTIONS: ReadonlySet<SettingsSection> = new Set<SettingsSection>(['sheet', 'mic']);
@@ -84,6 +99,8 @@ interface SettingsPanelProps {
   noteNames: NoteNameSettings;
   onNoteNames: (patch: Partial<NoteNameSettings>) => void;
   trainer: Trainer;
+  /** Chế độ dạy online (chỉ ở ngăn ⚙ của màn đàn). */
+  stream?: { settings: StreamSettings; onChange: (s: StreamSettings) => void; onStart: () => void };
   /** drawer = bảng trượt từ phải (màn đàn); page = một trang trong thư viện (mục Cài đặt của thanh bên). */
   variant?: 'drawer' | 'page';
 }
@@ -164,6 +181,12 @@ export function SettingsPanel(props: SettingsPanelProps) {
           <Section id="view" title={t('Camera & bàn tay')}>
             <CameraControls rig={rig} hands={hands} />
           </Section>
+
+          {props.stream && (
+            <Section id="stream" title={t('Dạy online · OBS')}>
+              <StreamSettingsPanel settings={props.stream.settings} onChange={props.stream.onChange} onStart={props.stream.onStart} />
+            </Section>
+          )}
 
           <Section id="names" title={t('Tên nốt')}>
             <NoteNameControls value={noteNames} onChange={onNoteNames} />
@@ -254,6 +277,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
               <Key k="C" v={t('Đổi chế độ camera')} />
               <Key k="V" v={t('Đổi góc nhìn')} />
               <Key k="B" v={t('Hiện / ẩn bàn tay')} />
+              <Key k="I" v={t('Bật / tắt chế độ dạy online')} />
               <Key k="Esc" v={t('Đóng bảng cài đặt')} />
             </dl>
             <p className="settings-note">{t('Kéo nền để xoay camera · kéo minimap để dời khung nhìn.')}</p>

@@ -5387,3 +5387,94 @@ kbd {
 .osmd-wrap.pickable {
   cursor: pointer;
 }
+
+/* ──────────────────────────── chế độ dạy online (OBS) ──────────────────────────── */
+
+/* Chỉ còn đàn 3D + lớp phủ: mọi khối giao diện khác của màn đàn bị ẩn (camera bỏ insets ở App). */
+.app.stream > :not(.stage):not(.stream-overlay) {
+  display: none !important;
+}
+
+.stream-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+
+/* Tên hợp âm: chữ trắng viền tối — đọc được trên nền xanh / hồng / đen và vẫn rõ sau chroma key. */
+.stream-chord {
+  position: absolute;
+  top: 20px;
+  left: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #fff;
+  text-shadow:
+    0 0 2px #000,
+    0 2px 8px rgba(0, 0, 0, 0.85);
+  transition: opacity 0.6s var(--ease);
+}
+
+.stream-chord.fading {
+  opacity: 0.35;
+}
+
+.stream-chord-main {
+  font-size: clamp(36px, 7vh, 84px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.stream-chord-sub {
+  font-size: clamp(14px, 2.2vh, 22px);
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.stream-controls {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  color: var(--ink);
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.25s var(--ease);
+}
+
+.stream-overlay.show-controls .stream-controls {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.stream-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stream-settings .stream-start {
+  align-self: flex-start;
+}
+
+.stream-obs summary {
+  cursor: pointer;
+  color: var(--body);
+  font-size: 13px;
+}
+
+.stream-obs ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}

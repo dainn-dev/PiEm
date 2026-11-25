@@ -13,6 +13,7 @@ import { Transport } from './ui/Transport';
 import { Minimap } from './ui/Minimap';
 import { useCameraShortcuts } from './ui/CameraControls';
 import { SettingsPanel, loadLatencyMs, type SettingsSection } from './ui/SettingsPanel';
+import { STREAM_BG, StreamOverlay, loadStreamSettings, saveStreamSettings, type StreamSettings } from './ui/StreamMode';
 import { Toast, type ToastMessage } from './ui/Toast';
 import { FileDrop } from './ui/FileDrop';
 import { isTypingTarget } from './ui/format';
@@ -282,6 +283,18 @@ export function App() {
   const [settings, setSettings] = useState<{ open: boolean; section: SettingsSection | null }>({ open: false, section: null });
   const openSettings = useCallback((section: SettingsSection | null = null) => setSettings({ open: true, section }), []);
   const closeSettings = useCallback(() => setSettings((s) => ({ ...s, open: false })), []);
+  /** Chế độ dạy online (ẩn giao diện, nền một màu cho OBS tách nền). Không lưu: mở app luôn ở màn thường. */
+  const [stream, setStream] = useState(false);
+  const [streamSettings, setStreamSettings] = useState(loadStreamSettings);
+  const changeStreamSettings = useCallback((s: StreamSettings) => {
+    setStreamSettings(s);
+    saveStreamSettings(s);
+  }, []);
+  const startStream = useCallback(() => {
+    setSettings((s) => ({ ...s, open: false }));
+    setStream(true);
+  }, []);
+  const stopStream = useCallback(() => setStream(false), []);
   const [sheetLayout, setSheetLayout] = useState<SheetLayout>(loadLayout);
   const changeSheetLayout = useCallback((layout: SheetLayout) => {
     setSheetLayout(layout);
@@ -766,6 +779,28 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [hasSheet, composing, toggleSheet, toggleComposeSheet]);
 
+  // Chế độ dạy online: nền một màu cho OBS tách nền; thoát thì trả nền mặc định.
+  useEffect(() => {
+    if (!engine) return;
+    engine.piano.setBackground(stream ? STREAM_BG[streamSettings.background] : null);
+  }, [engine, stream, streamSettings.background]);
+
+  // Phím tắt I: bật / tắt chế độ dạy online (không trùng phím đàn, C/V/B/M/N); Esc cũng thoát.
+  useEffect(() => {
+    if (!engine || libraryOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTypingTarget(e.target)) return;
+      if (e.code === 'KeyI') {
+        if (stream) setStream(false);
+        else startStream();
+      } else if (e.key === 'Escape' && stream) setStream(false);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [engine, libraryOpen, stream, startStream]);
+
   /** Vào chế độ Sáng tác: nhớ bài thường đang mở để trả lại khi rời. */
   const enterCompose = useCallback((): void => {
     if (!engine) return;
@@ -1005,7 +1040,13 @@ export function App() {
     const topRight = topRightRef.current;
     const sheet = sheetRef.current;
     const falling = fallingRef.current;
-    if (!engine || !stage || !hud || !dock || !app || !topRight) return;
+    if (!engine) return;
+    // Chế độ dạy online: không còn giao diện nào che → camera dùng cả canvas.
+    if (stream) {
+      engine.rig.setViewInsets({});
+      return;
+    }
+    if (!stage || !hud || !dock || !app || !topRight) return;
     const update = () => {
       const s = stage.getBoundingClientRect();
       const tr = topRight.getBoundingClientRect();
@@ -1082,7 +1123,7 @@ export function App() {
       sheet?.removeEventListener('sheetgeometry', update);
       falling?.removeEventListener('fallinggeometry', update);
     };
-  }, [engine, sheetOpen, fallingOpen, trainerActive, composeView, composeSheetOpen, composePianoHiddenEff, composeLayout, pianoHidden]);
+  }, [engine, sheetOpen, fallingOpen, trainerActive, composeView, composeSheetOpen, composePianoHiddenEff, composeLayout, pianoHidden, stream]);
 
   // Dev hook cho test tự động (Playwright) và gỡ lỗi trong console.
   useEffect(() => {
@@ -1505,9 +1546,10 @@ export function App() {
   return (
     <div
       ref={appRef}
-      className={`app${(sheetOpen || fallingOpen) && !trainerActive ? ' sheet-open' : ''}${trainerActive ? ' finding' : ''}${composing ? ' composing' : ''}${composeSheetOpen ? ' sheet-open' : ''}${pianoHidden ? ' piano-hidden' : ''}`}
+      className={`app${(sheetOpen || fallingOpen) && !trainerActive ? ' sheet-open' : ''}${trainerActive ? ' finding' : ''}${composing ? ' composing' : ''}${composeSheetOpen ? ' sheet-open' : ''}${pianoHidden ? ' piano-hidden' : ''}${stream ? ' stream' : ''}`}
     >
       <div ref={hostRef} className="stage" />
+      {engine && stream && <StreamOverlay router={engine.router} settings={streamSettings} onExit={stopStream} />}
       <header ref={hudRef} className="hud">
         <button
           type="button"
@@ -1716,6 +1758,7 @@ export function App() {
           onError={showError}
           octave={octave}
           updates={updates}
+          stream={{ settings: streamSettings, onChange: changeStreamSettings, onStart: startStream }}
         />
       )}
       {engine && shareOpen && composeInfo.id && !composeInfo.readOnly && (

@@ -2159,4 +2159,28 @@ export const EN = {
   '{label} · đến hết {date}': '{label} · until {date}',
   'Giá khuyến mãi {label} đang tốt hơn mã {code} nên bạn được áp giá khuyến mãi (không cộng dồn).': 'The {label} sale price is better than code {code}, so you get the sale price (offers don\'t stack).',
   'Mã {code}': 'Code {code}',
+  // Chế độ dạy online (OBS)
+  'Dạy online · OBS': 'Online teaching · OBS',
+  'Ẩn giao diện, chỉ còn đàn và bàn tay trên nền một màu. Trong OBS, thêm cửa sổ PiEm rồi dùng bộ lọc Chroma Key để đè đàn lên hình camera.':
+    'Hides the interface, leaving only the piano and hands on a solid background. In OBS, add the PiEm window and use a Chroma Key filter to overlay the piano on your camera.',
+  'Màu nền': 'Background',
+  'Xanh lá': 'Green',
+  'Phông xanh — bộ lọc Chroma Key của OBS nhận mặc định': 'Green screen — the default for OBS\'s Chroma Key filter',
+  'Hồng': 'Magenta',
+  'Dùng khi phông xanh lẫn với màu trong hình': 'Use when green clashes with colors in your picture',
+  'Đen': 'Black',
+  'Không tách nền: đặt đàn thành một khung riêng': 'No keying: show the piano as its own panel',
+  'Hiện tên hợp âm đang bấm': 'Show the chord being played',
+  'Bấm từ 3 nốt: tên hợp âm (C, Am/E, G7…); ít hơn: tên nốt': '3 or more notes: chord name (C, Am/E, G7…); fewer: note names',
+  'Bật chế độ dạy online': 'Start online teaching mode',
+  'Cài đặt OBS': 'OBS setup',
+  'Sources → + → Window Capture → chọn cửa sổ PiEm.': 'Sources → + → Window Capture → pick the PiEm window.',
+  'Chuột phải nguồn đó → Filters → + → Chroma Key → Key Color Type: Green (hoặc Magenta nếu chọn nền hồng).':
+    'Right-click that source → Filters → + → Chroma Key → Key Color Type: Green (or Magenta for the magenta background).',
+  'Kéo nguồn PiEm lên trên nguồn camera, thu nhỏ và đặt ở mép dưới hình.': 'Drag the PiEm source above your camera source, shrink it and place it along the bottom edge.',
+  'Zoom: OBS → Start Virtual Camera, trong Zoom chọn camera "OBS Virtual Camera".': 'Zoom: OBS → Start Virtual Camera, then pick the "OBS Virtual Camera" camera in Zoom.',
+  'Chế độ dạy online · Esc hoặc I để thoát': 'Online teaching mode · Esc or I to exit',
+  'Thoát': 'Exit',
+  '{n} nốt': '{n} notes',
+  'Bật / tắt chế độ dạy online': 'Toggle online teaching mode',
 } as const satisfies Record<string, string>;
