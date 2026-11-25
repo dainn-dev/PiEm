@@ -22,6 +22,7 @@ import type { PianoScene } from '../PianoScene';
 import { HAND_COLOR } from '../PlaybackVisualizer';
 import { solveFinger, newSolution, type FingerChainSpec, type FingerSolution } from './fingerIK';
 import { buildTimeline, upperBound, type FingerTimeline, type HandNote } from './fingering';
+import { LiveFingering } from './liveFingering';
 import {
   HAND_COLOR_ORDER,
   HAND_DEPTH_ORDER,
@@ -49,6 +50,14 @@ const LOOKAHEAD = 0.5;
 const WRIST_SMOOTH = 0.11;
 /** Nhảy vị trí phát quá mức này (giây trong bài) so với dự kiến → coi là tua, đặt lại ngay. */
 const SEEK_JUMP = 0.2;
+/**
+ * Chế độ theo phím người chơi: không biết trước note nên không có pha "bay tới trước note-on"; đầu
+ * ngón đi theo lò xo ngắn (nhấc lên khi di chuyển ngang) và cổ tay theo lò xo nhanh hơn thay vì nhảy.
+ */
+const LIVE_FINGER_SMOOTH = 0.045;
+const LIVE_WRIST_SMOOTH = 0.07;
+/** Chuyển qua lại giữa theo bài / theo phím: đầu ngón đi mượt trong khoảng này (giây thật). */
+const MODE_BLEND = 0.3;
 
 /** Ngón nhấc cao hơn mặt phím khi không bấm. */
 const LIFT = 0.014;
@@ -163,6 +172,8 @@ interface FingerRig {
   surfaceY: number | null;
   /** Đỉnh lưới thuộc đầu ngón (để chống xuyên phím). */
   tipVerts: number[];
+  /** Lò xo đầu ngón (chế độ theo phím / lúc chuyển chế độ); ngoài lúc đó bám theo đích. */
+  smooth: [Spring, Spring, Spring];
 }
 
 interface Spring {
@@ -206,6 +217,8 @@ export interface HandsFingerDebug {
 export interface HandsDebug {
   loaded: boolean;
   visible: boolean;
+  /** Đang theo phím người chơi (true) hay theo bài (false). */
+  live: boolean;
   notes: number;
   fallbackFingers: number;
   hands: Record<Hand, { wrist: [number, number, number]; fingers: HandsFingerDebug[] } | null>;
@@ -277,6 +290,9 @@ function mergeRange(h0: number, h1: number, s0: number, s1: number): [number, nu
 }
 
 /** Tên node gốc: GLTFLoader đổi tên trùng thành "<tên>_1"… */
+/** Đồng hồ thật (giây) cho chế độ theo phím. */
+const now = () => performance.now() / 1000;
+
 const baseName = (o: THREE.Object3D): string => (o.userData.name as string | undefined) ?? o.name.replace(/_\d+$/, '');
 
 export class HandsController {
@@ -294,6 +310,16 @@ export class HandsController {
   private lastTime: number | null = null;
   private nearNotes: HandNote[] = [];
   private unsubscribe: () => void;
+  /** Tay ảo theo phím người chơi khi không phát bài. */
+  followInput = true;
+  /** true → giữ tay theo bài dù đang dừng (vd. chế độ Chờ đang đợi người chơi bấm nhóm nốt). */
+  songGuide: (() => boolean) | null = null;
+  private live = new LiveFingering();
+  /** Đang hiển thị theo phím người chơi. */
+  private liveOn = false;
+  /** Có bài nhưng đang dừng và người chơi đã bấm phím → theo phím tới khi phát/tua. */
+  private liveArmed = false;
+  private switchAt = -Infinity;
 
   constructor(
     private piano: PianoScene,
@@ -310,7 +336,19 @@ export class HandsController {
   setSong(song: Song | null): void {
     this.song = song;
     this.timeline = song ? buildTimeline(song) : null;
+    // Bài mới (hoặc bản có ngón của cùng bài): hiện tay theo bài cho tới khi người chơi bấm phím.
+    this.liveArmed = false;
     this.lastTime = null; // đặt lại lò xo ở frame sau
+  }
+
+  /** Phím người chơi (mọi nguồn) — cho chế độ tay theo phím. */
+  inputDown(midi: number): void {
+    this.live.down(midi, now());
+    if (!this.player.playing && !this.songGuide?.()) this.liveArmed = true;
+  }
+
+  inputUp(midi: number): void {
+    this.live.up(midi, now());
   }
 
   setVisible(v: boolean): void {
@@ -348,6 +386,7 @@ export class HandsController {
     return {
       loaded: Boolean(this.hands.L && this.hands.R),
       visible: this.visible,
+      live: this.liveOn,
       notes: this.song?.notes.length ?? 0,
       fallbackFingers: this.timeline?.fallbackCount ?? 0,
       hands,
@@ -500,6 +539,11 @@ export class HandsController {
         label,
         surfaceY: null,
         tipVerts: tipVerts[index],
+        smooth: [
+          { x: 0, v: 0 },
+          { x: 0, v: 0 },
+          { x: 0, v: 0 },
+        ] as [Spring, Spring, Spring],
       };
     });
 
@@ -543,26 +587,50 @@ export class HandsController {
     const expected = this.lastTime === null ? null : this.lastTime + (this.player.playing ? dt * rate : 0);
     const jumped = expected === null || Math.abs(t - expected) > SEEK_JUMP;
     this.lastTime = t;
-    for (const hand of ['L', 'R'] as const) this.updateHand(this.hands[hand]!, t, rate, dt, jumped);
+
+    // Theo bài khi đang phát / đang chờ nhóm nốt / vừa tua; theo phím người chơi khi không có bài,
+    // hoặc có bài nhưng đang dừng và người chơi bấm phím (thầy dừng bài để làm mẫu).
+    const clock = now();
+    const guide = this.player.playing || Boolean(this.songGuide?.());
+    if (guide || (jumped && expected !== null)) this.liveArmed = false;
+    const live = this.followInput && !guide && (!this.song || this.liveArmed);
+    if (live !== this.liveOn) {
+      this.liveOn = live;
+      this.switchAt = clock;
+    }
+    this.live.prune(clock);
+    for (const hand of ['L', 'R'] as const) {
+      if (live) this.updateHand(this.hands[hand]!, clock, 1, dt, false, true, clock);
+      else this.updateHand(this.hands[hand]!, t, rate, dt, jumped, false, clock);
+    }
   }
 
-  private updateHand(rig: HandRig, t: number, rate: number, dt: number, snap: boolean): void {
+  private updateHand(rig: HandRig, t: number, rate: number, dt: number, snap: boolean, live: boolean, clock: number): void {
     if (!rig.homed) {
       if (!this.home(rig)) return;
       snap = true;
     }
     // 1. Cổ tay: trục x trước (chọn vị trí ngang), rồi z theo độ lệch ngang thật của từng ngón.
-    const near = this.wristNotes(rig, t, rate);
+    const near = this.wristNotes(rig, t, rate, live);
     this.wristAxis(rig, near, t, rate, 'x');
-    if (snap) rig.wristX = { x: rig.goalX, v: 0 };
-    else springStep(rig.wristX, rig.goalX, WRIST_SMOOTH, dt);
-    const cx = clamp(rig.wristX.x, rig.mustX[0], rig.mustX[1]);
-    if (cx !== rig.wristX.x) rig.wristX = { x: cx, v: 0 };
+    if (live && !snap) {
+      // Không biết trước note: kẹp đích (không kẹp vị trí) để cổ tay lướt tới thay vì nhảy.
+      springStep(rig.wristX, clamp(rig.goalX, rig.mustX[0], rig.mustX[1]), LIVE_WRIST_SMOOTH, dt);
+    } else {
+      if (snap) rig.wristX = { x: rig.goalX, v: 0 };
+      else springStep(rig.wristX, rig.goalX, WRIST_SMOOTH, dt);
+      const cx = clamp(rig.wristX.x, rig.mustX[0], rig.mustX[1]);
+      if (cx !== rig.wristX.x) rig.wristX = { x: cx, v: 0 };
+    }
     this.wristAxis(rig, near, t, rate, 'z');
-    if (snap) rig.wristZ = { x: rig.goalZ, v: 0 };
-    else springStep(rig.wristZ, rig.goalZ, WRIST_SMOOTH * 1.5, dt);
-    const cz = clamp(rig.wristZ.x, rig.mustZ[0], rig.mustZ[1]);
-    if (cz !== rig.wristZ.x) rig.wristZ = { x: cz, v: 0 };
+    if (live && !snap) {
+      springStep(rig.wristZ, clamp(rig.goalZ, rig.mustZ[0], rig.mustZ[1]), LIVE_WRIST_SMOOTH * 1.5, dt);
+    } else {
+      if (snap) rig.wristZ = { x: rig.goalZ, v: 0 };
+      else springStep(rig.wristZ, rig.goalZ, WRIST_SMOOTH * 1.5, dt);
+      const cz = clamp(rig.wristZ.x, rig.mustZ[0], rig.mustZ[1]);
+      if (cz !== rig.wristZ.x) rig.wristZ = { x: cz, v: 0 };
+    }
     // Điểm bấm phím trắng theo cổ tay: chỗ đầu ngón với tới thoải mái (mép trước phím ở z = 0).
     for (const f of rig.fingers) {
       const z0 = this.comfortZ(f, 0, WHITE_TOP); // cổ tay z khi đầu ngón thoải mái ở z = 0
@@ -573,8 +641,10 @@ export class HandsController {
     _inv.copy(rig.root.matrixWorld).invert();
 
     // 2. Đích từng ngón (thế giới) → không gian tay → IK → xương.
+    const smooth = (live || clock - this.switchAt < MODE_BLEND) && !snap;
     for (const f of rig.fingers) {
-      this.fingerTarget(rig, f, t, rate);
+      this.fingerTarget(rig, f, t, rate, live);
+      this.smoothFinger(f, smooth, dt);
       _p.copy(f.target).applyMatrix4(_inv);
       solveFinger(f.spec, f.base, _p, f.sol);
       this.applyFinger(f);
@@ -608,6 +678,27 @@ export class HandsController {
         (f.label.material as THREE.SpriteMaterial).opacity = Math.min(1, f.glow * 1.2);
       }
     }
+  }
+
+  /**
+   * Lò xo đầu ngón: bật → đích đi theo lò xo (nhấc lên theo quãng còn phải đi ngang để không quệt
+   * qua phím khác); tắt → lò xo bám đích để lần bật sau bắt đầu từ chỗ ngón đang đứng.
+   */
+  private smoothFinger(f: FingerRig, on: boolean, dt: number): void {
+    const [sx, sy, sz] = f.smooth;
+    const tg = f.target;
+    if (!on) {
+      sx.x = tg.x;
+      sy.x = tg.y;
+      sz.x = tg.z;
+      sx.v = sy.v = sz.v = 0;
+      return;
+    }
+    const horiz = Math.hypot(tg.x - sx.x, tg.z - sz.x);
+    springStep(sx, tg.x, LIVE_FINGER_SMOOTH, dt);
+    springStep(sz, tg.z, LIVE_FINGER_SMOOTH, dt);
+    springStep(sy, tg.y + Math.min(LIFT, horiz * 0.6), LIVE_FINGER_SMOOTH * 0.8, dt);
+    tg.set(sx.x, sy.x, sz.x);
   }
 
   /** y thấp nhất (thế giới) của các đỉnh đầu ngón nằm trên phím `midi`. */
@@ -663,9 +754,10 @@ export class HandsController {
     return out;
   }
 
-  private fingerTarget(rig: HandRig, f: FingerRig, t: number, rate: number): void {
+  private fingerTarget(rig: HandRig, f: FingerRig, t: number, rate: number, live: boolean): void {
     const out = f.target;
-    const list = this.timeline?.byFinger[rig.hand][f.index] ?? [];
+    const tl = live ? this.live.timeline : this.timeline;
+    const list = tl?.byFinger[rig.hand][f.index] ?? [];
     const antic = ANTICIPATION * rate;
     const i = upperBound(list, t + antic) - 1;
     const N = i >= 0 ? list[i] : null;
@@ -763,13 +855,14 @@ export class HandsController {
   }
 
   /** Note của tay ảnh hưởng tới cổ tay lúc t: đang kêu, hoặc sắp bắt đầu trong LOOKAHEAD. */
-  private wristNotes(rig: HandRig, t: number, rate: number): HandNote[] {
+  private wristNotes(rig: HandRig, t: number, rate: number, live: boolean): HandNote[] {
     const out = this.nearNotes;
     out.length = 0;
-    const notes = this.timeline?.byHand[rig.hand];
-    if (!notes) return out;
+    const tl = live ? this.live.timeline : this.timeline;
+    const notes = tl?.byHand[rig.hand];
+    if (!tl || !notes) return out;
     const end = upperBound(notes, t + LOOKAHEAD * rate);
-    for (let i = upperBound(notes, t - this.timeline!.maxDuration - 1e-6); i < end; i++) {
+    for (let i = upperBound(notes, t - tl.maxDuration - 1e-6); i < end; i++) {
       const n = notes[i];
       if (n.start <= t && t >= n.end - retriggerGap(n)) continue; // đã nhả
       out.push(n);

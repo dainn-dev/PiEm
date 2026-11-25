@@ -431,6 +431,9 @@ export function App() {
       },
     });
     router.playMidiThrough = loadPlayThrough();
+    // Bàn tay ảo theo phím người chơi khi không phát bài (chế độ Chờ đang đợi nhóm nốt thì vẫn theo bài).
+    hands.songGuide = () => practice.holding;
+    const offHandsTap = router.tap((e) => (e.type === 'on' ? hands.inputDown(e.midi) : hands.inputUp(e.midi)));
     const noteOn = (midi: number, velocity = 0.75) => void router.down(midi, velocity, 'keyboard');
     const noteOff = (midi: number) => router.up(midi, 'keyboard');
 
@@ -531,6 +534,7 @@ export function App() {
       unbind();
       stopAuto();
       offMic();
+      offHandsTap();
       offMicHints();
       mic.dispose();
       router.releaseSource('mic');
