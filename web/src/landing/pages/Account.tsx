@@ -51,15 +51,17 @@ function OrderHistory({ version }: { version: string }) {
           <tbody>
             {orders.map((o) => {
               const p = PLANS.find((x) => x.id === o.plan);
+              const day = date(o.paidAt ?? o.created);
               return (
                 <tr key={o.orderCode}>
-                  <td>
+                  {/* data-date: dạng thẻ trên điện thoại ghép ngày sau mã đơn (landing.css). */}
+                  <td className="o-code" data-date={day}>
                     <code>{o.orderCode}</code>
                   </td>
-                  <td>{p ? t(p.name) : o.plan}</td>
-                  <td>{formatVnd(o.amount)}</td>
-                  <td>{date(o.paidAt ?? o.created)}</td>
-                  <td className={o.status === 'paid' ? 'lp-ok' : 'lp-muted'}>{t(STATUS[o.status] ?? 'Chưa thanh toán')}</td>
+                  <td className="o-plan">{p ? t(p.name) : o.plan}</td>
+                  <td className="o-amount">{formatVnd(o.amount)}</td>
+                  <td className="o-date">{day}</td>
+                  <td className={`o-status ${o.status === 'paid' ? 'lp-ok' : 'lp-muted'}`}>{t(STATUS[o.status] ?? 'Chưa thanh toán')}</td>
                 </tr>
               );
             })}

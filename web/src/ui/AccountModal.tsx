@@ -344,14 +344,21 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
 
             {/* Devices & Sessions Management */}
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ fontSize: 13, fontWeight: 600 }}>{t('Thiết bị đang đăng nhập (tối đa 3)')}</span>
+              {/* Màn hẹp: nút xuống dòng dưới tiêu đề thay vì bị ép hẹp hơn chữ của nó. */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '6px 12px', marginBottom: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, flex: '1 1 160px', minWidth: 0 }}>{t('Thiết bị đang đăng nhập (tối đa 3)')}</span>
                 {!showSessions ? (
-                  <button type="button" className="btn tiny ghost" onClick={() => void loadSessions()} style={{ fontSize: 12, height: 26 }}>
+                  <button type="button" className="btn tiny ghost" onClick={() => void loadSessions()} style={{ fontSize: 12, height: 26, flexShrink: 0, whiteSpace: 'nowrap' }}>
                     {t('Xem danh sách')}
                   </button>
                 ) : (
-                  <button type="button" className="btn tiny ghost" disabled={busy} onClick={() => void handleRevokeOthers()} style={{ fontSize: 12, height: 26, color: 'var(--danger)' }}>
+                  <button
+                    type="button"
+                    className="btn tiny ghost"
+                    disabled={busy}
+                    onClick={() => void handleRevokeOthers()}
+                    style={{ fontSize: 12, height: 26, flexShrink: 0, whiteSpace: 'nowrap', color: 'var(--danger)' }}
+                  >
                     {t('Đăng xuất thiết bị khác')}
                   </button>
                 )}
