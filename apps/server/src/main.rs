@@ -124,6 +124,7 @@ async fn main() {
         Some(_) => eprintln!("AI: {} qua {}", ai.model, ai.base_url),
         None => eprintln!("AI: tắt (chưa đặt ANTHROPIC_API_KEY)"),
     }
+    let live = accounts.clone();
     let app = piem_server::omr_router(state.clone())
         .merge(piem_server::ai::router(piem_server::ai::AiState::new(ai, accounts.clone())))
         .merge(account::router(accounts));
@@ -134,8 +135,10 @@ async fn main() {
     });
     eprintln!("PiEm server: http://{addr}/api/omr/health");
     axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
-        .with_graceful_shutdown(async {
+        .with_graceful_shutdown(async move {
             let _ = tokio::signal::ctrl_c().await;
+            // WebSocket dạy trực tiếp không tự kết thúc: đóng để graceful shutdown không chờ mãi.
+            live.live.shutdown();
         })
         .await
         .expect("server lỗi");

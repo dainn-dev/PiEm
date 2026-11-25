@@ -3604,3 +3604,26 @@
   }
 }
 
+
+/* Lớp đang được dạy trực tiếp (trang Lớp học của học trò). */
+.lib-class-item.live {
+  box-shadow: inset 0 0 0 1px rgba(192, 132, 252, 0.55);
+}
+
+.lib-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: #d8b4fe;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lib-live-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c084fc;
+}

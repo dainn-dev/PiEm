@@ -942,6 +942,31 @@ export async function removeFcmPush(token: string, opts?: RequestOptions): Promi
   await call('DELETE', '/api/push/fcm', { ...opts, body: { token } });
 }
 
+// --- Dạy trực tiếp — xem apps/server/src/account/live.rs ----------------------------------------------------------------
+
+export interface LiveStatus {
+  live: boolean;
+  viewers: number;
+  since: number | null;
+}
+
+/** Lớp có đang được dạy trực tiếp không (giáo viên hoặc học trò của lớp). */
+export function liveStatus(classId: string, opts?: RequestOptions): Promise<LiveStatus> {
+  return json('GET', `/api/classes/${enc(classId)}/live`, opts);
+}
+
+/** Vé mở WebSocket (dùng một lần, ~60 s); vai trò theo quyền trong lớp. */
+export function liveTicket(classId: string, opts?: RequestOptions): Promise<{ ticket: string; role: 'teacher' | 'student' }> {
+  return json('POST', `/api/classes/${enc(classId)}/live/ticket`, opts);
+}
+
+/** URL WebSocket của phòng trực tiếp (ws/wss theo máy chủ; cùng origin khi serverBase rỗng). */
+export function liveSocketUrl(ticket: string): string {
+  const path = `/api/live/ws?ticket=${enc(ticket)}`;
+  const base = serverBase() || window.location.origin;
+  return base.replace(/^http/, 'ws') + path;
+}
+
 // --- Lịch học của lớp — xem apps/server/src/account/schedule.rs ---------------------------------------------------------
 
 export interface ClassSession {

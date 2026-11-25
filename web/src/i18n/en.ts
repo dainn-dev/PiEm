@@ -2183,4 +2183,21 @@ export const EN = {
   'Thoát': 'Exit',
   '{n} nốt': '{n} notes',
   'Bật / tắt chế độ dạy online': 'Toggle online teaching mode',
+  // Dạy trực tiếp (Lớp học)
+  'Dạy trực tiếp': 'Teach live',
+  'Học sinh của lớp thấy phím bạn bấm, bàn tay và hợp âm ngay trên đàn 3D của họ':
+    'Students in this class see the keys you play, your hands and chords right on their own 3D piano',
+  'Đang dạy trực tiếp': 'Live now',
+  'Xem trên đàn': 'Watch on the piano',
+  'Trực tiếp': 'Live',
+  '{n} người đang xem': '{n} watching',
+  'Đang xem': 'Watching',
+  'Giáo viên chưa dạy trực tiếp — màn hình sẽ tự hiện khi bắt đầu.': 'The teacher isn\'t live yet — this screen updates as soon as they start.',
+  'Đang kết nối…': 'Connecting…',
+  'Mất kết nối, đang thử lại…': 'Connection lost, retrying…',
+  'Bạn đã bắt đầu dạy trực tiếp ở máy khác — máy này đã dừng phát.': 'You started teaching live on another device — this one has stopped broadcasting.',
+  'Không vào được phòng học trực tiếp của lớp này.': 'Couldn\'t join this class\'s live room.',
+  'Phát tiếng đàn của giáo viên trên máy này (tắt nếu đã nghe qua Zoom)': 'Play the teacher\'s piano sound on this device (turn off if you already hear it on Zoom)',
+  'Tiếng: bật': 'Sound: on',
+  'Tiếng: tắt': 'Sound: off',
 } as const satisfies Record<string, string>;

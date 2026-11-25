@@ -56,6 +56,8 @@ export interface LibraryActions {
   openFile(file: File): void;
   freePlay(): void;
   compose(): void;
+  /** Dạy trực tiếp (giáo viên phát) / xem giáo viên dạy (học trò) — đóng thư viện, sang màn đàn. */
+  live(classId: string, className: string, role: 'teacher' | 'student'): void;
 }
 
 export interface LibraryNav {

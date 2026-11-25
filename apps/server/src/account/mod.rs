@@ -51,6 +51,7 @@ pub mod password;
 mod google;
 pub mod license;
 mod limit;
+pub mod live;
 mod recaptcha;
 mod mail;
 pub mod mail_templates;
@@ -277,6 +278,8 @@ pub struct Inner {
     pub content: content::ContentStore,
     /// Ký token bản quyền Ed25519 (L2).
     pub license_signer: token::LicenseSigner,
+    /// Phòng dạy trực tiếp của các lớp (chỉ trong bộ nhớ).
+    pub live: live::LiveHub,
     /// Lệch đồng hồ (ms) — chỉ test dùng ([`AccountState::advance_clock`]).
     clock_offset: AtomicI64,
 }
@@ -303,6 +306,7 @@ impl AccountState {
             limiter: limit::Limiter::default(),
             content,
             license_signer,
+            live: live::LiveHub::default(),
             clock_offset: AtomicI64::new(0),
         }))
     }
@@ -446,6 +450,9 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/classes/{id}/assignments/{aid}", delete(classes::delete_assignment))
         .route("/api/classes/{id}/sessions", get(schedule::list).post(schedule::create))
         .route("/api/classes/{id}/sessions/{sid}", put(schedule::update).delete(schedule::remove))
+        .route("/api/classes/{id}/live", get(live::status))
+        .route("/api/classes/{id}/live/ticket", post(live::ticket))
+        .route("/api/live/ws", get(live::ws))
         .route("/api/me/schedule", get(schedule::my_schedule))
         .route("/api/me/assignments", get(classes::my_assignments))
         .route("/api/license", get(license::get))

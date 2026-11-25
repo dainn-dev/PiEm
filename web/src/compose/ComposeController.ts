@@ -15,6 +15,7 @@ import type { PianoScene } from '../scene/PianoScene';
 import type { PracticeController, PracticeMode } from '../practice/PracticeController';
 import { InputRouter, type InputSource } from '../practice/InputRouter';
 import type { NoteResult } from '../core/practice';
+import type { MidiInputEvent } from '../input/types';
 import type { Song } from '../core/song';
 import { assignFingering } from '../core';
 import { compositionPlayOrder, importMidiComposition, importMusicXmlComposition } from '../core/compose';
@@ -108,6 +109,19 @@ export class TappedInputRouter extends InputRouter {
   tap(fn: NoteTap): () => void {
     this.taps.add(fn);
     return () => this.taps.delete(fn);
+  }
+
+  private readonly pedalTaps = new Set<(down: boolean) => void>();
+
+  /** Nghe pedal sustain của đàn MIDI (dạy trực tiếp gửi cho học trò). */
+  tapPedal(fn: (down: boolean) => void): () => void {
+    this.pedalTaps.add(fn);
+    return () => this.pedalTaps.delete(fn);
+  }
+
+  override midiEvent(e: MidiInputEvent): void {
+    super.midiEvent(e);
+    if (e.type === 'pedal') for (const fn of [...this.pedalTaps]) fn(e.down);
   }
 
   override down(midi: number, velocity: number, source: InputSource, eventTime?: number): NoteResult | null {

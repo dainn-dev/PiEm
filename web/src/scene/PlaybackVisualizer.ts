@@ -5,6 +5,8 @@ import { FIRST_KEY, LAST_KEY, type PianoScene } from './PianoScene';
 
 export const HAND_COLOR: Record<Hand, number> = { R: 0x38bdf8, L: 0xf59e0b };
 export const USER_COLOR = 0x4ade80;
+/** Phím giáo viên đang bấm khi xem dạy trực tiếp (khác màu tay của bài và màu người chơi). */
+export const TEACHER_COLOR = 0xc084fc;
 /** Màu phím người chơi theo kết quả chấm: đúng (perfect/good), sớm/muộn, sai. Lỡ note: nháy đỏ. */
 export const JUDGE_COLOR = { correct: 0x4ade80, timing: 0xfacc15, wrong: 0xef4444 } as const;
 
@@ -53,6 +55,8 @@ export class PlaybackVisualizer {
   private userKeys = new Map<number, number>();
   /** midi → màu của lần bấm gần nhất của người dùng (theo kết quả chấm). */
   private userColors = new Map<number, number>();
+  /** Phím giáo viên đang giữ (xem dạy trực tiếp). */
+  private teacherKeys = new Set<number>();
   /** Tay đang luyện; null = chế độ nghe (mọi note đều do bài bấm). */
   private practiceHands: Record<Hand, boolean> | null = null;
   private waitGroup: NoteGroup | null = null;
@@ -86,6 +90,23 @@ export class PlaybackVisualizer {
       this.userColors.delete(midi);
     }
     this.apply(midi);
+  }
+
+  /** Giáo viên bấm / nhả phím (dạy trực tiếp). */
+  teacherDown(midi: number): void {
+    this.teacherKeys.add(midi);
+    this.apply(midi);
+  }
+
+  teacherUp(midi: number): void {
+    if (this.teacherKeys.delete(midi)) this.apply(midi);
+  }
+
+  /** Nhả mọi phím của giáo viên (giáo viên dừng / mất kết nối / thoát xem). */
+  teacherClear(): void {
+    const keys = [...this.teacherKeys];
+    this.teacherKeys.clear();
+    for (const midi of keys) this.apply(midi);
   }
 
   /** Bật/tắt hiển thị luyện tập. hands = tay người chơi tự bấm; null = chế độ nghe. */
@@ -200,6 +221,7 @@ export class PlaybackVisualizer {
   private apply(midi: number): void {
     const hand = this.songKeys.get(midi);
     if (this.userKeys.has(midi)) this.piano.press(midi, this.userColors.get(midi) ?? USER_COLOR);
+    else if (this.teacherKeys.has(midi)) this.piano.press(midi, TEACHER_COLOR);
     else if (hand) this.piano.press(midi, HAND_COLOR[hand]);
     else this.piano.release(midi);
   }

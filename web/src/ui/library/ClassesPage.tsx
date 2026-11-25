@@ -15,6 +15,7 @@ import {
   joinClass,
   leaveClass,
   listClasses,
+  liveStatus,
   myAssignments,
   mySchedule,
   regenerateClassCode,
@@ -102,6 +103,31 @@ function UpcomingClasses({ nav, list }: { nav: LibraryNav; list: ScheduleOccurre
 }
 
 /** Mở mục được giao: bài học → trang bài; bài hát / bài tập → chơi luôn, xong về trang Lớp học. */
+/** Hỏi lại trạng thái dạy trực tiếp của các lớp đang học sau mỗi khoảng này (khi trang Lớp học đang mở). */
+const LIVE_POLL_MS = 20_000;
+
+/** Lớp nào (trong `ids`) đang được giáo viên dạy trực tiếp. */
+function useLiveClasses(ids: string[]): Set<string> {
+  const [live, setLive] = useState<Set<string>>(() => new Set());
+  const key = ids.join(',');
+  useEffect(() => {
+    if (!key) return;
+    const list = key.split(',');
+    let stop = false;
+    const check = () =>
+      Promise.all(list.map((id) => liveStatus(id).then((s) => (s.live ? id : null), () => null))).then((r) => {
+        if (!stop) setLive(new Set(r.filter((x): x is string => !!x)));
+      });
+    void check();
+    const timer = window.setInterval(() => void check(), LIVE_POLL_MS);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+    };
+  }, [key]);
+  return live;
+}
+
 export function openTarget(nav: LibraryNav, target: string): void {
   const f = findLesson(target);
   if (f) {
@@ -179,6 +205,7 @@ export function ClassesPage({ nav }: { nav: LibraryNav }) {
   const reload = () => setN((x) => x + 1);
   const mine = useMyAssignments();
   const upcoming = useUpcoming(n);
+  const liveNow = useLiveClasses((data?.joined ?? []).filter((c) => !c.archived).map((c) => c.id));
 
   useEffect(() => {
     if (!signedIn) return;
@@ -239,14 +266,20 @@ export function ClassesPage({ nav }: { nav: LibraryNav }) {
       {data?.joined.length ? (
         <ul className="lib-class-list">
           {data.joined.map((c) => (
-            <li key={c.id} className="lib-card lib-class-item">
+            <li key={c.id} className={`lib-card lib-class-item${liveNow.has(c.id) ? ' live' : ''}`}>
               <span>
                 <b>{c.name}</b>
                 <small>
                   {t('Giáo viên: {name}', { name: c.teacher.name })} · {t('{n} bài được giao', { n: byClass.get(c.id)?.length ?? 0 })}
                   {c.archived ? ` · ${t('đã lưu trữ')}` : ''}
                 </small>
+                {liveNow.has(c.id) && <span className="lib-live-badge">{t('Đang dạy trực tiếp')}</span>}
               </span>
+              {liveNow.has(c.id) && (
+                <button type="button" className="lib-btn primary tiny" onClick={() => nav.actions.live(c.id, c.name, 'student')}>
+                  {t('Xem trên đàn')}
+                </button>
+              )}
               <ConfirmButton
                 label={t('Rời lớp')}
                 confirm={t('Rời lớp "{c}"? Giáo viên sẽ không xem được tiến độ của bạn nữa.', { c: c.name })}
@@ -275,6 +308,11 @@ export function ClassesPage({ nav }: { nav: LibraryNav }) {
                 </small>
               </span>
               {!c.archived && <ClassCode code={c.code} />}
+              {!c.archived && (
+                <button type="button" className="lib-btn primary tiny" onClick={() => nav.actions.live(c.id, c.name, 'teacher')}>
+                  {t('Dạy trực tiếp')}
+                </button>
+              )}
               <button type="button" className="lib-btn tiny" onClick={() => nav.go({ tab: 'classes', classId: c.id })}>
                 {t('Quản lý')}
               </button>
@@ -483,6 +521,16 @@ export function ClassDetailPage({ nav, classId }: { nav: LibraryNav; classId: st
             </p>
           </div>
           <div className="lib-row">
+            {!info.archived && (
+              <button
+                type="button"
+                className="lib-btn primary tiny"
+                title={t('Học sinh của lớp thấy phím bạn bấm, bàn tay và hợp âm ngay trên đàn 3D của họ')}
+                onClick={() => nav.actions.live(classId, info.name, 'teacher')}
+              >
+                {t('Dạy trực tiếp')}
+              </button>
+            )}
             {!info.archived && <ClassCode code={info.code} />}
             {!info.archived && (
               <button type="button" className="lib-btn tiny" title={t('Mã cũ hết dùng được')} onClick={act(() => regenerateClassCode(classId))}>

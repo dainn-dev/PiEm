@@ -5478,3 +5478,93 @@ kbd {
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* ──────────────────────────── dạy trực tiếp (Lớp học) ──────────────────────────── */
+
+/* Dưới hàng trên cùng (HUD + cụm góc phải), giữa màn hình; điện thoại hẹp thì xuống dòng trong khung. */
+.live-bar {
+  position: absolute;
+  top: calc(var(--edge) + var(--safe-top) + 60px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  max-width: calc(100% - 2 * var(--edge));
+  padding: 6px 6px 6px 16px;
+  background: var(--glass);
+  border: 1px solid var(--hairline);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: var(--shadow-float);
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.live-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.live-bar.on .live-dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 0 rgba(242, 85, 90, 0.6);
+  animation: live-pulse 1.6s ease-out infinite;
+}
+
+.live-bar.student.on .live-dot {
+  background: #c084fc; /* TEACHER_COLOR: cùng màu phím giáo viên trên đàn */
+  box-shadow: 0 0 0 0 rgba(192, 132, 252, 0.6);
+}
+
+@keyframes live-pulse {
+  70% {
+    box-shadow: 0 0 0 8px rgba(242, 85, 90, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(242, 85, 90, 0);
+  }
+}
+
+.live-main {
+  min-width: 0;
+}
+
+.live-sub,
+.live-problem {
+  color: var(--text-muted);
+}
+
+.live-problem {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 13px;
+}
+
+.live-chord {
+  min-width: 56px;
+  padding: 2px 12px;
+  border-radius: var(--r-sm);
+  background: rgba(192, 132, 252, 0.16);
+  color: #e9d5ff;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.live-chord.empty {
+  color: var(--faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-bar.on .live-dot {
+    animation: none;
+  }
+}

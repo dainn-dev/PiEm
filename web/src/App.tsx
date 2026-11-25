@@ -14,6 +14,8 @@ import { Minimap } from './ui/Minimap';
 import { useCameraShortcuts } from './ui/CameraControls';
 import { SettingsPanel, loadLatencyMs, type SettingsSection } from './ui/SettingsPanel';
 import { STREAM_BG, StreamOverlay, loadStreamSettings, saveStreamSettings, type StreamSettings } from './ui/StreamMode';
+import { LiveBar } from './ui/LiveBar';
+import { LiveTeacher, LiveViewer, type LiveSession } from './live/LiveSession';
 import { Toast, type ToastMessage } from './ui/Toast';
 import { FileDrop } from './ui/FileDrop';
 import { isTypingTarget } from './ui/format';
@@ -285,6 +287,18 @@ export function App() {
   const closeSettings = useCallback(() => setSettings((s) => ({ ...s, open: false })), []);
   /** Chế độ dạy online (ẩn giao diện, nền một màu cho OBS tách nền). Không lưu: mở app luôn ở màn thường. */
   const [stream, setStream] = useState(false);
+  /** Dạy trực tiếp: giáo viên đang phát / học trò đang xem (null = không). */
+  const [liveSession, setLiveSession] = useState<LiveSession | null>(null);
+  const liveRef = useRef<LiveSession | null>(null);
+  /** Học trò đang xem: phím của chính mình không điều khiển bàn tay ảo. */
+  const watchingRef = useRef(false);
+  const stopLive = useCallback(() => {
+    liveRef.current?.stop();
+    liveRef.current = null;
+    watchingRef.current = false;
+    setLiveSession(null);
+  }, []);
+  useEffect(() => () => liveRef.current?.stop(), []);
   const [streamSettings, setStreamSettings] = useState(loadStreamSettings);
   const changeStreamSettings = useCallback((s: StreamSettings) => {
     setStreamSettings(s);
@@ -446,7 +460,12 @@ export function App() {
     router.playMidiThrough = loadPlayThrough();
     // Bàn tay ảo theo phím người chơi khi không phát bài (chế độ Chờ đang đợi nhóm nốt thì vẫn theo bài).
     hands.songGuide = () => practice.holding;
-    const offHandsTap = router.tap((e) => (e.type === 'on' ? hands.inputDown(e.midi) : hands.inputUp(e.midi)));
+    // Đang xem giáo viên dạy trực tiếp: bàn tay ảo theo phím giáo viên (LiveViewer), không theo phím của mình.
+    const offHandsTap = router.tap((e) => {
+      if (watchingRef.current) return;
+      if (e.type === 'on') hands.inputDown(e.midi);
+      else hands.inputUp(e.midi);
+    });
     const noteOn = (midi: number, velocity = 0.75) => void router.down(midi, velocity, 'keyboard');
     const noteOff = (midi: number) => router.up(midi, 'keyboard');
 
@@ -1215,6 +1234,8 @@ export function App() {
         toggleSheet,
         song,
         midiInject,
+        /** Phiên dạy trực tiếp đang chạy (LiveTeacher / LiveViewer) — cho test. */
+        live: () => liveRef.current,
         setMidiOut: changeMidiOut,
         compose,
         license: devLicense,
@@ -1402,6 +1423,22 @@ export function App() {
         setPlayCtx(null);
         setLibraryOpen(false);
       },
+      live: (classId, className, role) => {
+        if (!engine) return;
+        leavePlayer();
+        setPlayCtx(null);
+        setLibraryOpen(false);
+        liveRef.current?.stop();
+        engine.sampler.unlock();
+        const s =
+          role === 'teacher'
+            ? new LiveTeacher(classId, className, engine.router)
+            : new LiveViewer(classId, className, { visualizer: engine.visualizer, hands: engine.hands, sampler: engine.sampler });
+        watchingRef.current = role === 'student';
+        liveRef.current = s;
+        s.start();
+        setLiveSession(s);
+      },
       compose: () => {
         if (engine?.trainer.active) stopTrainer();
         setPlayCtx(null);
@@ -1550,6 +1587,7 @@ export function App() {
     >
       <div ref={hostRef} className="stage" />
       {engine && stream && <StreamOverlay router={engine.router} settings={streamSettings} onExit={stopStream} />}
+      {liveSession && <LiveBar session={liveSession} onStop={stopLive} />}
       <header ref={hudRef} className="hud">
         <button
           type="button"

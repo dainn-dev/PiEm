@@ -43,7 +43,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // Server OMR cho bản web (apps/server, `npm run server`).
-    proxy: { '/api': 'http://127.0.0.1:8787' },
+    proxy: { '/api': { target: 'http://127.0.0.1:8787', ws: true } },
   },
   build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },
 });
