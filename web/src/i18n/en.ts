@@ -2200,4 +2200,7 @@ export const EN = {
   'Phát tiếng đàn của giáo viên trên máy này (tắt nếu đã nghe qua Zoom)': 'Play the teacher\'s piano sound on this device (turn off if you already hear it on Zoom)',
   'Tiếng: bật': 'Sound: on',
   'Tiếng: tắt': 'Sound: off',
+  'Thu gọn (kéo thanh để di chuyển)': 'Minimize (drag the bar to move it)',
+  'Trực tiếp · {n} người đang xem — bấm để mở, kéo để di chuyển': 'Live · {n} watching — click to expand, drag to move',
+  'Đang xem trực tiếp — bấm để mở, kéo để di chuyển': 'Watching live — click to expand, drag to move',
 } as const satisfies Record<string, string>;

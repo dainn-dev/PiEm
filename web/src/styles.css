@@ -5568,3 +5568,52 @@ kbd {
     animation: none;
   }
 }
+
+/* Thanh dạy trực tiếp kéo được (mọi chỗ trừ nút) và thu gọn được. */
+.live-bar {
+  cursor: grab;
+  /* Bề rộng tự nhiên (không co theo chỗ trống bên phải khi đã kéo sát mép) — usePlacement kéo lại vào khung. */
+  width: max-content;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.live-bar:active {
+  cursor: grabbing;
+}
+
+.live-bar .btn {
+  cursor: pointer;
+}
+
+.live-bar.collapsed {
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+}
+
+.live-bar.collapsed:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.live-bar.collapsed .live-chord {
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 16px;
+}
+
+.live-eye {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-bar .live-min {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}

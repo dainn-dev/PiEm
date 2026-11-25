@@ -1,8 +1,9 @@
-// Thanh trạng thái dạy trực tiếp (giữa trên màn đàn).
-// - Giáo viên: ● Trực tiếp · tên lớp · số người xem · Dừng.
-// - Học trò: đang xem ai · hợp âm giáo viên đang bấm · bật/tắt tiếng · Thoát; giáo viên chưa phát / đã dừng thì báo.
+// Thanh trạng thái dạy trực tiếp (mặc định giữa trên màn đàn; kéo đi được, thu gọn được — nhớ trong localStorage).
+// - Giáo viên: ● Trực tiếp · tên lớp · số người xem · Dừng; thu gọn: ● 👁 số người xem.
+// - Học trò: đang xem ai · hợp âm giáo viên đang bấm · bật/tắt tiếng · Thoát; thu gọn: ● hợp âm.
+// Kéo ở bất kỳ chỗ nào trừ nút; bản thu gọn bấm (không kéo) để mở lại.
 
-import { useEffect, useReducer } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { t } from '../i18n';
 import type { LiveSession } from '../live/LiveSession';
 import { heldLabel } from './StreamMode';
@@ -32,31 +33,209 @@ function statusText(session: LiveSession): string | null {
   }
 }
 
+// ───────────────────────── vị trí + thu gọn (nhớ giữa các lần) ─────────────────────────
+
+const PREF_KEY = 'piem.liveBar';
+/** Kéo quá ngần này (px) mới tính là kéo — ít hơn là bấm. */
+const DRAG_SLOP = 4;
+
+interface Placement {
+  collapsed: boolean;
+  /** Góc trên trái (px, trong khung màn đàn); null = vị trí mặc định (giữa trên). */
+  pos: { x: number; y: number } | null;
+}
+
+function loadPlacement(): Placement {
+  try {
+    const v = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}') as Partial<Placement>;
+    const pos = v.pos && Number.isFinite(v.pos.x) && Number.isFinite(v.pos.y) ? { x: v.pos.x, y: v.pos.y } : null;
+    return { collapsed: v.collapsed === true, pos };
+  } catch {
+    return { collapsed: false, pos: null };
+  }
+}
+
+function savePlacement(p: Placement): void {
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify(p));
+  } catch {
+    // không lưu được thì thôi
+  }
+}
+
+/** Giữ thanh nằm trọn trong khung cha. */
+function clampTo(el: HTMLElement, x: number, y: number): { x: number; y: number } {
+  const parent = el.offsetParent as HTMLElement | null;
+  const w = parent?.clientWidth ?? window.innerWidth;
+  const h = parent?.clientHeight ?? window.innerHeight;
+  return {
+    x: Math.round(Math.min(Math.max(0, x), Math.max(0, w - el.offsetWidth))),
+    y: Math.round(Math.min(Math.max(0, y), Math.max(0, h - el.offsetHeight))),
+  };
+}
+
+function usePlacement() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<Placement>(loadPlacement);
+  const drag = useRef<{ id: number; sx: number; sy: number; x: number; y: number; moved: boolean } | null>(null);
+
+  const update = useCallback((p: Placement) => {
+    setPlace(p);
+    savePlacement(p);
+  }, []);
+
+  // Đổi cỡ cửa sổ / thu gọn – mở rộng (bề rộng đổi): kéo thanh vào lại trong khung.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !place.pos) return;
+    const fix = () => {
+      if (!place.pos) return;
+      const c = clampTo(el, place.pos.x, place.pos.y);
+      if (c.x !== place.pos.x || c.y !== place.pos.y) setPlace((p) => ({ ...p, pos: c }));
+    };
+    fix();
+    window.addEventListener('resize', fix);
+    return () => window.removeEventListener('resize', fix);
+  }, [place.pos, place.collapsed]);
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const el = ref.current;
+    if (!el || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+    el.setPointerCapture(e.pointerId);
+    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: el.offsetLeft, y: el.offsetTop, moved: false };
+  };
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const el = ref.current;
+    if (!d || !el || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.sx;
+    const dy = e.clientY - d.sy;
+    if (!d.moved && Math.hypot(dx, dy) < DRAG_SLOP) return;
+    d.moved = true;
+    setPlace((p) => ({ ...p, pos: clampTo(el, d.x + dx, d.y + dy) }));
+  };
+
+  /** Trả true nếu đây là một lần bấm (không kéo). */
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>): boolean => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return false;
+    drag.current = null;
+    ref.current?.releasePointerCapture(e.pointerId);
+    if (d.moved) {
+      setPlace((p) => (savePlacement(p), p));
+      return false;
+    }
+    return true;
+  };
+
+  const style = place.pos ? { left: place.pos.x, top: place.pos.y, transform: 'none' } : undefined;
+  return { ref, place, update, style, onPointerDown, onPointerMove, onPointerUp };
+}
+
+// ───────────────────────── biểu tượng ─────────────────────────
+
+const IconEye = () => (
+  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const IconMinimize = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+    <path d="M6 12h12" />
+  </svg>
+);
+
+// ───────────────────────── thanh ─────────────────────────
+
 export function LiveBar({ session, onStop }: { session: LiveSession; onStop: () => void }) {
   useSessionVersion(session);
+  const bar = usePlacement();
   const problem = statusText(session);
   const ended = session.status === 'replaced' || session.status === 'denied';
+  const open = session.status === 'open';
+  const teacher = session.role === 'teacher';
+  const on = teacher ? open : open && session.live;
+  const label = teacher ? null : heldLabel([...session.keys.keys()]);
+  // Phiên đã kết thúc (máy khác thay chỗ / bị từ chối): luôn mở rộng để thấy lý do.
+  const collapsed = bar.place.collapsed && !ended;
+  const setCollapsed = (c: boolean) => bar.update({ ...bar.place, collapsed: c });
 
-  if (session.role === 'teacher') {
+  const common = {
+    ref: bar.ref,
+    style: bar.style,
+    onPointerDown: bar.onPointerDown,
+    onPointerMove: bar.onPointerMove,
+  };
+  const cls = `live-bar ${session.role}${on ? ' on' : ''}${collapsed ? ' collapsed' : ''}`;
+
+  if (collapsed) {
+    const text = teacher
+      ? t('Trực tiếp · {n} người đang xem — bấm để mở, kéo để di chuyển', { n: session.viewers })
+      : t('Đang xem trực tiếp — bấm để mở, kéo để di chuyển');
     return (
-      <div className={`live-bar teacher${session.status === 'open' ? ' on' : ''}`} role="status">
+      <div
+        {...common}
+        className={cls}
+        role="button"
+        tabIndex={0}
+        title={problem ?? text}
+        aria-label={problem ?? text}
+        onPointerUp={(e) => bar.onPointerUp(e) && setCollapsed(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setCollapsed(false);
+          }
+        }}
+      >
+        <span className="live-dot" aria-hidden />
+        {teacher ? (
+          <span className="live-eye">
+            <IconEye />
+            {open ? session.viewers : '…'}
+          </span>
+        ) : (
+          on && <span className={`live-chord${label ? '' : ' empty'}`}>{label?.main ?? '—'}</span>
+        )}
+      </div>
+    );
+  }
+
+  const minimize = (
+    <button
+      type="button"
+      className="btn live-min"
+      title={t('Thu gọn (kéo thanh để di chuyển)')}
+      aria-label={t('Thu gọn')}
+      onClick={(e) => (e.currentTarget.blur(), setCollapsed(true))}
+    >
+      <IconMinimize />
+    </button>
+  );
+
+  if (teacher) {
+    return (
+      <div {...common} onPointerUp={bar.onPointerUp} className={cls} role="status">
         <span className="live-dot" aria-hidden />
         <span className="live-main">
           <b>{t('Trực tiếp')}</b> · {session.className}
-          {session.status === 'open' && <span className="live-sub"> · {t('{n} người đang xem', { n: session.viewers })}</span>}
+          {open && <span className="live-sub"> · {t('{n} người đang xem', { n: session.viewers })}</span>}
         </span>
         {problem && <span className="live-problem">{problem}</span>}
         <button type="button" className="btn" onClick={(e) => (e.currentTarget.blur(), onStop())}>
           {ended ? t('Đóng') : t('Dừng')}
         </button>
+        {!ended && minimize}
       </div>
     );
   }
 
-  const label = heldLabel([...session.keys.keys()]);
-  const waiting = session.status === 'open' && !session.live;
+  const waiting = open && !session.live;
   return (
-    <div className={`live-bar student${session.live && session.status === 'open' ? ' on' : ''}`} role="status">
+    <div {...common} onPointerUp={bar.onPointerUp} className={cls} role="status">
       <span className="live-dot" aria-hidden />
       <span className="live-main">
         {session.live ? (
@@ -86,6 +265,7 @@ export function LiveBar({ session, onStop }: { session: LiveSession; onStop: () 
       <button type="button" className="btn" onClick={(e) => (e.currentTarget.blur(), onStop())}>
         {t('Thoát')}
       </button>
+      {!ended && minimize}
     </div>
   );
 }
