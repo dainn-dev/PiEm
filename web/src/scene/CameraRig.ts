@@ -21,8 +21,10 @@ import {
   KEY_TOP_Y,
   LAST_KEY,
   FULL_WINDOW,
+  cellExtentX,
   chooseDesired,
   decideFrame,
+  fallingRange,
   fitView,
   keyCenterX,
   orbitPosition,
@@ -80,6 +82,31 @@ const MAX_COVER = 0.88;
 const HAND_PAD_X = 0.02;
 const WRIST = { y: 0.07, z: 0.05 };
 const KNUCKLES = { y: 0.09, z: -0.03 };
+
+/** Góc ngẩng khi khớp nốt rơi: gần như thẳng từ trên xuống (đúng 90° thì lookAt với up = +Y suy biến). */
+const STRIP_ELEVATION = 89.5;
+/** Lò xo khi khớp nốt rơi (sau lần căn đầu): gần như bám ngay, để đàn trượt/phóng to cùng lúc với nốt rơi. */
+const STRIP_SMOOTH = 0.04;
+/** Thời gian bay vào góc nhìn từ trên xuống khi vừa bật khớp (giây). */
+const STRIP_ENTER = 1.2;
+/**
+ * Góc nhìn dọc (độ) khi khớp nốt rơi: hẹp hơn mặc định để camera lùi xa → gần như chiếu thẳng, phím đen (cao hơn mặt
+ * phím trắng) không phình to / lộ thành bên khi phóng to sát. Đổi mượt khi vào/ra.
+ */
+const STRIP_FOV = 12;
+const FOV_SMOOTH = 0.4;
+
+/**
+ * Vị trí dải phím 2D của bảng nốt rơi trên canvas đàn 3D (px CSS, gốc ở góc trên trái canvas): mép trái/phải của dải
+ * và mép trên chỗ đặt đàn (ngay dưới bảng). Camera nhìn từ trên xuống để từng phím 3D nằm thẳng dưới làn của nó.
+ */
+export interface FallingStrip {
+  left: number;
+  right: number;
+  top: number;
+  /** Đoạn bàn phím (x thế giới, m) bảng nốt rơi đang hiện — đổi theo khi phóng to / dời khung. null = cả dải của bài. */
+  extent?: () => Range | null;
+}
 
 /** Phần canvas bị UI che (px CSS), camera căn khung trong phần còn lại. */
 export interface ViewInsets {
@@ -141,6 +168,17 @@ export class CameraRig implements CameraRigApi {
   private goal: Goal | null = null;
   private insets: Required<ViewInsets> = { top: 0, bottom: 0, left: 0, right: 0 };
   private handsMargin = false;
+  private strip: FallingStrip | null = null;
+  /** Đang khớp nốt rơi ở frame trước (để đặt lò xo khi vừa vào/ra). */
+  private stripActive = false;
+  /** Đã khớp nốt rơi được bao lâu (giây): lúc đầu bay mượt vào góc trên xuống, sau đó bám gần như ngay. */
+  private stripTime = 0;
+  /** Giới hạn gần nhất của OrbitControls ban đầu; khớp nốt rơi phóng to sát có thể cần gần hơn (controls.update() kẹp lại). */
+  private minDistance: number;
+  private maxDistance: number;
+  /** Góc nhìn dọc gốc của camera và lò xo góc nhìn (đổi khi vào/ra khớp nốt rơi). */
+  private baseFov: number;
+  private fov: Spring;
 
   private springs = {
     tx: spring(0),
@@ -163,6 +201,10 @@ export class CameraRig implements CameraRigApi {
     private player: PlaybackEngine,
   ) {
     piano.autoFrame = false; // rig nắm camera từ đây
+    this.minDistance = piano.controls.minDistance;
+    this.maxDistance = piano.controls.maxDistance;
+    this.baseFov = piano.camera.fov;
+    this.fov = spring(this.baseFov);
     this.unsubscribeFrame = piano.addFrameListener((dt) => this.update(dt));
 
     const controls = piano.controls;
@@ -266,6 +308,16 @@ export class CameraRig implements CameraRigApi {
     this.insets = { top: 0, bottom: 0, left: 0, right: 0, ...insets };
   }
 
+  /**
+   * Bảng nốt rơi đang mở cùng đàn 3D (null = không): ở follow/song camera nhìn từ trên xuống, căn sao cho phím 3D
+   * thẳng hàng với làn nốt rơi. Vừa mở nốt rơi khi đang tự xoay (free) → về follow để khớp luôn. Gọi lại khi bố cục đổi.
+   */
+  setFallingStrip(strip: FallingStrip | null): void {
+    const opened = strip !== null && this.strip === null;
+    this.strip = strip;
+    if (opened && this._mode === 'free') this.setMode('follow');
+  }
+
   /** Bàn tay ảo đang hiện → khung hình chừa thêm chỗ cho bàn tay (cao hơn phím, nhô ra trước, rộng hơn dải note). */
   setHandsMargin(on: boolean): void {
     this.handsMargin = on;
@@ -298,6 +350,10 @@ export class CameraRig implements CameraRigApi {
     canvas.removeEventListener('pointermove', this.onPointerMove);
     canvas.removeEventListener('wheel', this.onWheel);
     this.piano.setFocusRange(null);
+    this.piano.controls.minDistance = this.minDistance;
+    this.piano.controls.maxDistance = this.maxDistance;
+    this.piano.camera.fov = this.baseFov;
+    this.piano.camera.updateProjectionMatrix();
     this.piano.autoFrame = true;
     this.listeners.clear();
   }
@@ -308,6 +364,35 @@ export class CameraRig implements CameraRigApi {
     if (this.player.song !== this.lastPlayerSong) {
       this.lastPlayerSong = this.player.song;
       if (this.player.song !== this.song) this.setSong(this.player.song);
+    }
+
+    this.stepFov(dt);
+    const stripGoal = this._mode !== 'free' ? this.computeStripGoal() : null;
+    if (!!stripGoal !== this.stripActive) {
+      this.stripActive = !!stripGoal;
+      this.stripTime = 0;
+      if (!stripGoal) {
+        this.piano.controls.minDistance = this.minDistance;
+        this.piano.controls.maxDistance = this.maxDistance;
+      }
+      this.smoothTime = SMOOTH.preset;
+      // Ra khỏi chế độ khớp: follow căn lại ngay theo note sắp tới.
+      if (!stripGoal && this._mode === 'follow') this.lastTime = null;
+    }
+    if (stripGoal) {
+      this.goal = stripGoal.goal;
+      const d = Math.exp(stripGoal.goal.logDist);
+      this.piano.controls.minDistance = Math.min(this.minDistance, d * 0.5);
+      this.piano.controls.maxDistance = Math.max(this.maxDistance, d * 2);
+      this.targetRange = stripGoal.range;
+      this.syncFromCamera();
+      this.stepTowards(this.goal, dt);
+      // Khung nốt rơi có thể trượt liên tục (phóng to, tự theo nốt) nên không chờ "đứng yên": hết lúc bay vào là bám ngay.
+      this.stripTime += dt;
+      if (this.smoothTime > STRIP_SMOOTH && (this.stripTime > STRIP_ENTER || this.settled(this.goal))) this.smoothTime = STRIP_SMOOTH;
+      this.piano.setFocusRange(this.targetRange);
+      this.updateViewRange();
+      return;
     }
 
     if (this._mode === 'follow') this.updateFollow(dt);
@@ -398,6 +483,46 @@ export class CameraRig implements CameraRigApi {
     const fit = fitView(points, target, azimuth, elevation, cam.fov, cam.aspect, this.focusMargin, this.ndcWindow());
     const o = fit.offset;
     return { target: [target[0] + o[0], target[1] + o[1], target[2] + o[2]], logDist: Math.log(fit.distance), azimuth, elevation };
+  }
+
+  /** Góc nhìn hẹp khi (sắp) khớp nốt rơi, về gốc khi thôi; mục tiêu camera tính theo góc hiện tại nên vẫn khớp lúc đang đổi. */
+  private stepFov(dt: number): void {
+    const want = this._mode !== 'free' && this.strip && this.song?.notes.length ? STRIP_FOV : this.baseFov;
+    const s = this.fov;
+    if (s.value === want && s.velocity === 0) return;
+    stepSpring(s, want, FOV_SMOOTH, dt);
+    if (Math.abs(s.value - want) < 0.01 && Math.abs(s.velocity) < 0.05) {
+      s.value = want;
+      s.velocity = 0;
+    }
+    const cam = this.piano.camera;
+    cam.fov = s.value;
+    cam.updateProjectionMatrix();
+  }
+
+  /**
+   * Mục tiêu camera khi khớp nốt rơi: nhìn (gần như) thẳng xuống mặt phím, nên mặt phím chiếu lên màn hình theo một
+   * tỉ lệ đều. Chọn khoảng cách để bề rộng dải phím của bảng nốt rơi bằng đúng bề rộng dải 2D trên màn hình, dịch ngang
+   * cho hai mép trùng nhau, dịch dọc cho mép sau phím nằm ngay dưới bảng (phần trước phím có thể bị dock che khi màn thấp).
+   */
+  private computeStripGoal(): { goal: Goal; range: Range } | null {
+    const strip = this.strip;
+    if (!strip || !this.song || this.song.notes.length === 0) return null;
+    const el = this.piano.renderer.domElement;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const px = strip.right - strip.left;
+    if (w === 0 || h === 0 || px < 40) return null;
+    const range = fallingRange(this.song.range);
+    const [x0, x1] = strip.extent?.() ?? cellExtentX(range[0], range[1]);
+    const perPx = (x1 - x0) / px; // m trên mặt phím ứng với 1 px màn hình
+    const tanV = Math.tan((this.piano.camera.fov * Math.PI) / 360);
+    const distance = (perPx * h) / (2 * tanV);
+    // Tâm màn hình ứng với điểm nào trên mặt phím (màn hình: phải = +x, xuống = +z).
+    const cx = (x0 + x1) / 2 - ((strip.left + strip.right) / 2 - w / 2) * perPx;
+    const cz = -KEY_DEPTH - (strip.top - h / 2) * perPx;
+    const goal: Goal = { target: [cx, KEY_TOP_Y, cz], logDist: Math.log(distance), azimuth: 0, elevation: STRIP_ELEVATION };
+    return { goal, range };
   }
 
   /**

@@ -1,6 +1,9 @@
 // Thanh trạng thái dạy trực tiếp (mặc định giữa trên màn đàn; kéo đi được, thu gọn được — nhớ trong localStorage).
-// - Giáo viên: ● Trực tiếp · tên lớp · số người xem · Dừng; thu gọn: ● 👁 số người xem.
-// - Học trò: đang xem ai · hợp âm giáo viên đang bấm · bật/tắt tiếng · Thoát; thu gọn: ● hợp âm.
+// - Giáo viên: ● Trực tiếp · tên lớp · số người xem · Dừng; thu gọn: ● 👁 số người xem. Học trò đang chia sẻ phím đàn:
+//   đang xem ai · hợp âm · Dừng chia sẻ · bật/tắt tiếng.
+// - Học trò: đang xem ai (giáo viên / bạn đang chia sẻ) · hợp âm đang bấm · bật/tắt tiếng · Thoát; tự mình đang chia sẻ:
+//   "Bạn đang chia sẻ" · Dừng chia sẻ. Thu gọn: ● hợp âm.
+// Danh sách người trong lớp, giơ tay, xin chia sẻ, chat: LivePanel (bên phải).
 // Kéo ở bất kỳ chỗ nào trừ nút; bản thu gọn bấm (không kéo) để mở lại.
 
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
@@ -158,7 +161,10 @@ export function LiveBar({ session, onStop }: { session: LiveSession; onStop: () 
   const open = session.status === 'open';
   const teacher = session.role === 'teacher';
   const on = teacher ? open : open && session.live;
-  const label = teacher ? null : heldLabel([...session.keys.keys()]);
+  // Đang xem người khác phát (giáo viên xem học trò chia sẻ; học trò xem giáo viên / bạn chia sẻ).
+  const watching = open && session.live && session.watching;
+  const label = watching ? heldLabel([...session.keys.keys()]) : null;
+  const sharer = session.src !== null ? session.presenter : null;
   // Phiên đã kết thúc (máy khác thay chỗ / bị từ chối): luôn mở rộng để thấy lý do.
   const collapsed = bar.place.collapsed && !ended;
   const setCollapsed = (c: boolean) => bar.update({ ...bar.place, collapsed: c });
@@ -192,13 +198,13 @@ export function LiveBar({ session, onStop }: { session: LiveSession; onStop: () 
         }}
       >
         <span className="live-dot" aria-hidden />
-        {teacher ? (
+        {teacher && !watching ? (
           <span className="live-eye">
             <IconEye />
             {open ? session.viewers : '…'}
           </span>
         ) : (
-          on && <span className={`live-chord${label ? '' : ' empty'}`}>{label?.main ?? '—'}</span>
+          watching && <span className={`live-chord${label ? '' : ' empty'}`}>{label?.main ?? '—'}</span>
         )}
       </div>
     );
@@ -221,10 +227,28 @@ export function LiveBar({ session, onStop }: { session: LiveSession; onStop: () 
       <div {...common} onPointerUp={bar.onPointerUp} className={cls} role="status">
         <span className="live-dot" aria-hidden />
         <span className="live-main">
-          <b>{t('Trực tiếp')}</b> · {session.className}
+          <b>{t('Trực tiếp')}</b>
           {open && <span className="live-sub"> · {t('{n} người đang xem', { n: session.viewers })}</span>}
+          {open && sharer && <span className="live-sub"> · {t('{name} đang chia sẻ phím đàn', { name: sharer })}</span>}
         </span>
+        {watching && <span className={`live-chord${label ? '' : ' empty'}`}>{label?.main ?? '—'}</span>}
         {problem && <span className="live-problem">{problem}</span>}
+        {open && sharer && (
+          <button type="button" className="btn" onClick={(e) => (e.currentTarget.blur(), session.revoke())}>
+            {t('Dừng chia sẻ')}
+          </button>
+        )}
+      {!ended && watching && (
+        <button
+          type="button"
+          className={`btn${session.sound ? ' active' : ''}`}
+          title={teacher ? t('Phát tiếng đàn của học viên đang chia sẻ trên máy này') : t('Phát tiếng đàn của giáo viên trên máy này (tắt nếu đã nghe qua Zoom)')}
+          aria-pressed={session.sound}
+          onClick={(e) => (e.currentTarget.blur(), session.setSound(!session.sound))}
+        >
+          {session.sound ? t('Tiếng: bật') : t('Tiếng: tắt')}
+        </button>
+      )}
         <button type="button" className="btn" onClick={(e) => (e.currentTarget.blur(), onStop())}>
           {ended ? t('Đóng') : t('Dừng')}
         </button>
@@ -234,28 +258,52 @@ export function LiveBar({ session, onStop }: { session: LiveSession; onStop: () 
   }
 
   const waiting = open && !session.live;
+  const presenting = open && session.broadcasting;
   return (
     <div {...common} onPointerUp={bar.onPointerUp} className={cls} role="status">
       <span className="live-dot" aria-hidden />
       <span className="live-main">
-        {session.live ? (
+        {presenting ? (
           <>
-            {t('Đang xem')} <b>{session.teacher}</b> · {session.className}
+            <b>{t('Bạn đang chia sẻ phím đàn')}</b>
+          </>
+        ) : session.live ? (
+          <>
+            {t('Đang xem')} <b>{sharer ?? session.teacher}</b>
           </>
         ) : (
           <>
-            <b>{session.className}</b>
-            {waiting && <span className="live-sub"> · {t('Giáo viên chưa dạy trực tiếp — màn hình sẽ tự hiện khi bắt đầu.')}</span>}
+            {waiting ? <span className="live-sub">{t('Giáo viên chưa dạy trực tiếp — màn hình sẽ tự hiện khi bắt đầu.')}</span> : <b>{session.className}</b>}
           </>
         )}
       </span>
-      {session.live && <span className={`live-chord${label ? '' : ' empty'}`}>{label?.main ?? '—'}</span>}
+      {watching && <span className={`live-chord${label ? '' : ' empty'}`}>{label?.main ?? '—'}</span>}
       {problem && <span className="live-problem">{problem}</span>}
-      {!ended && (
+      {presenting && (
+        <button type="button" className="btn" onClick={(e) => (e.currentTarget.blur(), session.requestShare(false))}>
+          {t('Dừng chia sẻ')}
+        </button>
+      )}
+      {!ended && session.live && !presenting && (
+        <button
+          type="button"
+          className={`btn${session.follow ? ' active' : ''}`}
+          aria-pressed={session.follow}
+          title={
+            session.follow
+              ? t('Đang xem theo giáo viên: bài, bản nhạc, nốt rơi, vị trí phát — bấm để tự xem')
+              : t('Xem theo giáo viên: bài, bản nhạc, nốt rơi, vị trí phát')
+          }
+          onClick={(e) => (e.currentTarget.blur(), session.setFollow(!session.follow))}
+        >
+          {t('Theo giáo viên')}
+        </button>
+      )}
+      {!ended && watching && (
         <button
           type="button"
           className={`btn${session.sound ? ' active' : ''}`}
-          title={t('Phát tiếng đàn của giáo viên trên máy này (tắt nếu đã nghe qua Zoom)')}
+          title={teacher ? t('Phát tiếng đàn của học viên đang chia sẻ trên máy này') : t('Phát tiếng đàn của giáo viên trên máy này (tắt nếu đã nghe qua Zoom)')}
           aria-pressed={session.sound}
           onClick={(e) => (e.currentTarget.blur(), session.setSound(!session.sound))}
         >

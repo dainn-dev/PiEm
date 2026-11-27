@@ -42,6 +42,8 @@ const MAX_SKIPPED: usize = 200;
 const MAX_RANGE_MS: i64 = 62 * DAY_MS;
 /// Nhắc trong hộp thư trước giờ học.
 pub const SOON_MS: i64 = 60 * 60_000;
+/// Học trò vào phòng học trực tiếp bằng mã lớp được sớm chừng này trước giờ học.
+pub const EARLY_MS: i64 = 10 * 60_000;
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -138,6 +140,20 @@ fn load(c: &Connection, class_id: &str, sid: &str) -> ApiResult<Session> {
     c.query_row(&format!("SELECT {COLS} FROM class_sessions WHERE id = ?1 AND class_id = ?2"), params![sid, class_id], session_from_row)
         .optional()?
         .ok_or_else(|| ApiError::not_found("Không tìm thấy lịch học"))
+}
+
+/// Lớp đang trong giờ học (tính cả [`EARLY_MS`] trước giờ bắt đầu): giờ kết thúc (ms) của buổi đang diễn ra — nhiều
+/// buổi chồng nhau thì lấy buổi kết thúc muộn nhất; không có → None.
+pub(crate) fn session_now(c: &Connection, class_id: &str, now: i64) -> rusqlite::Result<Option<i64>> {
+    let mut ends: Option<i64> = None;
+    for s in sessions_of(c, class_id)? {
+        let dur = s.duration_min * 60_000;
+        // Buổi bắt đầu trong (now − dur, now + EARLY_MS] đang diễn ra hoặc sắp bắt đầu.
+        for start in s.occurrences(now - dur + 1, now + EARLY_MS + 1) {
+            ends = Some(ends.map_or(start + dur, |e| e.max(start + dur)));
+        }
+    }
+    Ok(ends)
 }
 
 /// Lịch còn buổi nào từ `now` trở đi không.

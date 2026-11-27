@@ -3399,6 +3399,14 @@ kbd {
   }
 }
 
+/* Dải phím bấm được (đàn 3D ẩn): chỉ khúc giữa quanh vạch nắm là để kéo, còn lại của mép dưới phím vẫn bấm được. */
+.falling-panel.playable .falling-resize {
+  left: 50%;
+  right: auto;
+  width: 64px;
+  margin-left: -32px;
+}
+
 .sheet-head {
   display: flex;
   align-items: center;
@@ -5616,4 +5624,413 @@ kbd {
   width: 32px;
   padding: 0;
   justify-content: center;
+}
+
+/* ──────────────────────────── dạy trực tiếp: bảng bên phải (ui/LivePanel.tsx) ──────────────────────────── */
+
+/* Nổi đè lên đàn ở góc phải, dưới hàng trên cùng (App đặt --top-bottom, --live-bottom) — không đẩy / thu nhỏ đàn.
+   Gọn: cao theo nội dung, tối đa tới trên dock; mở để xem tạm, bấm ra ngoài là đóng. */
+.live-panel {
+  position: absolute;
+  top: calc(var(--top-bottom, 64px) + 8px);
+  right: calc(var(--edge) + var(--safe-right, 0px));
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  max-width: calc(100% - 2 * var(--edge));
+  max-height: calc(100% - var(--top-bottom, 64px) - 8px - var(--live-bottom, 120px));
+  background: rgba(18, 18, 20, 0.9);
+  border: 1px solid var(--hairline-strong);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: var(--shadow-float);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: 13px;
+  overflow: hidden;
+  animation: live-panel-in 0.14s var(--ease);
+}
+
+@keyframes live-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.live-panel-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 4px 0 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.live-panel-count {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 245, 230, 0.08);
+  color: var(--body);
+  font-size: 12px;
+}
+
+.live-panel-spacer {
+  flex: 1;
+}
+
+.live-people {
+  flex: 0 1 auto;
+  max-height: 200px;
+  min-height: 40px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.live-people-empty {
+  padding: 10px 8px;
+  color: var(--text-muted);
+}
+
+.live-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+}
+
+.live-person:hover {
+  background: rgba(255, 245, 230, 0.04);
+}
+
+.live-avatar {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--body);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.live-person.teacher .live-avatar,
+.live-person.sharing .live-avatar {
+  background: rgba(192, 132, 252, 0.22); /* TEACHER_COLOR: cùng màu phím của người đang phát */
+  color: #e9d5ff;
+}
+
+.live-person-name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.live-person-name small {
+  color: var(--text-muted);
+}
+
+.live-tag {
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 245, 230, 0.07);
+  font-size: 11px;
+}
+
+.live-tag.sharing {
+  background: rgba(192, 132, 252, 0.18);
+  color: #e9d5ff !important;
+}
+
+.live-tag.asked {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d !important;
+}
+
+/* Tay đang giơ: hổ phách, nổi bật trong danh sách (giáo viên bấm để hạ giúp). */
+.live-hand {
+  display: inline-grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.18);
+  color: var(--warning);
+  animation: live-hand-wave 1.2s var(--ease) 2;
+}
+
+button.live-hand {
+  cursor: pointer;
+}
+
+button.live-hand:hover {
+  background: rgba(245, 158, 11, 0.3);
+}
+
+@keyframes live-hand-wave {
+  25% {
+    transform: rotate(-14deg);
+  }
+  75% {
+    transform: rotate(14deg);
+  }
+}
+
+.live-person-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: 32px;
+  flex-basis: 100%;
+}
+
+.live-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--hairline);
+}
+
+.live-actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.live-actions .live-act-hand.active {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+.live-actions .live-act-share.active {
+  background: rgba(192, 132, 252, 0.2);
+  color: #e9d5ff;
+}
+
+.live-note {
+  flex-basis: 100%;
+  color: var(--text-muted);
+}
+
+.live-chat {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.live-chat-list {
+  flex: 1 1 auto;
+  min-height: 48px;
+  max-height: 220px;
+  margin: 0;
+  padding: 6px 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.live-chat-empty {
+  color: var(--faint);
+  font-size: 12px;
+  text-align: center;
+  padding: 12px 4px;
+}
+
+.live-chat-line {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 0;
+}
+
+.live-chat-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.live-chat-meta b {
+  color: var(--body);
+  font-weight: 600;
+}
+
+.live-chat-line.teacher .live-chat-meta b {
+  color: #e9d5ff;
+}
+
+.live-chat-line.mine .live-chat-meta b {
+  color: var(--ink);
+}
+
+.live-chat-text {
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.live-chat-form {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--hairline);
+}
+
+.live-chat-form input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.live-chat-form .btn {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* Thu gọn: nút nổi ở mép phải — số người, tay đang giơ, xin chia sẻ, tin chưa đọc. */
+/* Cụm nút nhỏ góc phải + bong bóng báo tin mới (khi bảng đóng). */
+.live-panel-dock {
+  position: absolute;
+  top: calc(var(--top-bottom, 64px) + 8px);
+  right: calc(var(--edge) + var(--safe-right, 0px));
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: min(300px, calc(100% - 2 * var(--edge)));
+}
+
+.live-peek {
+  max-width: 100%;
+  padding: 7px 12px;
+  background: rgba(18, 18, 20, 0.9);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  animation: live-panel-in 0.14s var(--ease);
+}
+
+.live-panel-fab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  background: var(--glass);
+  border: 1px solid var(--hairline);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: var(--shadow-float);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.live-fab-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.live-fab-badge.hand {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+}
+
+.live-fab-badge.share {
+  background: rgba(192, 132, 252, 0.22);
+  color: #e9d5ff;
+}
+
+.live-fab-badge.chat {
+  background: var(--danger);
+  color: #fff;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .live-hand,
+  .live-panel,
+  .live-peek {
+    animation: none;
+  }
+}
+
+/* Đang trong lớp học trực tiếp: nút góc trên trái hiện tên lớp (dài thì cắt "…"). */
+.hud-library.live-class .hud-class-name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+@media (max-width: 699px) {
+  .hud-library.live-class .hud-class-name {
+    max-width: 120px;
+  }
+}
+
+/* Nút "Trong lớp" nằm trên hàng trên cùng, cạnh cụm góc phải (ui/LivePanel.tsx vẽ vào .live-slot). */
+.live-slot {
+  pointer-events: auto;
+}
+
+.live-slot .live-panel-dock {
+  position: relative;
+  top: auto;
+  right: auto;
+  max-width: none;
+}
+
+.live-slot .live-panel-fab {
+  height: 48px;
+  padding: 0 16px;
+}
+
+.live-peek.floating {
+  position: absolute;
+  top: calc(var(--top-bottom, 64px) + 8px);
+  right: calc(var(--edge) + var(--safe-right, 0px));
+  z-index: 22;
+  width: max-content;
+  max-width: min(300px, calc(100% - 2 * var(--edge)));
 }

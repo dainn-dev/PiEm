@@ -14,7 +14,7 @@ export const LAST_KEY = 108; // C8
 
 export const WHITE_PITCH = 0.0235; // bước phím trắng (m)
 const GAP = 0.001;
-const BLACK_WIDTH = 0.0137;
+export const BLACK_WIDTH = 0.0137;
 const N_WHITE = 52;
 const X0 = (-N_WHITE * WHITE_PITCH) / 2; // mép trái phím A0
 /** Độ sâu phím trắng (m) và độ cao mặt phím: dùng để ước lượng phần cần lọt khung theo chiều dọc. */
@@ -59,6 +59,33 @@ export function keyCenterX(midi: number): number {
 /** Bề rộng thế giới [trái, phải] của dải phím [lo, hi]. */
 export function rangeExtentX(lo: number, hi: number): Range {
   return [keyExtentX(lo)[0], keyExtentX(hi)[1]];
+}
+
+/**
+ * Biên x [trái, phải] của dải phím [lo, hi] tính theo ô phím trắng (gồm cả khe giữa các phím): ô của phím trắng thấp nhất
+ * tới ô của phím trắng cao nhất. lo/hi phải là phím trắng. Dải phím 2D của nốt rơi chia đúng theo các ô này.
+ */
+export function cellExtentX(lo: number, hi: number): Range {
+  return [keyExtentX(lo)[0] - GAP / 2, keyExtentX(hi)[1] + GAP / 2];
+}
+
+/**
+ * Dải phím của bảng nốt rơi cho vùng nốt [lo, hi] của bài: chừa 2 phím mỗi bên, tối thiểu `minSpan` bán cung,
+ * kẹp trong đàn, hai đầu là phím trắng. Camera nhìn từ trên xuống dùng cùng dải này để đàn 3D khớp làn nốt rơi.
+ */
+export function fallingRange(songRange: Range, minSpan = 24): Range {
+  let lo = songRange[0] - 2;
+  let hi = songRange[1] + 2;
+  if (hi - lo < minSpan) {
+    const c = (lo + hi) / 2;
+    lo = Math.round(c - minSpan / 2);
+    hi = lo + minSpan;
+  }
+  lo = Math.max(FIRST_KEY, lo);
+  hi = Math.min(LAST_KEY, hi);
+  while (isBlack(lo)) lo--;
+  while (isBlack(hi)) hi++;
+  return [lo, hi];
 }
 
 // ------------------------------------------------------------------ dải note sắp tới

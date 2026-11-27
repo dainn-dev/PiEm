@@ -258,26 +258,34 @@ export function ClassesPage({ nav }: { nav: LibraryNav }) {
 
       <h2 className="lib-section-title">{t('Lớp đang học')}</h2>
       <JoinForm
-        onJoined={() => {
-          reload();
-          mine.reload();
+        onJoined={(c) => {
+          // Đang trong giờ học theo lịch: vào thẳng phòng học trực tiếp.
+          if (inSession(c)) nav.actions.live(c.id, c.name, 'student');
+          else {
+            reload();
+            mine.reload();
+          }
         }}
       />
       {data?.joined.length ? (
         <ul className="lib-class-list">
           {data.joined.map((c) => (
-            <li key={c.id} className={`lib-card lib-class-item${liveNow.has(c.id) ? ' live' : ''}`}>
+            <li key={c.id} className={`lib-card lib-class-item${liveNow.has(c.id) || inSession(c) ? ' live' : ''}`}>
               <span>
                 <b>{c.name}</b>
                 <small>
                   {t('Giáo viên: {name}', { name: c.teacher.name })} · {t('{n} bài được giao', { n: byClass.get(c.id)?.length ?? 0 })}
                   {c.archived ? ` · ${t('đã lưu trữ')}` : ''}
                 </small>
-                {liveNow.has(c.id) && <span className="lib-live-badge">{t('Đang dạy trực tiếp')}</span>}
+                {liveNow.has(c.id) ? (
+                  <span className="lib-live-badge">{t('Đang dạy trực tiếp')}</span>
+                ) : (
+                  inSession(c) && <span className="lib-live-badge">{t('Đang trong giờ học (tới {time})', { time: clock(c.sessionEnds!) })}</span>
+                )}
               </span>
-              {liveNow.has(c.id) && (
+              {(liveNow.has(c.id) || inSession(c)) && (
                 <button type="button" className="lib-btn primary tiny" onClick={() => nav.actions.live(c.id, c.name, 'student')}>
-                  {t('Xem trên đàn')}
+                  {liveNow.has(c.id) ? t('Xem trên đàn') : t('Vào lớp học')}
                 </button>
               )}
               <ConfirmButton
@@ -354,7 +362,14 @@ function ClassCode({ code }: { code: string }) {
   );
 }
 
-function JoinForm({ onJoined }: { onJoined: () => void }) {
+/** Lớp đang trong giờ học theo lịch (máy chủ tính lúc tải; hết giờ thì thôi). */
+function inSession(c: JoinedClass): boolean {
+  return !c.archived && c.sessionEnds !== undefined && c.sessionEnds > Date.now();
+}
+
+const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+function JoinForm({ onJoined }: { onJoined: (c: JoinedClass) => void }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
@@ -365,7 +380,7 @@ function JoinForm({ onJoined }: { onJoined: () => void }) {
       const c = await joinClass(code.trim());
       setCode('');
       setMsg({ text: t('Đã vào lớp "{c}".', { c: c.name }), ok: true });
-      onJoined();
+      onJoined(c);
     } catch (e) {
       setMsg({ text: errText(e), ok: false });
     } finally {
@@ -386,7 +401,10 @@ function JoinForm({ onJoined }: { onJoined: () => void }) {
       <button type="submit" className="lib-btn primary" disabled={busy || code.trim().length < 4}>
         {t('Vào lớp')}
       </button>
-      <small className="lib-muted">{t('Khi vào lớp, giáo viên xem được tóm tắt tiến độ của bạn: ngày tập, phút tập, bài đã xong và bài được giao.')}</small>
+      <small className="lib-muted">
+        {t('Khi vào lớp, giáo viên xem được tóm tắt tiến độ của bạn: ngày tập, phút tập, bài đã xong và bài được giao.')}{' '}
+        {t('Nhập mã trong giờ học theo lịch (được vào sớm 10 phút) là vào thẳng lớp học trực tiếp.')}
+      </small>
       {msg && <small className={msg.ok ? 'lib-class-ok' : 'lib-class-error'}>{msg.text}</small>}
     </form>
   );
@@ -717,6 +735,7 @@ function SessionsSection({ classId, sessions, onChanged }: { classId: string; se
   return (
     <>
       <h2 className="lib-section-title">{t('Lịch học')}</h2>
+      <p className="lib-muted">{t('Trong giờ học (từ 10 phút trước giờ bắt đầu), học trò nhập mã lớp là vào thẳng lớp học trực tiếp.')}</p>
       {sessions?.length ? (
         <ul className="lib-class-assigns">
           {sessions.map((s) => {

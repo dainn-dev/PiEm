@@ -1,4 +1,4 @@
-// Kết nối WebSocket tới phòng dạy trực tiếp của một lớp (máy chủ: apps/server/src/account/live.rs).
+// Kết nối WebSocket tới phòng dạy trực tiếp của một lớp (máy chủ: apps/server/src/account/live.rs — giao thức ở đầu file).
 //
 // Mỗi lần mở xin một vé mới (POST /api/classes/{id}/live/ticket, có đăng nhập) rồi mở ws với vé — token phiên không
 // nằm trên URL. Rớt kết nối (mạng chập chờn, máy chủ khởi động lại) → tự kết nối lại, chờ tăng dần 1 → 10 s.
@@ -8,17 +8,70 @@ import { isApiError, liveSocketUrl, liveTicket } from '../account/api';
 
 export type LiveRole = 'teacher' | 'student';
 
+/** Màn hình giáo viên đang xem: học trò "xem theo giáo viên" bật / tắt bản nhạc, nốt rơi và phát theo đúng chỗ. */
+export interface LiveView {
+  sheet: boolean;
+  falling: boolean;
+  /** Phiên bản bài đã gửi cho phòng (GET /live/song), null = giáo viên chưa mở bài. */
+  song: number | null;
+  /** Vị trí phát (giây trong bài) lúc gửi. */
+  time: number;
+  playing: boolean;
+  rate: number;
+}
+
+/** Một người trong phòng (mỗi tài khoản một dòng). */
+export interface LivePersonIn {
+  id: string;
+  name: string;
+  role: LiveRole;
+  /** Số thứ tự giơ tay (giơ trước nhỏ hơn), null = không giơ. */
+  hand: number | null;
+  /** Xin chia sẻ phím đàn / đang chia sẻ. */
+  share: 'asked' | 'on' | null;
+}
+
 /** Tin máy chủ gửi. */
 export type LiveIn =
+  | { t: 'welcome'; me: string; role: LiveRole }
   | { t: 'on'; m: number; v: number }
   | { t: 'off'; m: number }
   | { t: 'pedal'; d: boolean }
-  | { t: 'state'; on: boolean; teacher: string; keys: [number, number][]; pedal: boolean }
+  | {
+      t: 'state';
+      /** Giáo viên đang ở trong phòng. */
+      on: boolean;
+      teacher: string;
+      keys: [number, number][];
+      pedal: boolean;
+      /** Học trò đang chia sẻ phím đàn (null = giáo viên phát). */
+      src: string | null;
+      presenter: string | null;
+    }
+  | { t: 'roster'; people: LivePersonIn[] }
+  | { t: 'chat'; from: string; name: string; role: LiveRole; text: string; at: number }
+  | { t: 'song'; v: number; name: string }
+  | ({ t: 'view' } & LiveView)
   | { t: 'viewers'; n: number }
   | { t: 'replaced' };
 
-/** Tin giáo viên gửi. */
-export type LiveOut = { t: 'on'; m: number; v: number } | { t: 'off'; m: number } | { t: 'pedal'; d: boolean } | { t: 'reset' };
+/** Tin client gửi (phím: chỉ người đang phát; giơ tay / xin chia sẻ: học trò; duyệt: giáo viên; chat: mọi người). */
+export type LiveOut =
+  | { t: 'on'; m: number; v: number }
+  | { t: 'off'; m: number }
+  | { t: 'pedal'; d: boolean }
+  | { t: 'reset' }
+  | { t: 'hand'; up: boolean }
+  | { t: 'lower'; u: string }
+  | { t: 'share'; on: boolean }
+  | { t: 'grant'; u: string }
+  | { t: 'deny'; u: string }
+  | { t: 'revoke' }
+  | { t: 'chat'; text: string }
+  | ({ t: 'view' } & LiveView);
+
+/** Độ dài tối đa một tin chat (như MAX_CHAT_CHARS của máy chủ). */
+export const MAX_CHAT_CHARS = 300;
 
 /**
  * - connecting: đang mở lần đầu; open: đã kết nối; reconnecting: rớt, đang thử lại;

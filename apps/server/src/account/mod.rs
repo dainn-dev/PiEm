@@ -452,6 +452,10 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/classes/{id}/sessions/{sid}", put(schedule::update).delete(schedule::remove))
         .route("/api/classes/{id}/live", get(live::status))
         .route("/api/classes/{id}/live/ticket", post(live::ticket))
+        .route(
+            "/api/classes/{id}/live/song",
+            get(live::get_song).put(live::put_song).layer(DefaultBodyLimit::max(live::MAX_SONG_BYTES + 1024)),
+        )
         .route("/api/live/ws", get(live::ws))
         .route("/api/me/schedule", get(schedule::my_schedule))
         .route("/api/me/assignments", get(classes::my_assignments))

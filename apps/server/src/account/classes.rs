@@ -7,7 +7,7 @@
 //! | `PATCH /api/classes/{id}` `{name?, archived?}` | `ClassInfo` (chỉ giáo viên) |
 //! | `DELETE /api/classes/{id}` | 204 (chỉ giáo viên; xoá cả học trò, bài giao) |
 //! | `POST /api/classes/{id}/code` | `ClassInfo` với mã mới (mã cũ hết dùng được) |
-//! | `POST /api/classes/join` `{code}` | `JoinedClass` (mọi gói; vào lại lần nữa không sao); mã sai / lớp đã lưu trữ → 404; đủ [`MAX_MEMBERS`] → 409 |
+//! | `POST /api/classes/join` `{code}` | `JoinedClass` (mọi gói; vào lại lần nữa không sao); mã sai / lớp đã lưu trữ → 404; đủ [`MAX_MEMBERS`] → 409. Đang trong giờ học theo lịch → có `sessionEnds`, app vào thẳng phòng học trực tiếp |
 //! | `DELETE /api/classes/{id}/membership` | 204 (học trò rời lớp) |
 //! | `GET /api/classes/{id}/members` | `{ members: MemberSummary[] }` (chỉ giáo viên) |
 //! | `DELETE /api/classes/{id}/members/{userId}` | 204 (chỉ giáo viên) |
@@ -17,7 +17,7 @@
 //! | `GET /api/me/assignments` | `{ assignments: (Assignment & { classId, className })[] }` — bài giao của các lớp đang mở mình đã vào, mới trước |
 //!
 //! `ClassInfo = { id, name, code, created, archived, members }`, `JoinedClass = { id, name, teacher: { name }, joined,
-//! archived }`, `Assignment = { id, target, title, note, due, created }` (`due`, `title`, `note` có thể null).
+//! archived, sessionEnds? }` (`sessionEnds`: giờ kết thúc buổi học đang diễn ra, tính cả 10 phút vào sớm), `Assignment = { id, target, title, note, due, created }` (`due`, `title`, `note` có thể null).
 //!
 //! Quyền: người không ở trong lớp nhận 404 (không lộ lớp có tồn tại); học trò làm việc của giáo viên → 403.
 //! Gói: chỉ **tạo lớp** cần Pro / dùng thử (khi [`super::license::enforced`]); hết Pro thì lớp cũ vẫn dùng bình thường.
@@ -98,6 +98,10 @@ pub struct JoinedClass {
     teacher: Teacher,
     joined: i64,
     archived: bool,
+    /// Đang trong giờ học theo lịch (kể cả sớm [`super::schedule::EARLY_MS`]): giờ kết thúc buổi (ms). Nhập mã lớp lúc
+    /// này → app vào thẳng phòng học trực tiếp.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    session_ends: Option<i64>,
 }
 
 #[derive(Serialize)]
@@ -320,7 +324,16 @@ fn joined_from_row(r: &rusqlite::Row) -> rusqlite::Result<JoinedClass> {
         joined: r.get(2)?,
         archived: r.get(3)?,
         teacher: Teacher { name: display_name(r.get(4)?, &email) },
+        session_ends: None,
     })
+}
+
+/// Điền giờ kết thúc buổi học đang diễn ra (lớp đang mở).
+fn with_session(c: &Connection, mut j: JoinedClass, now: i64) -> rusqlite::Result<JoinedClass> {
+    if !j.archived {
+        j.session_ends = super::schedule::session_now(c, &j.id, now)?;
+    }
+    Ok(j)
 }
 
 fn joined(c: &Connection, user: &str) -> rusqlite::Result<Vec<JoinedClass>> {
@@ -376,7 +389,14 @@ pub async fn create(State(state): State<AccountState>, user: AuthUser, body: Byt
 
 /// Lớp mình dạy và lớp mình học → `{ teaching, joined }` (lớp đang mở trước).
 pub async fn list(State(state): State<AccountState>, user: AuthUser) -> ApiResult<Response> {
-    let (t, j) = state.db.call(move |c| Ok((teaching(c, &user.id)?, joined(c, &user.id)?))).await?;
+    let now = state.now();
+    let (t, j) = state
+        .db
+        .call(move |c| {
+            let j = joined(c, &user.id)?.into_iter().map(|x| with_session(c, x, now)).collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok((teaching(c, &user.id)?, j))
+        })
+        .await?;
     Ok(Json(json!({ "teaching": t, "joined": j })).into_response())
 }
 
@@ -496,6 +516,7 @@ pub async fn join(State(state): State<AccountState>, user: AuthUser, body: Bytes
                 super::notify::emit(&tx, &owner, &n, now)?;
             }
             let info = tx.query_row(&format!("{JOINED_SQL} WHERE m.class_id = ?1 AND m.user_id = ?2"), params![id, user.id], joined_from_row)?;
+            let info = with_session(&tx, info, now)?;
             tx.commit()?;
             Ok(info)
         })

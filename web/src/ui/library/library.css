@@ -3154,6 +3154,10 @@
   flex: 1;
   width: 100%;
   min-height: 0;
+  /* Kéo ngang / chụm hai ngón để dời / phóng to khung, bấm phím khi đàn 3D ẩn — chạm không cuộn/phóng to trang. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .falling-legend {

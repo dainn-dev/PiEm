@@ -15,7 +15,9 @@ import { useCameraShortcuts } from './ui/CameraControls';
 import { SettingsPanel, loadLatencyMs, type SettingsSection } from './ui/SettingsPanel';
 import { STREAM_BG, StreamOverlay, loadStreamSettings, saveStreamSettings, type StreamSettings } from './ui/StreamMode';
 import { LiveBar } from './ui/LiveBar';
-import { LiveTeacher, LiveViewer, type LiveSession } from './live/LiveSession';
+import { LivePanel } from './ui/LivePanel';
+import { LiveSession } from './live/LiveSession';
+import { LiveBroadcaster, LiveFollower } from './live/LiveView';
 import { Toast, type ToastMessage } from './ui/Toast';
 import { FileDrop } from './ui/FileDrop';
 import { isTypingTarget } from './ui/format';
@@ -227,6 +229,8 @@ export function App() {
   const topRightRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const fallingRef = useRef<HTMLDivElement>(null);
+  /** Đoạn bàn phím bảng nốt rơi đang hiện (phóng to / dời khung) — camera đàn 3D khớp theo. */
+  const fallingView = useRef<[number, number] | null>(null);
   const appRef = useRef<HTMLDivElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
   const [status, setStatus] = useState(() => t('Đang tải mô hình…'));
@@ -270,12 +274,33 @@ export function App() {
       return 'auto';
     }
   });
+  /**
+   * Học trò đang xem theo giáo viên: bản nhạc / nốt rơi theo màn hình giáo viên (null = theo lựa chọn của mình).
+   * Tự bấm bật / tắt bản nhạc hay nốt rơi → thôi theo giáo viên, giữ nguyên những gì đang hiện rồi đổi cái vừa bấm.
+   */
+  const [liveView, setLiveView] = useState<{ sheet: boolean; falling: boolean } | null>(null);
+  const liveViewRef = useRef(liveView);
+  liveViewRef.current = liveView;
+  const takeOverLiveView = useCallback((): { sheet: boolean; falling: boolean } | null => {
+    const lv = liveViewRef.current;
+    if (!lv) return null;
+    liveRef.current?.setFollow(false);
+    setLiveView(null);
+    return lv;
+  }, []);
   const toggleFalling = useCallback(() => {
+    const lv = takeOverLiveView();
+    if (lv) {
+      setSheetPref(lv.sheet);
+      setFallingPref(!lv.falling);
+      saveFlag(FALLING_KEY, !lv.falling);
+      return;
+    }
     setFallingPref((v) => {
       saveFlag(FALLING_KEY, !v);
       return !v;
     });
-  }, []);
+  }, [takeOverLiveView]);
   const [review, setReview] = useState<ReviewData | null>(null);
   const followerRef = useRef<ScoreFollower | null>(null);
   const [error, setError] = useState<ToastMessage | null>(null);
@@ -289,13 +314,12 @@ export function App() {
   const [stream, setStream] = useState(false);
   /** Dạy trực tiếp: giáo viên đang phát / học trò đang xem (null = không). */
   const [liveSession, setLiveSession] = useState<LiveSession | null>(null);
+  /** Chỗ của nút "Trong lớp" trên hàng trên cùng (LivePanel vẽ nút vào đây). */
+  const [liveSlot, setLiveSlot] = useState<HTMLDivElement | null>(null);
   const liveRef = useRef<LiveSession | null>(null);
-  /** Học trò đang xem: phím của chính mình không điều khiển bàn tay ảo. */
-  const watchingRef = useRef(false);
   const stopLive = useCallback(() => {
     liveRef.current?.stop();
     liveRef.current = null;
-    watchingRef.current = false;
     setLiveSession(null);
   }, []);
   useEffect(() => () => liveRef.current?.stop(), []);
@@ -460,9 +484,10 @@ export function App() {
     router.playMidiThrough = loadPlayThrough();
     // Bàn tay ảo theo phím người chơi khi không phát bài (chế độ Chờ đang đợi nhóm nốt thì vẫn theo bài).
     hands.songGuide = () => practice.holding;
-    // Đang xem giáo viên dạy trực tiếp: bàn tay ảo theo phím giáo viên (LiveViewer), không theo phím của mình.
+    // Đang xem người khác phát trực tiếp (giáo viên, hoặc học trò đang chia sẻ): bàn tay ảo theo phím của họ
+    // (LiveSession), không theo phím của mình.
     const offHandsTap = router.tap((e) => {
-      if (watchingRef.current) return;
+      if (liveRef.current?.watching) return;
       if (e.type === 'on') hands.inputDown(e.midi);
       else hands.inputUp(e.midi);
     });
@@ -731,10 +756,62 @@ export function App() {
   }, [libraryOpen, composing]);
   const hasSheet = !composing && !!song && !!score.xml && (song.source === 'musicxml' || !!score.generated);
   // Nốt rơi thay chỗ bảng bản nhạc (cần bài đang mở, không trong Sáng tác).
-  const fallingOpen = !composing && !!song && fallingPref;
+  const fallingOpen = !composing && !!song && (liveView ? liveView.falling : fallingPref);
   // Bản nhạc và nốt rơi hiện cùng lúc được: bản nhạc ở trên, nốt rơi xếp ngay dưới (vị trí do App đo, xem --falling-top).
-  const sheetOpen = hasSheet && sheetPref;
+  const sheetOpen = hasSheet && (liveView ? liveView.sheet : sheetPref);
+
+  // Dạy trực tiếp — giáo viên: gửi bài đang mở + màn hình (bản nhạc, nốt rơi, vị trí phát) để học trò xem theo.
+  const broadcasterRef = useRef<LiveBroadcaster | null>(null);
+  useEffect(() => {
+    if (!engine || !liveSession || liveSession.role !== 'teacher') return;
+    const b = new LiveBroadcaster(liveSession, engine.player, (e) => showError(t('Không gửi được bài cho lớp: {e}', { e })));
+    broadcasterRef.current = b;
+    return () => {
+      b.dispose();
+      broadcasterRef.current = null;
+    };
+  }, [engine, liveSession, showError]);
+  useEffect(() => {
+    broadcasterRef.current?.setScreen({
+      song: composing ? null : song,
+      xml: composing ? null : score.xml,
+      generated: !!score.generated,
+      sheet: sheetOpen,
+      falling: fallingOpen,
+    });
+  }, [liveSession, song, score, composing, sheetOpen, fallingOpen]);
+
+  // Dạy trực tiếp — học trò: xem theo giáo viên (nạp bài giáo viên gửi, bật / tắt bản nhạc, nốt rơi, phát theo).
+  useEffect(() => {
+    if (!engine || !liveSession || liveSession.role !== 'student') return;
+    const f = new LiveFollower(liveSession, engine.player, {
+      applySong: (p) => {
+        try {
+          applySong(p.song, { xml: p.xml, omr: null, generated: p.generated });
+        } catch (e) {
+          showError(t('Không mở được bài: {e}', { e: e instanceof Error ? e.message : String(e) }));
+        }
+      },
+      setView: setLiveView,
+      listenMode: () => {
+        if (engine.practice.mode !== 'listen') engine.practice.setMode('listen');
+      },
+      onError: (e) => showError(t('Không tải được bài của giáo viên: {e}', { e })),
+    });
+    return () => {
+      f.dispose();
+      setLiveView(null);
+    };
+  }, [engine, liveSession, applySong, showError]);
   const pianoHidden = !composing && (pianoPref === 'hidden' || (pianoPref === 'auto' && sheetOpen && fallingOpen && !trainerActive));
+  // Đàn 3D ẩn → dải phím của nốt rơi thay đàn để bấm (cùng đường với bấm chuột trên đàn 3D).
+  const fallingKeys = useMemo(
+    () =>
+      engine && pianoHidden
+        ? { down: (midi: number) => void engine.router.down(midi, 0.75, 'pointer'), up: (midi: number) => engine.router.up(midi, 'pointer') }
+        : undefined,
+    [engine, pianoHidden],
+  );
   const togglePiano = useCallback(() => {
     const next = pianoHidden ? 'shown' : 'hidden';
     setPianoPref(next);
@@ -765,6 +842,17 @@ export function App() {
     });
   }, [composeLayout]);
   const toggleSheet = useCallback(() => {
+    const lv = takeOverLiveView();
+    if (lv) {
+      setFallingPref(lv.falling);
+      setSheetPref(!lv.sheet);
+      try {
+        localStorage.setItem(SHEET_KEY, lv.sheet ? '0' : '1');
+      } catch {
+        // bỏ qua
+      }
+      return;
+    }
     setSheetPref((v) => {
       try {
         localStorage.setItem(SHEET_KEY, v ? '0' : '1');
@@ -773,9 +861,9 @@ export function App() {
       }
       return !v;
     });
-  }, []);
+  }, [takeOverLiveView]);
   const closeSheet = useCallback(() => {
-    if (sheetPref) toggleSheet();
+    if (liveViewRef.current ? liveViewRef.current.sheet : sheetPref) toggleSheet();
   }, [sheetPref, toggleSheet]);
   const onFollower = useCallback((f: ScoreFollower | null) => {
     followerRef.current = f;
@@ -1063,6 +1151,7 @@ export function App() {
     // Chế độ dạy online: không còn giao diện nào che → camera dùng cả canvas.
     if (stream) {
       engine.rig.setViewInsets({});
+      engine.rig.setFallingStrip(null);
       return;
     }
     if (!stage || !hud || !dock || !app || !topRight) return;
@@ -1073,6 +1162,9 @@ export function App() {
       app.style.setProperty('--hud-right', `${Math.round(hud.getBoundingClientRect().right - s.left)}px`);
       // Hàng trên cùng: HUD bên trái, chế độ luyện + nút Cài đặt bên phải.
       const topBottom = Math.max(hud.getBoundingClientRect().bottom, tr.bottom) - s.top;
+      // Bảng dạy trực tiếp (nổi trên đàn, góc phải): đáy không xuống tới dock.
+      app.style.setProperty('--live-bottom', `${Math.round(s.bottom - dock.getBoundingClientRect().top + 8)}px`);
+      const sheetRight = Math.round(Math.max(6, s.right - tr.right));
       // Thẻ Tìm phím nằm ngay dưới hàng trên cùng.
       app.style.setProperty('--top-bottom', `${Math.round(topBottom)}px`);
       // Màn thấp mở cả bản nhạc lẫn nốt rơi: dải phím của nốt rơi thay cho đàn 3D → chừa ít cho đàn.
@@ -1081,7 +1173,7 @@ export function App() {
         // Bảng nằm ngay dưới hàng trên cùng, trải hết bề ngang (thẳng mép phải với nút Cài đặt).
         const gap = s.height <= 600 ? 4 : 8;
         app.style.setProperty('--sheet-top', `${Math.round(topBottom + gap)}px`);
-        app.style.setProperty('--sheet-right', `${Math.round(Math.max(6, s.right - tr.right))}px`);
+        app.style.setProperty('--sheet-right', `${sheetRight}px`);
         // Vị trí mặc định không bao giờ tràn xuống dock (thanh ngữ cảnh, thanh các bước Tutor, minimap, transport):
         // dock cao lên (bài học trên điện thoại ngang) thì bảng thấp lại — kể cả bảng người dùng đã tự đổi cỡ.
         const dockTop = dock.getBoundingClientRect().top - s.top;
@@ -1103,7 +1195,7 @@ export function App() {
         const resized = falling.dataset.resized === '1';
         const fallingMax = pianoHidden || resized ? fallingRoom : Math.min(fallingRoom, FALLING_MAX_SHARE * s.height);
         app.style.setProperty('--falling-max-h', `${Math.max(72, Math.round(fallingMax))}px`);
-        if (!sheet) app.style.setProperty('--sheet-right', `${Math.round(Math.max(6, s.right - tr.right))}px`);
+        if (!sheet) app.style.setProperty('--sheet-right', `${sheetRight}px`);
       }
       // Sáng tác + ẩn đàn 3D: màn hình Sáng tác kéo lên tới ngay dưới hàng trên cùng / bảng bản nhạc.
       const sheetBottom = Math.max(sheet ? sheet.getBoundingClientRect().bottom - s.top : 0, falling ? falling.getBoundingClientRect().bottom - s.top : 0);
@@ -1129,6 +1221,18 @@ export function App() {
       // Nốt rơi xếp dưới bản nhạc: luôn là vùng che phía trên đàn.
       if (falling) top = Math.max(top, falling.getBoundingClientRect().bottom - s.top);
       engine.rig.setViewInsets({ top: Math.max(0, top + 4), bottom: Math.max(0, bottom + 6) });
+      // Nốt rơi + đàn 3D: camera nhìn từ trên xuống, đàn thẳng hàng với dải phím 2D của nốt rơi, ngay dưới bảng.
+      const fc = falling && !pianoHidden ? falling.querySelector('.falling-canvas') : null;
+      if (fc) {
+        const r = fc.getBoundingClientRect();
+        const gap = s.height <= 600 ? 4 : 8;
+        engine.rig.setFallingStrip({
+          left: r.left - s.left,
+          right: r.right - s.left,
+          top: falling!.getBoundingClientRect().bottom - s.top + gap,
+          extent: () => fallingView.current,
+        });
+      } else engine.rig.setFallingStrip(null);
     };
     const ro = new ResizeObserver(update);
     const card = app.querySelector('.finder');
@@ -1234,7 +1338,7 @@ export function App() {
         toggleSheet,
         song,
         midiInject,
-        /** Phiên dạy trực tiếp đang chạy (LiveTeacher / LiveViewer) — cho test. */
+        /** Phiên dạy trực tiếp đang chạy (LiveSession) — cho test. */
         live: () => liveRef.current,
         setMidiOut: changeMidiOut,
         compose,
@@ -1430,11 +1534,12 @@ export function App() {
         setLibraryOpen(false);
         liveRef.current?.stop();
         engine.sampler.unlock();
-        const s =
-          role === 'teacher'
-            ? new LiveTeacher(classId, className, engine.router)
-            : new LiveViewer(classId, className, { visualizer: engine.visualizer, hands: engine.hands, sampler: engine.sampler });
-        watchingRef.current = role === 'student';
+        const s = new LiveSession(classId, className, role, {
+          router: engine.router,
+          visualizer: engine.visualizer,
+          hands: engine.hands,
+          sampler: engine.sampler,
+        });
         liveRef.current = s;
         s.start();
         setLiveSession(s);
@@ -1588,17 +1693,19 @@ export function App() {
       <div ref={hostRef} className="stage" />
       {engine && stream && <StreamOverlay router={engine.router} settings={streamSettings} onExit={stopStream} />}
       {liveSession && <LiveBar session={liveSession} onStop={stopLive} />}
+      {liveSession && !stream && <LivePanel session={liveSession} slot={liveSlot} />}
       <header ref={hudRef} className="hud">
         <button
           type="button"
-          className="btn hud-library"
-          title={t('Thư viện: khoá học, bài hát, Tutor')}
+          className={`btn hud-library${liveSession ? ' live-class' : ''}`}
+          title={liveSession ? t('Lớp {c} — về Thư viện', { c: liveSession.className }) : t('Thư viện: khoá học, bài hát, Tutor')}
           onClick={(e) => (e.currentTarget.blur(), backToLibrary())}
         >
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M15 18l-6-6 6-6" />
           </svg>
-          {t('Thư viện')}
+          {/* Đang dạy / học trực tiếp: góc trên là tên lớp (thanh trạng thái không lặp lại tên lớp). */}
+          {liveSession ? <span className="hud-class-name">{liveSession.className}</span> : t('Thư viện')}
         </button>
         <div className="readout">
           <span className="label">{t('Phím')}</span>
@@ -1630,6 +1737,8 @@ export function App() {
               <IconGear />
             </button>
           </div>
+          {/* Dạy trực tiếp: nút "Trong lớp" (LivePanel gắn vào đây) nằm cạnh cụm góc phải, không đè lên bảng nào. */}
+          {liveSession && !stream && <div ref={setLiveSlot} className="live-slot" />}
           {engine && !composing && <PracticeBar controller={engine.practice} hasSong={!!song} />}
         </div>
         {hasUpdate && !settings.open && (
@@ -1651,7 +1760,7 @@ export function App() {
         <ComposeSheet ctl={engine.compose} onClose={toggleComposeSheet} panelRef={sheetRef} />
       )}
       {engine && fallingOpen && !trainerActive && (
-        <FallingNotes player={engine.player} userKeys={engine.userKeys} practiceHands={practiceHandsOf} onClose={toggleFalling} panelRef={fallingRef} />
+        <FallingNotes player={engine.player} userKeys={engine.userKeys} practiceHands={practiceHandsOf} onClose={toggleFalling} panelRef={fallingRef} keys={fallingKeys} viewRef={fallingView} />
       )}
       {engine && song && sheetOpen && score.xml && !trainerActive && (
         <SheetView

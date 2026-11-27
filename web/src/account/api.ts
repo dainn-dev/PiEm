@@ -773,6 +773,8 @@ export interface JoinedClass {
   joined: number;
   /** Lớp đã lưu trữ: không giao bài mới, học sinh vẫn thấy / rời được. */
   archived: boolean;
+  /** Đang trong giờ học theo lịch (tính cả 10 phút vào sớm): giờ kết thúc buổi (ms). Nhập mã lúc này → vào thẳng lớp. */
+  sessionEnds?: number;
 }
 
 export interface Assignment {
@@ -958,6 +960,44 @@ export function liveStatus(classId: string, opts?: RequestOptions): Promise<Live
 /** Vé mở WebSocket (dùng một lần, ~60 s); vai trò theo quyền trong lớp. */
 export function liveTicket(classId: string, opts?: RequestOptions): Promise<{ ticket: string; role: 'teacher' | 'student' }> {
   return json('POST', `/api/classes/${enc(classId)}/live/ticket`, opts);
+}
+
+/** Request với body / kết quả là byte thô (bài gửi cho phòng trực tiếp). Lỗi → ApiError như `call`. */
+async function bytesCall(method: string, path: string, body?: Uint8Array): Promise<Uint8Array> {
+  const base = serverBase();
+  const headers: Record<string, string> = { 'X-Device-Id': getDeviceId() };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body) headers['Content-Type'] = 'application/octet-stream';
+  let res: Response;
+  try {
+    res = await fetch(base + path, {
+      method,
+      headers,
+      body: body as BodyInit | undefined,
+      credentials: base === '' ? 'same-origin' : isTauri ? 'omit' : 'include',
+      cache: 'no-store',
+    });
+  } catch {
+    throw new ApiError(0, t('Không kết nối được máy chủ PiEm.'));
+  }
+  if (!res.ok) {
+    const j = await readJson(res);
+    const msg = j && typeof j === 'object' && typeof (j as Record<string, unknown>).error === 'string' ? ((j as Record<string, unknown>).error as string) : null;
+    throw new ApiError(res.status, msg ?? t('Máy chủ PiEm trả lỗi {status}', { status: res.status }));
+  }
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/** Giáo viên gửi bài đang mở cho phòng trực tiếp (khối byte do app tạo) → số phiên bản. */
+export async function putLiveSong(classId: string, data: Uint8Array, name: string): Promise<number> {
+  const r = await bytesCall('PUT', `/api/classes/${enc(classId)}/live/song?name=${enc(name)}`, data);
+  return (JSON.parse(new TextDecoder().decode(r)) as { v: number }).v;
+}
+
+/** Bài giáo viên đã gửi cho phòng trực tiếp. */
+export function getLiveSong(classId: string): Promise<Uint8Array> {
+  return bytesCall('GET', `/api/classes/${enc(classId)}/live/song`);
 }
 
 /** URL WebSocket của phòng trực tiếp (ws/wss theo máy chủ; cùng origin khi serverBase rỗng). */
