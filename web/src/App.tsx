@@ -16,6 +16,7 @@ import { SettingsPanel, loadLatencyMs, type SettingsSection } from './ui/Setting
 import { STREAM_BG, StreamOverlay, loadStreamSettings, saveStreamSettings, type StreamSettings } from './ui/StreamMode';
 import { LiveBar } from './ui/LiveBar';
 import { LivePanel } from './ui/LivePanel';
+import { LiveClassAlert } from './ui/LiveClassAlert';
 import { LiveSession } from './live/LiveSession';
 import { LiveBroadcaster, LiveFollower } from './live/LiveView';
 import { Toast, type ToastMessage } from './ui/Toast';
@@ -85,7 +86,7 @@ import { ComposeSheet } from './ui/compose/ComposeSheet';
 import { SyncActions } from './ui/compose/SyncActions';
 import { ShareDialog } from './ui/compose/ShareDialog';
 import { SharedView, clearShareLocation, getShareCodeFromLocation } from './ui/compose/SharedView';
-import { getSession, initSession, onSessionChange, requestCode, signInWithCode, signOut, type SessionState } from './account/session';
+import { getSession, initSession, onSessionChange, requestCode, signInWithCode, signOut, useSession, type SessionState } from './account/session';
 import { startNotifications } from './notify/store';
 import { startLocalReminders } from './notify/local';
 import { startReminderSync } from './notify/prefs';
@@ -313,6 +314,7 @@ export function App() {
   /** Chế độ dạy online (ẩn giao diện, nền một màu cho OBS tách nền). Không lưu: mở app luôn ở màn thường. */
   const [stream, setStream] = useState(false);
   /** Dạy trực tiếp: giáo viên đang phát / học trò đang xem (null = không). */
+  const account = useSession();
   const [liveSession, setLiveSession] = useState<LiveSession | null>(null);
   /** Chỗ của nút "Trong lớp" trên hàng trên cùng (LivePanel vẽ nút vào đây). */
   const [liveSlot, setLiveSlot] = useState<HTMLDivElement | null>(null);
@@ -1694,6 +1696,13 @@ export function App() {
       {engine && stream && <StreamOverlay router={engine.router} settings={streamSettings} onExit={stopStream} />}
       {liveSession && <LiveBar session={liveSession} onStop={stopLive} />}
       {liveSession && !stream && <LivePanel session={liveSession} slot={liveSlot} />}
+      {!stream && (
+        <LiveClassAlert
+          signedIn={account.status === 'signedIn'}
+          inSession={!!liveSession}
+          onJoin={(id, name) => libraryActions.live(id, name, 'student')}
+        />
+      )}
       <header ref={hudRef} className="hud">
         <button
           type="button"

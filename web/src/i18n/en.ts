@@ -2250,6 +2250,7 @@ export const EN = {
   'Xem theo giáo viên: bài, bản nhạc, nốt rơi, vị trí phát': "Follow the teacher's piece, sheet music, falling notes and position",
   'Nhập mã trong giờ học theo lịch (được vào sớm 10 phút) là vào thẳng lớp học trực tiếp.': 'Enter the code during a scheduled class (up to 10 minutes early) to go straight into the live class.',
   'Vào lớp học': 'Join class',
+  '{teacher} đang dạy trực tiếp': '{teacher} is teaching live',
   'Đang trong giờ học (tới {time})': 'Class in session (until {time})',
   'Trong giờ học (từ 10 phút trước giờ bắt đầu), học trò nhập mã lớp là vào thẳng lớp học trực tiếp.': 'During class time (from 10 minutes before it starts), students who enter the class code go straight into the live class.',
 } as const satisfies Record<string, string>;

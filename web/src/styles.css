@@ -6034,3 +6034,42 @@ button.live-hand:hover {
   width: max-content;
   max-width: min(300px, calc(100% - 2 * var(--edge)));
 }
+
+/* Báo lớp bắt đầu dạy trực tiếp (ui/LiveClassAlert.tsx): nổi giữa trên, trên mọi màn hình kể cả thư viện. */
+.live-alert {
+  position: fixed;
+  top: calc(var(--safe-top, 0px) + 76px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, calc(100% - 24px));
+  padding: 6px 6px 6px 14px;
+  font-size: 13.5px;
+  color: var(--ink);
+  background: rgba(22, 22, 24, 0.94);
+  border: 1px solid rgba(192, 132, 252, 0.5);
+  border-radius: var(--r-pill);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-float);
+  animation: toast-in 0.18s ease-out;
+}
+
+.live-alert-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: #c084fc;
+  box-shadow: 0 0 0 0 rgba(192, 132, 252, 0.6);
+  animation: live-pulse 1.6s ease-out infinite;
+}
+
+.live-alert-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
