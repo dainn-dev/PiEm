@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { MAX_BPM, MIN_BPM, type BeatState, type ClickVolume } from '../audio/metronome';
 import { METERS, type MetronomeController, type MetronomeMode } from '../audio/MetronomeController';
+import { announcePopover, onOtherPopover } from './format';
 import { Toggle } from './MidiPanel';
 import { Segmented, type SegOption } from './Segmented';
 import { t } from '../i18n';
@@ -53,6 +54,12 @@ export function MetronomeButton({ controller }: { controller: MetronomeControlle
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [controller, open]);
+
+  // Mở bảng khác (⋯ …) → đóng bảng này, khỏi đè lên nhau.
+  useEffect(() => onOtherPopover('metro', () => setOpen(false)), []);
+  useEffect(() => {
+    if (open) announcePopover('metro');
+  }, [open]);
 
   // Bấm ra ngoài / Esc → đóng bảng.
   useEffect(() => {

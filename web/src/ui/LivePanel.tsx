@@ -106,6 +106,8 @@ export function LivePanel({ session, slot }: { session: LiveSession; slot?: HTML
   const teacher = session.role === 'teacher';
   const connected = session.status === 'open';
   const unread = open ? 0 : session.chatCount - seen;
+  /** Số người khác trong lớp (không tính bản thân). */
+  const others = session.people.filter((p) => !p.me).length;
   const hands = session.people.filter((p) => p.hand !== null).length;
   const asks = teacher ? session.people.filter((p) => p.share === 'asked').length : 0;
   const peek = usePeek(session, open);
@@ -116,7 +118,7 @@ export function LivePanel({ session, slot }: { session: LiveSession; slot?: HTML
       <div ref={root} className="live-panel-dock">
         <button type="button" className="live-panel-fab" title={title} aria-label={title} onClick={() => setOpen(true)}>
           <IconPeople />
-          <span>{session.people.length}</span>
+          <span>{others}</span>
           {hands > 0 && (
             <span className="live-fab-badge hand" title={t('{n} người đang giơ tay', { n: hands })}>
               <IconHand size={13} />
@@ -163,7 +165,9 @@ export function LivePanel({ session, slot }: { session: LiveSession; slot?: HTML
       <header className="live-panel-head">
         <IconPeople />
         <b>{t('Trong lớp')}</b>
-        <span className="live-panel-count">{session.people.length}</span>
+        <span className="live-panel-count" title={t('Không tính bạn')}>
+          {others}
+        </span>
         <span className="live-panel-spacer" />
         <button type="button" className="btn tiny live-panel-close" title={t('Thu gọn')} aria-label={t('Thu gọn')} onClick={() => setOpen(false)}>
           <IconClose />

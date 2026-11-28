@@ -1796,6 +1796,18 @@
   margin-top: 20px;
 }
 
+/* Nút dài (vd. "Thanh toán qua PayOS…") xuống dòng thay vì tràn ra ngoài khung (bị cắt chữ ở mép trái trên điện thoại). */
+.lib-modal-actions .lib-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 40px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+}
+
 .lib-celebrate {
   overflow: hidden;
   text-align: center;
@@ -3465,7 +3477,7 @@
 
 .lib-inbox-hide:hover {
   background: var(--surface-3);
-  color: var(--lib-fg);
+  color: var(--danger);
 }
 
 .lib-inbox-more {

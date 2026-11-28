@@ -146,6 +146,7 @@ export interface CameraRigDebug {
 export class CameraRig implements CameraRigApi {
   private _mode: CameraMode = 'follow';
   private _preset: ViewPreset = 'player';
+  private _locked = false;
   private _viewRange: Range = [FIRST_KEY, LAST_KEY];
   private listeners = new Set<() => void>();
 
@@ -228,6 +229,25 @@ export class CameraRig implements CameraRigApi {
 
   get preset(): ViewPreset {
     return this._preset;
+  }
+
+  get locked(): boolean {
+    return this._locked;
+  }
+
+  /** Khoá: tắt xoay / kéo / zoom của OrbitControls (bấm phím đàn vẫn bình thường) và bỏ qua lăn chuột. */
+  setLocked(locked: boolean): void {
+    if (locked === this._locked) return;
+    this._locked = locked;
+    const c = this.piano.controls;
+    c.enableRotate = !locked;
+    c.enablePan = !locked;
+    c.enableZoom = !locked;
+    if (locked) {
+      this.dragArmed = false;
+      this.animating = false;
+    }
+    this.notify();
   }
 
   get viewRange(): [number, number] {

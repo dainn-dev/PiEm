@@ -62,6 +62,9 @@ function write(s: Stored): void {
 
 let stored = read();
 let state = compute();
+/** Đã hỏi máy chủ về quyền ít nhất một lần từ lúc mở app (hoặc biết chắc là chưa đăng nhập) — trước đó `plan` chỉ là
+ *  bản lưu ở máy, chưa nên dùng để quyết định hiện popup nâng cấp. */
+let settled = false;
 const listeners = new Set<() => void>();
 
 function compute(now = Date.now()): LicenseState {
@@ -92,6 +95,8 @@ function update(): void {
 
 export const getLicenseState = (): LicenseState => state;
 
+export const isLicenseSettled = (): boolean => settled;
+
 export function onLicenseChange(cb: () => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
@@ -109,8 +114,10 @@ export function has(_feature: Feature): boolean {
 /** Hỏi máy chủ quyền của tài khoản đang đăng nhập (không ném; lỗi mạng thì giữ bản đã lưu). */
 export async function refreshLicense(): Promise<void> {
   const session = getSession();
+  if (session.status === 'unknown') return; // chưa biết đăng nhập hay chưa
   if (session.status !== 'signedIn' || !session.user) {
     clearSavedLicenseToken();
+    markSettled();
     update();
     return;
   }
@@ -143,7 +150,14 @@ export async function refreshLicense(): Promise<void> {
       }
     }
   }
+  markSettled();
   update();
+}
+
+function markSettled(): void {
+  if (settled) return;
+  settled = true;
+  for (const cb of listeners) cb();
 }
 
 /** Bắt đầu dùng thử (một lần mỗi tài khoản). Ném Error có thông báo tiếng Việt nếu không được. */

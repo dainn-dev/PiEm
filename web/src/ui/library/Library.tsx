@@ -11,7 +11,8 @@ import { useInbox } from '../../notify/store';
 import { InboxPanel, UnreadBadge } from '../InboxPanel';
 import { useSession } from '../../account/session';
 import { t, type MsgKey } from '../../i18n';
-import { daysLeft, has, useLicense } from '../../license/entitlements';
+import { daysLeft, getLicenseState, has, useLicense } from '../../license/entitlements';
+import { launchPromptDecision } from '../../license/upgrade';
 import { ContentError, contentStore, useContentVersion } from '../../content/store';
 import { songMeta, isSongStep } from '../../learn/songs';
 import { isProStep } from '../../license/content';
@@ -114,6 +115,10 @@ const TABS: { tab: Route['tab']; label: MsgKey; icon: (p: { size?: number }) => 
   { tab: 'settings', label: 'Cài đặt', icon: IconSettings },
 ];
 
+/** Mỗi chiến dịch hiện nhiều nhất một lần trong khoảng này (và một lần mỗi lần mở app, kể cả khi quay lại Thư viện). */
+const CAMPAIGN_MIN_GAP_MS = 24 * 3600 * 1000;
+let campaignShownThisLaunch = false;
+
 export function Library({ route, onRoute, trainer, names, actions, settings, hasUpdate, resume }: LibraryProps) {
   const mainRef = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -130,26 +135,33 @@ export function Library({ route, onRoute, trainer, names, actions, settings, has
   const [loading, setLoading] = useState(false);
   useContentVersion();
 
-  // Kiểm tra chiến dịch đang hoạt động khi mở Thư viện
+  // Popup khuyến mãi: không hiện cho người đã lên Pro; nhường bảng nâng cấp lúc mở app (hiện cái đó thì thôi khuyến
+  // mãi lần này); mỗi chiến dịch hiện nhiều nhất một lần mỗi 24 giờ và một lần mỗi lần mở app.
   useEffect(() => {
+    if (campaignShownThisLaunch || getLicenseState().plan === 'pro') return;
     let mounted = true;
-    getActiveCampaign()
-      .then((res) => {
-        if (!mounted || !res.campaign) return;
-        const camp = res.campaign;
-        try {
-          const dismissedUntil = localStorage.getItem(`piem.campaign_dismissed_until_${camp.id}`);
-          if (dismissedUntil && Number(dismissedUntil) > Date.now()) {
-            return;
+    void launchPromptDecision.then((upgradeShown) => {
+      if (upgradeShown || !mounted || campaignShownThisLaunch || getLicenseState().plan === 'pro') return;
+      return getActiveCampaign()
+        .then((res) => {
+          if (!mounted || !res.campaign || campaignShownThisLaunch || getLicenseState().plan === 'pro') return;
+          const camp = res.campaign;
+          try {
+            const now = Date.now();
+            const dismissedUntil = Number(localStorage.getItem(`piem.campaign_dismissed_until_${camp.id}`));
+            const lastShown = Number(localStorage.getItem(`piem.campaign_shown_${camp.id}`));
+            if ((dismissedUntil && dismissedUntil > now) || (lastShown && now - lastShown < CAMPAIGN_MIN_GAP_MS)) return;
+            localStorage.setItem(`piem.campaign_shown_${camp.id}`, String(now));
+          } catch {
+            // ignore
           }
-        } catch {
-          // ignore
-        }
-        setActiveCampaign(camp);
-      })
-      .catch(() => {
-        // lỗi mạng hoặc offline -> không hiện popup
-      });
+          campaignShownThisLaunch = true;
+          setActiveCampaign(camp);
+        })
+        .catch(() => {
+          // lỗi mạng hoặc offline -> không hiện popup
+        });
+    });
     return () => {
       mounted = false;
     };

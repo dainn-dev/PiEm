@@ -25,7 +25,11 @@ export interface CameraRigApi {
    */
   focusRange(lo: number, hi: number): void;
 
-  /** Gọi khi mode/preset đổi. Trả về hàm huỷ đăng ký. */
+  /** Khoá camera: chạm / kéo / lăn chuột không xoay, kéo hay zoom camera nữa (tự căn khung theo bài vẫn chạy). */
+  readonly locked: boolean;
+  setLocked(locked: boolean): void;
+
+  /** Gọi khi mode/preset/khoá đổi. Trả về hàm huỷ đăng ký. */
   onChange(cb: () => void): () => void;
   dispose(): void;
 }

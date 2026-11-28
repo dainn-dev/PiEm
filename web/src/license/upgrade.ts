@@ -21,6 +21,26 @@ export function requestUpgrade(reason: string | null, then?: () => void, initial
   emit();
 }
 
+/**
+ * Popup nâng cấp khi vừa vào app (chỉ gói Free, một lần mỗi lần mở app) — được ưu tiên hơn popup khuyến mãi: popup
+ * khuyến mãi chờ `launchPromptDecision` rồi chỉ hiện nếu bảng nâng cấp KHÔNG hiện trong lần mở này.
+ */
+let launchPrompted = false;
+let resolveLaunch: (shown: boolean) => void = () => {};
+/** Resolve khi đã quyết định xong có hiện bảng nâng cấp lúc mở app không (true = đã hiện). */
+export const launchPromptDecision = new Promise<boolean>((r) => {
+  resolveLaunch = r;
+});
+
+export function resolveLaunchPrompt(shown: boolean): void {
+  if (launchPrompted) return;
+  launchPrompted = true;
+  resolveLaunch(shown);
+  if (shown) requestUpgrade(null);
+}
+
+export const launchPromptDone = (): boolean => launchPrompted;
+
 export function closeUpgrade(): void {
   current = null;
   emit();

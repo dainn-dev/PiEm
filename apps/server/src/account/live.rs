@@ -38,7 +38,7 @@
 //! - `{"t":"chat","from":uid,"name":"…","role":"…","text":"…","at":ms}`.
 //! - `{"t":"song","v":số,"name":"…"}` khi giáo viên gửi bài mới (và ngay khi vào, nếu đã có) → tải ở `GET …/live/song`.
 //! - `{"t":"view",…}` như giáo viên gửi (đã kiểm tra), và bản mới nhất ngay khi vào.
-//! - Riêng giáo viên: `{"t":"viewers","n":3}` khi số kết nối học trò đổi; `{"t":"replaced"}` rồi đóng khi giáo viên mở
+//! - Riêng giáo viên: `{"t":"viewers","n":3}` khi số học trò (mỗi tài khoản một lần) đổi; `{"t":"replaced"}` rồi đóng khi giáo viên mở
 //!   kết nối mới ở máy khác (mỗi lớp một giáo viên phát).
 //!
 //! Bài và màn hình của giáo viên chỉ ở trong bộ nhớ của phòng (mất khi phòng trống). Giáo viên rời phòng → bỏ `view`
@@ -231,6 +231,12 @@ impl Room {
         json!({ "t": "roster", "people": people })
             .to_string()
             .into()
+    }
+
+    /// Số người xem = số học trò khác nhau đang ở trong phòng (một học trò mở hai tab chỉ tính một).
+    fn sync_viewers(&self) {
+        let n = self.peers.values().filter(|p| p.role == Role::Student).map(|p| p.uid.as_str()).collect::<HashSet<_>>().len();
+        self.viewers.send_if_modified(|v| std::mem::replace(v, n) != n);
     }
 
     fn song_msg(&self) -> Option<Utf8Bytes> {
@@ -727,9 +733,8 @@ async fn peer(state: AccountState, mut socket: WebSocket, ticket: Ticket) {
             }
             room.since = state.now();
             room.send(room.state_msg());
-        } else {
-            room.viewers.send_modify(|n| *n += 1);
         }
+        room.sync_viewers();
         room.send(room.roster_msg());
         // Đăng ký sau khi đã phát cho người cũ: người mới nhận bản đầy đủ gửi thẳng bên dưới, không nhận trùng.
         let welcome: Utf8Bytes =
@@ -850,9 +855,7 @@ fn leave(state: &AccountState, class_id: &str, conn: u64) {
     let Some(me) = room.peers.remove(&conn) else {
         return;
     };
-    if me.role == Role::Student {
-        room.viewers.send_modify(|n| *n = n.saturating_sub(1));
-    }
+    room.sync_viewers();
     if room.teacher.as_ref().map(|t| t.0) == Some(conn) {
         room.teacher = None;
         room.since = 0;

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { InboxItem, NotificationAction } from '../account/api';
 import { getLang, t, type MsgKey } from '../i18n';
 import { loadMoreInbox, markAllRead, markRead, refreshInbox, removeItem, useInbox } from '../notify/store';
-import { IconBell, IconClose } from './library/icons';
+import { IconBell, IconClose, IconTrash } from './library/icons';
 
 const KIND_LABEL: Record<string, MsgKey> = {
   news: 'Tin tức',
@@ -135,8 +135,8 @@ export function InboxPanel({ onClose, onAction, onSignIn }: InboxPanelProps) {
                     </button>
                   </div>
                 )}
-                <button type="button" className="lib-inbox-hide" onClick={() => void removeItem(item.id)} aria-label={t('Ẩn thông báo')} title={t('Ẩn thông báo')}>
-                  <IconClose size={14} />
+                <button type="button" className="lib-inbox-hide" onClick={() => void removeItem(item.id)} aria-label={t('Xoá thông báo')} title={t('Xoá thông báo')}>
+                  <IconTrash size={15} />
                 </button>
               </li>
             );

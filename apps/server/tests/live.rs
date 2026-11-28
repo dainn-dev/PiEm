@@ -394,7 +394,8 @@ async fn teacher_notes_reach_students() {
     silent(&mut s1).await;
 
     // Học trò vào giữa chừng nhận ngay các phím đang giữ.
-    let mut s2 = t.connect(&class, &student).await;
+    let student_b = t.student(&class, &teacher, "hs-b@example.com").await;
+    let mut s2 = t.connect(&class, &student_b).await;
     let st = next_t(&mut s2, "state").await;
     assert_eq!(
         (

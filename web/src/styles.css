@@ -6144,3 +6144,39 @@ button.live-hand:hover {
     height: 30px;
   }
 }
+
+/* Khoá camera: ổ khoá cam khi đang khoá. */
+.top-cluster .btn.camera-lock {
+  color: var(--text-muted);
+}
+
+.top-cluster .btn.camera-lock.locked {
+  color: #fb923c;
+  background: rgba(251, 146, 60, 0.16);
+}
+
+/* Ô tốc độ: bấm số % để gõ trực tiếp. */
+.tempo .value.value-edit {
+  padding: 2px 6px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-xs);
+  cursor: text;
+}
+
+.tempo .value.value-edit:hover {
+  background: rgba(255, 245, 230, 0.08);
+}
+
+.tempo .value.value-input {
+  width: 4.2ch;
+  padding: 2px 4px;
+  font: inherit;
+  text-align: center;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-xs);
+}

@@ -128,6 +128,8 @@ const TRAINER_HINT_TEXT = '#8a6400';
 const SHEET_KEY = 'piem.sheet.open';
 /** Kiểu xem "nốt rơi" thay cho bảng bản nhạc. */
 const FALLING_KEY = 'piem.falling';
+/** Khoá camera (không xoay / kéo / zoom khi vô tình chạm) — nhớ giữa các lần mở. */
+const CAMERA_LOCK_KEY = 'piem.cameraLock';
 /** Chế độ Sáng tác: bảng bản nhạc (N) và ẩn đàn 3D — nhớ riêng với chế độ thường. */
 const COMPOSE_SHEET_KEY = 'piem.compose.sheet';
 const COMPOSE_PIANO_KEY = 'piem.compose.pianoHidden';
@@ -423,6 +425,7 @@ export function App() {
     const hands = new HandsController(piano, player);
     hands.setVisible(loadHandsPref());
     rig.setHandsMargin(loadHandsPref());
+    rig.setLocked(loadFlag(CAMERA_LOCK_KEY, false));
     hands.ready.catch((err) => showError(t('Không tải được mô hình bàn tay: {e}', { e: err instanceof Error ? err.message : String(err) })));
     const practice = new PracticeController({ player, piano, visualizer });
     const trainer = new Trainer();
@@ -1731,6 +1734,7 @@ export function App() {
             {engine && midiButton}
             {engine && <EarButton mic={engine.mic} midiConnected={() => !!engine.midi.input} onOpenMidi={() => openSettings('midi')} />}
             {engine && !composing && <PracticeModeSwitch controller={engine.practice} />}
+            {engine && <CameraLockButton rig={engine.rig} />}
             <button
               type="button"
               className={`btn settings-btn${settings.open ? ' active' : ''}`}
@@ -1988,6 +1992,36 @@ function ComposeButton({ onClick }: { onClick: () => void }) {
 }
 
 /** Biểu tượng bánh răng (nút Cài đặt). */
+/** Ổ khoá camera (cam khi đang khoá): khoá thì chạm / kéo trên đàn không xoay camera nữa. */
+function CameraLockButton({ rig }: { rig: CameraRig }) {
+  const [locked, setLocked] = useState(rig.locked);
+  useEffect(() => {
+    setLocked(rig.locked);
+    return rig.onChange(() => setLocked(rig.locked));
+  }, [rig]);
+  const title = locked ? t('Camera đang khoá — bấm để mở khoá') : t('Khoá camera để khỏi xoay khi vô tình chạm');
+  return (
+    <button
+      type="button"
+      className={`btn camera-lock${locked ? ' locked' : ''}`}
+      title={title}
+      aria-label={title}
+      aria-pressed={locked}
+      onClick={(e) => {
+        e.currentTarget.blur();
+        const next = !rig.locked;
+        rig.setLocked(next);
+        saveFlag(CAMERA_LOCK_KEY, next);
+      }}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        {locked ? <path d="M8 11V8a4 4 0 0 1 8 0v3" /> : <path d="M8 11V8a4 4 0 0 1 7.5-2" />}
+      </svg>
+    </button>
+  );
+}
+
 function IconGear() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>

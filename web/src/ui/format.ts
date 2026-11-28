@@ -25,3 +25,19 @@ export function noteName(midi: number): string {
 export function formatPercent(ratio: number): string {
   return `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%`;
 }
+
+/** Các bảng nổi ở thanh dưới (bảng "⋯", Gõ nhịp…) chỉ mở một cái một lúc: bảng nào mở thì báo, các bảng khác tự đóng. */
+const POPOVER_EVENT = 'piem:popover';
+
+export function announcePopover(id: string): void {
+  window.dispatchEvent(new CustomEvent(POPOVER_EVENT, { detail: id }));
+}
+
+/** Gọi `close` khi một bảng khác (id khác `self`) vừa mở. Trả về hàm huỷ đăng ký. */
+export function onOtherPopover(self: string, close: () => void): () => void {
+  const h = (e: Event) => {
+    if ((e as CustomEvent<string>).detail !== self) close();
+  };
+  window.addEventListener(POPOVER_EVENT, h);
+  return () => window.removeEventListener(POPOVER_EVENT, h);
+}

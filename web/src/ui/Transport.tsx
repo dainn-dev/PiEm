@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, typ
 import type { PlaybackEngine } from '../audio/types';
 import type { Hand, Song } from '../core/song';
 import { SeekBar } from './SeekBar';
-import { isTypingTarget } from './format';
+import { announcePopover, isTypingTarget, onOtherPopover } from './format';
 import { SCORE_ACCEPT, scoreFormatsText } from '../score/scoreFiles';
 import type { MetronomeController } from '../audio/MetronomeController';
 import { MetronomeButton } from './MetronomePanel';
@@ -92,6 +92,11 @@ export function Transport({
   useEffect(() => {
     if (!compact) setToolsOpen(false);
   }, [compact]);
+  // Mở bảng khác (Gõ nhịp) → đóng bảng "⋯", khỏi đè lên nhau.
+  useEffect(() => onOtherPopover('tools', () => setToolsOpen(false)), []);
+  useEffect(() => {
+    if (toolsOpen) announcePopover('tools');
+  }, [toolsOpen]);
   useEffect(() => {
     if (!toolsOpen) return;
     const onDown = (e: PointerEvent) => {
@@ -154,13 +159,22 @@ export function Transport({
   const clearLoop = useCallback(() => applyLoop(null, null), [applyLoop]);
 
   const changeRate = useCallback(
-    (pct: number) => {
-      const v = Math.min(RATE_MAX, Math.max(RATE_MIN, Math.round(pct / RATE_STEP) * RATE_STEP));
+    (pct: number, exact = false) => {
+      // − / + và phím tắt đi từng nấc 5%; số gõ vào ô tốc độ lấy đúng giá trị (làm tròn tới 1%).
+      const raw = exact ? Math.round(pct) : Math.round(pct / RATE_STEP) * RATE_STEP;
+      const v = Math.min(RATE_MAX, Math.max(RATE_MIN, raw));
       setRate(v);
       player.setRate(v / 100);
     },
     [player],
   );
+  // Gõ tốc độ: bấm vào số % để sửa (Enter / bấm ra ngoài = áp dụng, Esc = bỏ).
+  const [editingRate, setEditingRate] = useState<string | null>(null);
+  const commitRate = (text: string | null) => {
+    setEditingRate(null);
+    const n = Number(text?.replace(/[^0-9.]/g, ''));
+    if (text !== null && text.trim() !== '' && Number.isFinite(n)) changeRate(n, true);
+  };
 
   const toggleHand = useCallback(
     (hand: Hand) => {
@@ -334,9 +348,36 @@ export function Transport({
             >
               <IconMinus />
             </Btn>
-            <span className="value" aria-live="polite" title={t('Tốc độ phát (− / =)')}>
-              {rate}%
-            </span>
+            {editingRate === null ? (
+              <button
+                type="button"
+                className="value value-edit"
+                aria-live="polite"
+                title={t('Bấm để gõ tốc độ ({min}–{max}%) · − / = đổi từng nấc', { min: RATE_MIN, max: RATE_MAX })}
+                onClick={() => setEditingRate(String(rate))}
+              >
+                {rate}%
+              </button>
+            ) : (
+              <input
+                className="value value-input"
+                type="text"
+                inputMode="numeric"
+                autoFocus
+                size={4}
+                maxLength={3}
+                value={editingRate}
+                aria-label={t('Tốc độ phát (%)')}
+                onFocus={(e) => e.currentTarget.select()}
+                onChange={(e) => setEditingRate(e.target.value.replace(/[^0-9]/g, ''))}
+                onBlur={(e) => commitRate(e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === 'Enter') commitRate(e.currentTarget.value);
+                  else if (e.key === 'Escape') setEditingRate(null);
+                }}
+              />
+            )}
             <Btn
               className="tempo-step"
               title={t('Nhanh hơn {n}% (=)', { n: RATE_STEP })}
