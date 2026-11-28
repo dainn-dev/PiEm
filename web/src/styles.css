@@ -6073,3 +6073,74 @@ button.live-hand:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Màn rất thấp (điện thoại ngang): bảng "Trong lớp" co gọn — danh sách ít dòng, nút nhỏ, khung chat co được; ô nhập chat
+   luôn nằm trọn trong bảng (bảng cuộn được nếu vẫn thiếu chỗ). */
+@media (max-height: 520px) {
+  .live-panel {
+    overflow-y: auto;
+    min-height: 0;
+    /* Xem tạm nên được phủ cả thanh điều khiển dưới. */
+    max-height: calc(100% - var(--top-bottom, 64px) - 16px);
+  }
+
+  .live-panel-head {
+    flex: none;
+    height: 32px;
+  }
+
+  .live-people {
+    flex: none;
+    min-height: 0;
+    max-height: 56px;
+  }
+
+  .live-person {
+    padding: 1px 6px;
+  }
+
+  .live-avatar {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+
+  .live-actions {
+    flex: none;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .live-actions .btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .live-chat {
+    flex: 1 0 auto;
+    min-height: 0;
+  }
+
+  .live-chat-list {
+    flex: 1 1 0;
+    min-height: 56px;
+    max-height: 90px;
+    padding: 4px 10px;
+  }
+
+  .live-chat-empty {
+    padding: 2px;
+    font-size: 11px;
+  }
+
+  .live-chat-form {
+    flex: none;
+    padding: 6px;
+  }
+
+  .live-chat-form input,
+  .live-chat-form .btn {
+    height: 30px;
+  }
+}
