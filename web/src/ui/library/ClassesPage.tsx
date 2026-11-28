@@ -104,7 +104,7 @@ function UpcomingClasses({ nav, list }: { nav: LibraryNav; list: ScheduleOccurre
 
 /** Mở mục được giao: bài học → trang bài; bài hát / bài tập → chơi luôn, xong về trang Lớp học. */
 /** Hỏi lại trạng thái dạy trực tiếp của các lớp đang học sau mỗi khoảng này (khi trang Lớp học đang mở). */
-const LIVE_POLL_MS = 20_000;
+const LIVE_POLL_MS = 8000;
 
 /** Lớp nào (trong `ids`) đang được giáo viên dạy trực tiếp. */
 function useLiveClasses(ids: string[]): Set<string> {
