@@ -3316,10 +3316,24 @@
   border-bottom: 1px solid var(--hairline);
 }
 
+.lib-inbox-head {
+  gap: 8px;
+}
+
 .lib-inbox-head h2 {
   flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lib-inbox-head .lib-link,
+.lib-inbox-clear {
+  flex: none;
+  white-space: nowrap;
 }
 
 .lib-inbox-close {
@@ -3642,4 +3656,54 @@
   height: 8px;
   border-radius: 50%;
   background: #c084fc;
+}
+
+/* Bảng nâng cấp: hai nút phụ chung một hàng, nút thanh toán chiếm cả hàng dưới (nhãn ngắn + ghi chú nhỏ). */
+.lib-upgrade-actions .lib-btn.pro {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.lib-upgrade-actions .lib-btn.pro small {
+  font-size: 11.5px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.lib-upgrade-actions {
+  justify-content: stretch;
+}
+
+.lib-upgrade-actions .lib-btn:not(.pro) {
+  flex: 1 1 auto;
+}
+
+/* Thùng rác xoá toàn bộ thông báo (hỏi lại trên nút trước khi xoá). */
+.lib-inbox-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.lib-inbox-clear:hover {
+  background: var(--surface-3);
+  color: var(--danger);
+}
+
+.lib-inbox-clear.confirm {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  color: var(--danger);
+  font-weight: 600;
 }

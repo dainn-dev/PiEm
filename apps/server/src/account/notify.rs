@@ -453,6 +453,25 @@ pub async fn remove(State(state): State<AccountState>, user: AuthUser, Path(id):
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
+/// `DELETE /api/notifications` — xoá mọi tin trong hộp thư của người dùng (tin cá nhân xoá hẳn; tin quản trị chỉ ẩn với riêng
+/// người này) → 204.
+pub async fn remove_all(State(state): State<AccountState>, user: AuthUser) -> ApiResult<Response> {
+    let now = state.now();
+    state
+        .db
+        .call(move |c| {
+            let tx = c.transaction()?;
+            tx.execute("DELETE FROM notifications WHERE user_id = ?1", [&user.id])?;
+            for (item, _) in live_broadcasts_for(&tx, &user.id, &user.email, now)? {
+                mark_broadcast(&tx, &item.id, &user.id, now, true)?;
+            }
+            tx.commit()?;
+            Ok(())
+        })
+        .await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
 // --- Quản trị: tin gửi từ CMS ----------------------------------------------------------------------------------------
 
 #[derive(Deserialize)]

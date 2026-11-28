@@ -174,6 +174,14 @@ async fn broadcast_reaches_everyone_with_language_and_read_state() {
     assert_eq!((&row["recipients"], &row["reads"], &row["status"], &row["createdBy"]), (&json!(2), &json!(2), &json!("live"), &json!("cms:editor@piem.vn")));
     let logs = t.get("/api/admin/logs", ADMIN).await.body;
     assert_eq!(logs[0]["action"], "broadcast");
+
+    // Xoá hết: chỉ hộp thư của người gọi trống (tin quản trị chỉ ẩn riêng người đó); cần đăng nhập.
+    assert_eq!(t.req(Method::DELETE, "/api/notifications", None, None).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(t.delete("/api/notifications", &c).await.status, StatusCode::NO_CONTENT);
+    assert!(t.titles(&c).await.is_empty());
+    assert_eq!(t.inbox(&c).await["unread"], 0);
+    assert_eq!(t.titles(&a).await, vec!["Có bài mới"], "tin của người khác còn nguyên");
+    assert_eq!(t.delete("/api/notifications", &c).await.status, StatusCode::NO_CONTENT, "xoá lần nữa vẫn ổn");
 }
 
 #[tokio::test]

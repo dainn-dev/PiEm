@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { InboxItem, NotificationAction } from '../account/api';
 import { getLang, t, type MsgKey } from '../i18n';
-import { loadMoreInbox, markAllRead, markRead, refreshInbox, removeItem, useInbox } from '../notify/store';
+import { loadMoreInbox, markAllRead, markRead, refreshInbox, removeAll, removeItem, useInbox } from '../notify/store';
 import { IconBell, IconClose, IconTrash } from './library/icons';
 
 const KIND_LABEL: Record<string, MsgKey> = {
@@ -61,6 +61,13 @@ export interface InboxPanelProps {
 export function InboxPanel({ onClose, onAction, onSignIn }: InboxPanelProps) {
   const inbox = useInbox();
   const [open, setOpen] = useState<string | null>(null);
+  /** Bấm thùng rác một lần → hỏi lại ngay trên nút (bấm lần nữa mới xoá hết), tự về sau vài giây. */
+  const [confirmAll, setConfirmAll] = useState(false);
+  useEffect(() => {
+    if (!confirmAll) return;
+    const timer = window.setTimeout(() => setConfirmAll(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmAll]);
 
   // Mở hộp thư → lấy tin mới nhất.
   useEffect(() => {
@@ -135,8 +142,8 @@ export function InboxPanel({ onClose, onAction, onSignIn }: InboxPanelProps) {
                     </button>
                   </div>
                 )}
-                <button type="button" className="lib-inbox-hide" onClick={() => void removeItem(item.id)} aria-label={t('Xoá thông báo')} title={t('Xoá thông báo')}>
-                  <IconTrash size={15} />
+                <button type="button" className="lib-inbox-hide" onClick={() => void removeItem(item.id)} aria-label={t('Ẩn thông báo')} title={t('Ẩn thông báo')}>
+                  <IconClose size={14} />
                 </button>
               </li>
             );
@@ -159,6 +166,22 @@ export function InboxPanel({ onClose, onAction, onSignIn }: InboxPanelProps) {
           {inbox.unread > 0 && (
             <button type="button" className="lib-link" onClick={() => void markAllRead()}>
               {t('Đánh dấu đã đọc hết')}
+            </button>
+          )}
+          {inbox.status === 'idle' && inbox.items.length > 0 && (
+            <button
+              type="button"
+              className={`lib-inbox-clear${confirmAll ? ' confirm' : ''}`}
+              title={confirmAll ? t('Bấm lần nữa để xoá toàn bộ thông báo') : t('Xoá toàn bộ thông báo')}
+              aria-label={confirmAll ? t('Bấm lần nữa để xoá toàn bộ thông báo') : t('Xoá toàn bộ thông báo')}
+              onClick={() => {
+                if (!confirmAll) return setConfirmAll(true);
+                setConfirmAll(false);
+                void removeAll();
+              }}
+            >
+              <IconTrash size={16} />
+              {confirmAll && <span>{t('Xoá hết?')}</span>}
             </button>
           )}
           <button type="button" className="lib-inbox-close" onClick={onClose} aria-label={t('Đóng')}>

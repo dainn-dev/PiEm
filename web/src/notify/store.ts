@@ -2,13 +2,13 @@
 //
 //   startNotifications()              // một lần khi mở app: theo dõi đăng nhập, tự tải lại
 //   const s = useInbox();             // React: { status, items, unread, more, error }
-//   refreshInbox() · loadMoreInbox() · markRead(id) · markAllRead() · removeItem(id)
+//   refreshInbox() · loadMoreInbox() · markRead(id) · markAllRead() · removeItem(id) · removeAll()
 //
 // Tự tải lại: khi đăng nhập, khi cửa sổ được focus / hiện lại (cách lần trước ≥ 30 s), mỗi 5 phút khi đang mở, và khi
 // đổi ngôn ngữ (máy chủ chọn tiêu đề theo `lang`). Đăng xuất → xoá sạch. Thao tác đọc / ẩn đổi giao diện ngay rồi mới
 // gọi máy chủ; lỗi thì tải lại để khớp. Mất mạng: giữ danh sách cũ, `error` báo lý do.
 import { useSyncExternalStore } from 'react';
-import { deleteNotification, listNotifications, markNotificationsRead, type InboxItem } from '../account/api';
+import { deleteAllNotifications, deleteNotification, listNotifications, markNotificationsRead, type InboxItem } from '../account/api';
 import { getSession, onSessionChange } from '../account/session';
 import { onLangChange } from '../i18n';
 import { refreshClassReminders } from './local';
@@ -120,6 +120,17 @@ export async function removeItem(id: string): Promise<void> {
   set({ items: state.items.filter((i) => i.id !== id), unread: Math.max(0, state.unread - (item.read ? 0 : 1)) });
   try {
     await deleteNotification(id);
+  } catch {
+    void refreshInbox();
+  }
+}
+
+/** Xoá toàn bộ thông báo trong hộp thư. */
+export async function removeAll(): Promise<void> {
+  if (state.items.length === 0) return;
+  set({ items: [], unread: 0, more: false });
+  try {
+    await deleteAllNotifications();
   } catch {
     void refreshInbox();
   }

@@ -30,7 +30,7 @@
 //! Mọi giới hạn Free / Pro chỉ áp khi `PIEM_CONTENT_OPEN` tắt ([`license::enforced`]). Sáng tác chỉ dành cho Pro: lưu bài,
 //! tạo link, mời sửa → Free 403 `pro_required`; đọc / danh sách / lịch sử / xoá bài, `GET /api/me/export`, tiến độ học
 //! (`/api/progress`) vẫn mở cho mọi gói.
-//! | `GET /api/notifications` · `POST /api/notifications/read` · `DELETE /api/notifications/{id}` · `/api/admin/broadcasts…` · `GET/PUT /api/me/notification-prefs` | hộp thư, tin quản trị gửi từ CMS, cài đặt nhắc luyện tập / giữ chuỗi (xem `notify.rs`) |
+//! | `GET /api/notifications` · `DELETE /api/notifications` (xoá hết) · `POST /api/notifications/read` · `DELETE /api/notifications/{id}` · `/api/admin/broadcasts…` · `GET/PUT /api/me/notification-prefs` | hộp thư, tin quản trị gửi từ CMS, cài đặt nhắc luyện tập / giữ chuỗi (xem `notify.rs`) |
 //! | `GET/POST /api/classes/{id}/sessions` · `PUT/DELETE …/sessions/{sid}` · `GET /api/me/schedule` | lịch học của lớp (xem `schedule.rs`) |
 //! | `GET /api/me/referral` | mã + link giới thiệu bạn bè, số người đã mời / đã mua (xem `referral.rs`) |
 //! | `GET /api/content/catalog` · `GET /api/content/packs/{id}` · `PUT /api/content/publish` | nội dung học (xem `content.rs`) |
@@ -436,7 +436,7 @@ pub fn router(state: AccountState) -> Router {
         .route("/api/pieces/{id}/collaborators", get(share::list_collaborators).post(share::add_collaborator))
         .route("/api/pieces/{id}/collaborators/{email}", delete(share::remove_collaborator))
         .route("/api/progress", get(progress::get).put(progress::put))
-        .route("/api/notifications", get(notify::list))
+        .route("/api/notifications", get(notify::list).delete(notify::remove_all))
         .route("/api/notifications/read", post(notify::read))
         .route("/api/notifications/{id}", delete(notify::remove))
         .route("/api/classes", get(classes::list).post(classes::create))

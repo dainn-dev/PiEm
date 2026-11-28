@@ -264,7 +264,7 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
               </tbody>
             </table>
 
-            <div className="lib-modal-actions">
+            <div className="lib-modal-actions lib-upgrade-actions">
               <button type="button" className="lib-btn" onClick={onClose}>
                 {t('Để sau')}
               </button>
@@ -275,7 +275,8 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
               )}
               {lic.plan !== 'pro' && (
                 <button type="button" className="lib-btn pro" disabled={busy} onClick={() => void startCheckout()}>
-                  ⚡ {t('Thanh toán qua PayOS (VietQR / Chuyển khoản)')}
+                  <span>⚡ {t('Thanh toán qua PayOS')}</span>
+                  <small>{t('VietQR / Chuyển khoản')}</small>
                 </button>
               )}
             </div>

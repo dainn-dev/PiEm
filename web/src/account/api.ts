@@ -892,6 +892,11 @@ export async function markNotificationsRead(target: { ids: string[] } | { all: t
   return (await json<{ unread: number }>('POST', '/api/notifications/read', { ...opts, body: target })).unread;
 }
 
+/** Xoá mọi thông báo trong hộp thư của tài khoản (tin quản trị chỉ ẩn riêng mình). */
+export async function deleteAllNotifications(opts?: RequestOptions): Promise<void> {
+  await call('DELETE', '/api/notifications', opts);
+}
+
 export async function deleteNotification(id: string, opts?: RequestOptions): Promise<void> {
   await call('DELETE', `/api/notifications/${enc(id)}`, opts);
 }
