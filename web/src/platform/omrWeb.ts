@@ -10,6 +10,7 @@
 import { abortError } from './omrTauri';
 import type { OmrAvailability, OmrProgress, OmrResult, OmrService } from './omrTypes';
 import { getToken } from '../account/session';
+import { saveFile } from './saveFile';
 import { t } from '../i18n';
 
 const BASE = '/api/omr';
@@ -115,14 +116,7 @@ export class WebOmrService implements OmrService {
   /** Bản web không mở được MuseScore: tải file .mxl về để người dùng tự mở. */
   async openForEditing(mxl: Uint8Array, name: string): Promise<string | null> {
     const blob = new Blob([new Uint8Array(mxl)], { type: 'application/vnd.recordare.musicxml' });
-    const href = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = href;
-    a.download = name.toLowerCase().endsWith('.mxl') ? name : `${name}.mxl`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    await saveFile(blob, name.toLowerCase().endsWith('.mxl') ? name : `${name}.mxl`);
     return null;
   }
 }

@@ -16,6 +16,7 @@ import { PasswordSettings, SignInForm } from './SignInForm';
 import { OrderList } from './OrderList';
 import { ReferralCard } from './ReferralCard';
 import { IconCrown } from './library/icons';
+import { saveFile } from '../platform/saveFile';
 
 export interface AccountModalProps {
   onClose: () => void;
@@ -34,6 +35,8 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
   const [sessions, setSessions] = useState<SessionInfo[] | null>(null);
   const [showSessions, setShowSessions] = useState(false);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
+  /** Kết quả nút "Tải dữ liệu" — hiện ngay dưới nút (nút nằm cuối cửa sổ, xa chỗ hiện `actionMsg`). */
+  const [exportMsg, setExportMsg] = useState<string | null>(null);
   const [promoInput, setPromoInput] = useState('');
 
   useEffect(() => {
@@ -148,18 +151,15 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
   const handleExportData = async () => {
     setBusy(true);
     try {
+      setExportMsg(null);
       const data = await exportUserData();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `piem-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      setActionMsg(t('Đã tải xuống bản sao dữ liệu'));
-      setTimeout(() => setActionMsg(null), 3000);
+      const name = `piem-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const res = await saveFile(blob, name);
+      setExportMsg(res === 'downloads' ? t('Đã lưu {name} vào thư mục Tải xuống', { name }) : res === 'shared' ? null : t('Đã tải xuống bản sao dữ liệu'));
+      if (res !== 'downloads') setTimeout(() => setExportMsg(null), 4000);
     } catch (e: any) {
-      setActionMsg(e?.message ?? t('Lỗi khi tải dữ liệu'));
+      setExportMsg(e?.message ?? t('Lỗi khi tải dữ liệu'));
     } finally {
       setBusy(false);
     }
@@ -414,6 +414,11 @@ export function AccountModal({ onClose, onOpenSettings, initialIntent = 'signin'
                 📥 {t('Tải dữ liệu (.json)')}
               </button>
             </div>
+            {exportMsg && (
+              <div role="status" style={{ padding: '8px 12px', background: 'var(--surface-2)', color: 'var(--ink)', borderRadius: 12, fontSize: 13 }}>
+                {exportMsg}
+              </div>
+            )}
 
             <div className="lib-modal-actions" style={{ marginTop: 8 }}>
               {onOpenSettings && (

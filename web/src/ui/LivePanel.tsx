@@ -9,6 +9,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n';
+import { isAndroid } from '../platform';
 import { MAX_CHAT_CHARS } from '../live/LiveConnection';
 import type { LiveChatMessage, LivePerson, LiveSession } from '../live/LiveSession';
 
@@ -169,10 +170,14 @@ export function LivePanel({ session, slot }: { session: LiveSession; slot?: HTML
           {others}
         </span>
         <span className="live-panel-spacer" />
+        {isAndroid && !teacher && me && <LiveActions session={session} me={me} connected={connected} compact />}
         <button type="button" className="btn tiny live-panel-close" title={t('Thu gọn')} aria-label={t('Thu gọn')} onClick={() => setOpen(false)}>
           <IconClose />
         </button>
       </header>
+      {isAndroid && !teacher && session.shareNote === 'denied' && (
+        <small className="live-note head">{t('Giáo viên chưa đồng ý cho chia sẻ lúc này.')}</small>
+      )}
 
       <ul className="live-people">
         {session.people.map((p) => (
@@ -181,44 +186,60 @@ export function LivePanel({ session, slot }: { session: LiveSession; slot?: HTML
         {!session.people.length && <li className="live-people-empty">{connected ? t('Chưa có ai') : t('Đang kết nối…')}</li>}
       </ul>
 
-      {!teacher && me && (
-        <div className="live-actions">
-          <button
-            type="button"
-            className={`btn live-act-hand${me.hand !== null ? ' active' : ''}`}
-            aria-pressed={me.hand !== null}
-            disabled={!connected}
-            title={me.hand !== null ? t('Hạ tay') : t('Giơ tay — giáo viên và cả lớp đều thấy')}
-            onClick={(e) => (e.currentTarget.blur(), session.raiseHand(me.hand === null))}
-          >
-            <IconHand />
-            {me.hand !== null ? t('Hạ tay') : t('Giơ tay')}
-          </button>
-          <button
-            type="button"
-            className={`btn live-act-share${me.share ? ' active' : ''}`}
-            aria-pressed={me.share !== null}
-            disabled={!connected || !session.live}
-            title={
-              !session.live
-                ? t('Chờ giáo viên vào lớp để xin chia sẻ')
-                : me.share === 'on'
-                  ? t('Dừng chia sẻ phím đàn')
-                  : me.share === 'asked'
-                    ? t('Huỷ xin chia sẻ')
-                    : t('Xin chia sẻ phím đàn của bạn cho cả lớp (giáo viên duyệt)')
-            }
-            onClick={(e) => (e.currentTarget.blur(), session.requestShare(me.share === null))}
-          >
-            <IconShare />
-            {me.share === 'on' ? t('Dừng chia sẻ') : me.share === 'asked' ? t('Đang chờ duyệt…') : t('Chia sẻ đàn')}
-          </button>
-          {session.shareNote === 'denied' && <small className="live-note">{t('Giáo viên chưa đồng ý cho chia sẻ lúc này.')}</small>}
-        </div>
+      {!teacher && me && !isAndroid && (
+        <LiveActions session={session} me={me} connected={connected} />
       )}
 
       <Chat session={session} />
     </aside>
+  );
+}
+
+/** Giơ tay + xin chia sẻ phím đàn (học trò). `compact`: chỉ biểu tượng, nằm ở đầu bảng cạnh nút đóng (Android). */
+function LiveActions({ session, me, connected, compact = false }: { session: LiveSession; me: LivePerson; connected: boolean; compact?: boolean }) {
+  const handTitle = me.hand !== null ? t('Hạ tay') : t('Giơ tay — giáo viên và cả lớp đều thấy');
+  const shareTitle = !session.live
+    ? t('Chờ giáo viên vào lớp để xin chia sẻ')
+    : me.share === 'on'
+      ? t('Dừng chia sẻ phím đàn')
+      : me.share === 'asked'
+        ? t('Huỷ xin chia sẻ')
+        : t('Xin chia sẻ phím đàn của bạn cho cả lớp (giáo viên duyệt)');
+  const shareLabel = me.share === 'on' ? t('Dừng chia sẻ') : me.share === 'asked' ? t('Đang chờ duyệt…') : t('Chia sẻ đàn');
+  const buttons = (
+    <>
+      <button
+        type="button"
+        className={`btn live-act-hand${me.hand !== null ? ' active' : ''}${compact ? ' tiny' : ''}`}
+        aria-pressed={me.hand !== null}
+        aria-label={compact ? handTitle : undefined}
+        disabled={!connected}
+        title={handTitle}
+        onClick={(e) => (e.currentTarget.blur(), session.raiseHand(me.hand === null))}
+      >
+        <IconHand />
+        {!compact && (me.hand !== null ? t('Hạ tay') : t('Giơ tay'))}
+      </button>
+      <button
+        type="button"
+        className={`btn live-act-share${me.share ? ' active' : ''}${compact ? ' tiny' : ''}`}
+        aria-pressed={me.share !== null}
+        aria-label={compact ? `${shareLabel} — ${shareTitle}` : undefined}
+        disabled={!connected || !session.live}
+        title={shareTitle}
+        onClick={(e) => (e.currentTarget.blur(), session.requestShare(me.share === null))}
+      >
+        <IconShare />
+        {!compact && shareLabel}
+      </button>
+    </>
+  );
+  if (compact) return <span className="live-head-actions">{buttons}</span>;
+  return (
+    <div className="live-actions">
+      {buttons}
+      {session.shareNote === 'denied' && <small className="live-note">{t('Giáo viên chưa đồng ý cho chia sẻ lúc này.')}</small>}
+    </div>
   );
 }
 

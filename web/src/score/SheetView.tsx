@@ -13,12 +13,13 @@ import type { PlaybackEngine } from '../audio/types';
 import type { Song } from '../core/song';
 import { cursorSystemIndex, measureRect, renderScore, ScoreFollower, systemBands } from './osmd';
 import { t } from '../i18n';
+import { effectiveTheme, handCss, musicInk, useAppearance } from '../appearance';
 import { useMediaQuery } from '../ui/useMediaQuery';
 
 /** Đồng bộ con trỏ tối đa ~30 lần/giây (con trỏ nhảy theo nốt, không cần mỗi frame). */
 const SYNC_MS = 33;
-const MUSIC_COLOR = '#d6d3cc';
-const HAND_COLOR = { L: '#f59e0b', R: '#38bdf8' } as const;
+/** Màu tay theo Cài đặt → Giao diện (đọc lúc tô). */
+const HAND_COLOR: Record<'L' | 'R', string> = { get L() { return handCss('L'); }, get R() { return handCss('R'); } };
 const SIZE_KEY = 'piem.sheet.size';
 const LAYOUT_KEY = 'piem.sheet.layout';
 /** Người dùng cuộn tay → ngừng tự cuộn; đang phát mà không cuộn thêm trong chừng này (ms) thì theo con trỏ lại. */
@@ -156,6 +157,8 @@ interface SheetViewProps {
 export function SheetView({ song, xml, generated = false, player, onClose, onReview, onFollower, panelRef, layout, onLayoutChange }: SheetViewProps) {
   // Màn thấp (điện thoại ngang): vẽ khuông nhỏ hơn, bỏ dấu tempo (xem renderScore bên dưới).
   const compactSheet = useMediaQuery('(max-height: 600px)');
+  // Đổi theme sáng / tối → vẽ lại với màu nốt hợp nền.
+  const theme = effectiveTheme(useAppearance()) === 'light';
   const scrollRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
@@ -413,12 +416,12 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
         drawPartAbbreviations: false,
         drawMeasureNumbers: true,
         drawLyrics: true,
-        defaultColorMusic: MUSIC_COLOR,
-        defaultColorNotehead: MUSIC_COLOR,
-        defaultColorStem: MUSIC_COLOR,
-        defaultColorRest: MUSIC_COLOR,
-        defaultColorLabel: MUSIC_COLOR,
-        defaultColorTitle: MUSIC_COLOR,
+        defaultColorMusic: musicInk(),
+        defaultColorNotehead: musicInk(),
+        defaultColorStem: musicInk(),
+        defaultColorRest: musicInk(),
+        defaultColorLabel: musicInk(),
+        defaultColorTitle: musicInk(),
         cursorsOptions: [{ type: 0, color: '#38bdf8', alpha: 0.22, follow: false }],
         // Bản dựng từ MIDI không ghi <beam>: để OSMD tự nối móc theo phách.
         autoBeam: generated,
@@ -439,7 +442,7 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
           const h = svg ? svg.getBoundingClientRect().height : 0;
           if (h > 0) outer.closest<HTMLElement>('.sheet-panel')?.style.setProperty('--sheet-fit-h', `${Math.ceil(h) + 6}px`);
         }
-        const follower = new ScoreFollower(osmd, song, { highlight: HAND_COLOR, baseColor: MUSIC_COLOR });
+        const follower = new ScoreFollower(osmd, song, { highlight: HAND_COLOR, baseColor: musicInk() });
         followerRef.current = follower;
         follower.sync(player.time);
         onFollower?.(follower);
@@ -476,7 +479,7 @@ export function SheetView({ song, xml, generated = false, player, onClose, onRev
         ahead.style.height = ahead.style.order = '';
       }
     };
-  }, [song, xml, generated, layout, compactSheet, player, onFollower, keepCursorVisible, updateLabel, setupTurn]);
+  }, [song, xml, generated, layout, compactSheet, player, onFollower, keepCursorVisible, updateLabel, setupTurn, theme]);
 
   // Khung đổi bề ngang → nhiều dòng: dàn trang lại; một dòng: chỉ đặt lại vị trí cuộn.
   useEffect(() => {

@@ -334,10 +334,23 @@ async fn personal_notifications_dedupe_paging_and_account_deletion() {
     assert_eq!(t.delete(&format!("/api/notifications/{first}"), &b).await.status, StatusCode::NOT_FOUND);
     assert_eq!(t.delete(&format!("/api/notifications/{first}"), &a).await.status, StatusCode::NO_CONTENT);
     assert_eq!(t.inbox(&a).await["items"].as_array().unwrap().len(), 5);
+    assert_eq!(t.delete(&format!("/api/notifications/{first}"), &a).await.status, StatusCode::NOT_FOUND, "đã ẩn rồi");
 
-    // Xuất dữ liệu có thông báo; xoá tài khoản xoá hết.
+    // Tin đã xoá không quay lại khi tác vụ định kỳ gửi lại cùng khoá — cả khi xoá từng tin lẫn "Xoá hết".
+    let assign = rest["items"][1]["id"].as_str().unwrap().to_string();
+    assert_eq!(t.delete(&format!("/api/notifications/{assign}"), &a).await.status, StatusCode::NO_CONTENT);
+    assert!(!t.emit(&uid, "Bài giao mới", Some("assign:1")).await, "đã ẩn → không tạo lại");
+    assert!(t.emit(&uid, "Nhắc chuỗi", Some("return:3:x")).await);
+    assert_eq!(t.delete("/api/notifications", &a).await.status, StatusCode::NO_CONTENT);
+    assert!(!t.emit(&uid, "Nhắc chuỗi", Some("return:3:x")).await, "xoá hết → không tạo lại");
+    let inbox = t.inbox(&a).await;
+    assert_eq!((inbox["items"].as_array().unwrap().len(), &inbox["unread"]), (0, &json!(0)));
+
+    // Xuất dữ liệu có thông báo (cả tin đã ẩn, kèm `hiddenAt`); xoá tài khoản xoá hết.
     let export = t.get("/api/me/export", &a).await.body;
-    assert_eq!(export["notifications"].as_array().unwrap().len(), 4);
+    let exported = export["notifications"].as_array().unwrap();
+    assert_eq!(exported.len(), 6);
+    assert!(exported.iter().all(|n| n["hiddenAt"].is_i64()));
     assert_eq!(t.delete("/api/me", &a).await.status, StatusCode::NO_CONTENT);
     let left = t
         .state

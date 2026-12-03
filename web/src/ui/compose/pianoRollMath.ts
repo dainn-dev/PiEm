@@ -2,6 +2,7 @@
 // trống, tìm nốt trong vùng thấy, đoạn pedal, lật trang theo vạch phát, màu bè. PianoRoll.tsx / rollDraw.ts dùng chung.
 
 import { t, type MsgKey } from '../../i18n';
+import { handCss } from '../../appearance';
 import { inScale } from '../../compose/harmony';
 import { measureList, snapTick, type MeasureInfo } from '../../compose/model';
 import type { CNote, Composition, Part, PedalMark } from '../../compose/types';
@@ -326,8 +327,9 @@ export function spansToEvents(spans: readonly PedalSpan[]): PedalMark[] {
 
 // ───────────────────────── Màu ─────────────────────────
 
-export const HAND_R = '#38bdf8';
-export const HAND_L = '#f59e0b';
+/** Màu tay theo Cài đặt → Giao diện. */
+export const handR = (): string => handCss('R');
+export const handL = (): string => handCss('L');
 /** Màu bè (theo vị trí bè); bè piano dùng màu tay như phần còn lại của app. */
 export const PART_COLORS = ['#a78bfa', '#4ade80', '#f472b6', '#facc15', '#2dd4bf', '#fb923c', '#818cf8', '#f87171', '#a3e635', '#22d3ee'];
 
@@ -335,7 +337,7 @@ export const PART_COLORS = ['#a78bfa', '#4ade80', '#f472b6', '#facc15', '#2dd4bf
 export function partColor(c: Composition, partId: string): string {
   let k = 0;
   for (const p of c.parts) {
-    if (p.id === partId) return p.instrument === 'piano' ? HAND_R : PART_COLORS[k % PART_COLORS.length];
+    if (p.id === partId) return p.instrument === 'piano' ? handR() : PART_COLORS[k % PART_COLORS.length];
     if (p.instrument !== 'piano') k++;
   }
   return PART_COLORS[0];
@@ -343,7 +345,7 @@ export function partColor(c: Composition, partId: string): string {
 
 /** Màu một nốt: piano 2 khuông → theo tay (khuông 1 = phải, 2 = trái); bè khác → màu bè. */
 export function noteColor(part: Part, n: CNote, color: string): string {
-  if (part.instrument === 'piano' && part.staves === 2) return n.staff === 2 ? HAND_L : HAND_R;
+  if (part.instrument === 'piano' && part.staves === 2) return n.staff === 2 ? handL() : handR();
   return color;
 }
 

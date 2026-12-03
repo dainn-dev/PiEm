@@ -2,8 +2,11 @@ import type { PlaybackEngine } from '../audio/types';
 import type { NoteGroup } from '../core/practice';
 import type { Hand, Song, SongNote } from '../core/song';
 import { FIRST_KEY, LAST_KEY, type PianoScene } from './PianoScene';
+import { HAND_COLOR, onAppearanceChange } from '../appearance';
 
-export const HAND_COLOR: Record<Hand, number> = { R: 0x38bdf8, L: 0xf59e0b };
+/** Màu tay (đổi được trong Cài đặt → Giao diện; đối tượng dùng chung, đọc lúc vẽ). */
+export { HAND_COLOR };
+
 export const USER_COLOR = 0x4ade80;
 /** Phím giáo viên đang bấm khi xem dạy trực tiếp (khác màu tay của bài và màu người chơi). */
 export const TEACHER_COLOR = 0xc084fc;
@@ -72,7 +75,15 @@ export class PlaybackVisualizer {
     private piano: PianoScene,
     private player: PlaybackEngine,
   ) {
-    this.unsubscribe = piano.addFrameListener((dt) => this.update(dt));
+    const offFrame = piano.addFrameListener((dt) => this.update(dt));
+    // Đổi màu tay → tô lại các phím của bài đang lún (vệt sáng gợi ý tự cập nhật ở frame sau).
+    const offColor = onAppearanceChange(() => {
+      for (const midi of this.songKeys.keys()) this.apply(midi);
+    });
+    this.unsubscribe = () => {
+      offFrame();
+      offColor();
+    };
   }
 
   /** Người dùng bấm phím; `color` theo kết quả chấm (mặc định xanh lá như khi chơi tự do). */

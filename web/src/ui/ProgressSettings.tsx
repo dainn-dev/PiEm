@@ -3,6 +3,7 @@ import { t } from '../i18n';
 import { passed, pathSteps } from '../learn/path';
 import { dayKey } from '../learn/session';
 import type { Trainer } from '../learn/Trainer';
+import { saveFile } from '../platform/saveFile';
 
 type Pending = { kind: 'import'; text: string } | { kind: 'reset' } | null;
 
@@ -19,17 +20,16 @@ export function ProgressSettings({ trainer }: { trainer: Trainer }) {
   const done = pathSteps().filter((id) => passed(best, id)).length;
   const today = trainer.today();
 
-  const download = () => {
+  const download = async () => {
     const blob = new Blob([trainer.exportProgress()], { type: 'application/json' });
-    const href = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = href;
-    a.download = `piem-tien-do-${dayKey()}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(href), 1000);
-    setMsg({ text: t('Đã tạo file tiến độ.'), ok: true });
+    const name = `piem-tien-do-${dayKey()}.json`;
+    try {
+      const res = await saveFile(blob, name);
+      if (res === 'downloads') setMsg({ text: t('Đã lưu {name} vào thư mục Tải xuống', { name }), ok: true });
+      else if (res === 'browser') setMsg({ text: t('Đã tạo file tiến độ.'), ok: true });
+    } catch {
+      setMsg({ text: t('Không lưu được tệp'), ok: false });
+    }
   };
 
   const copy = async () => {
@@ -74,7 +74,7 @@ export function ProgressSettings({ trainer }: { trainer: Trainer }) {
         {t('Đã qua {a}/{b} bài · chuỗi {d} ngày · hôm nay {m} phút', { a: done, b: pathSteps().length, d: today.streak, m: Math.floor(today.ms / 60000) })}
       </p>
       <div className="progress-actions">
-        <button type="button" className="btn" onClick={download}>
+        <button type="button" className="btn" onClick={() => void download()}>
           {t('Xuất file')}
         </button>
         <button type="button" className="btn" onClick={() => void copy()}>

@@ -1,7 +1,9 @@
 /* Thư viện: thanh bên + trang nội dung, tông tối cùng họ với màn đàn 3D. */
 
-.library {
-  /* Bí danh cho token trong theme.css (giữ tên cũ để không phải sửa hàng trăm quy tắc). */
+.library,
+.lib-modal-back {
+  /* Bí danh cho token trong theme.css (giữ tên cũ để không phải sửa hàng trăm quy tắc). Khai báo cả
+     trên .lib-modal-back vì bảng nâng cấp lúc mở app (UpgradeHost) nằm ngoài .library. */
   --lib-bg: var(--canvas);
   --lib-side: var(--canvas);
   --lib-card: var(--surface);
@@ -18,6 +20,9 @@
   --lib-pro: var(--pro);
   --lib-radius: var(--r-lg);
   --lib-side-w: 236px;
+}
+
+.library {
   position: fixed;
   inset: 0;
   z-index: 9;
@@ -63,7 +68,7 @@
   height: 30px;
   position: relative;
   border-radius: 9px;
-  background: var(--ink);
+  background: var(--accent);
   color: var(--on-primary);
 }
 
@@ -116,8 +121,8 @@
 }
 
 .lib-nav-item.active {
-  background: var(--surface-2);
-  color: var(--lib-fg) !important;
+  background: var(--sel-bg, var(--surface-2));
+  color: var(--sel-ink, var(--lib-fg)) !important;
 }
 
 .lib-nav-group {
@@ -126,7 +131,7 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--text-muted);
 }
 
 .lib-side-fill {
@@ -156,7 +161,7 @@
 }
 
 .lib-plan svg {
-  color: #c4b5fd;
+  color: var(--pro-ink);
   flex: none;
 }
 
@@ -388,7 +393,7 @@
 }
 
 .lib-btn:hover:not(:disabled) {
-  background: #34343a;
+  background: color-mix(in srgb, var(--surface-3) 88%, var(--ink));
 }
 
 .lib-btn:active:not(:disabled) {
@@ -628,7 +633,7 @@
 }
 
 .lib-class-ok {
-  color: #86efac;
+  color: var(--success-ink);
 }
 
 .lib-class-table-wrap {
@@ -705,7 +710,7 @@
 
 /* Sao chưa đạt: tô mờ + viền màu ngà nhạt — thấy rõ là "ô sao trống" trên nền thẻ tối (viền surface-3 cũ gần như vô hình). */
 .lib-stars .off {
-  color: rgba(255, 245, 230, 0.3);
+  color: color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 .lib-stars .off path {
@@ -751,7 +756,7 @@
 }
 
 .lib-ring .bar {
-  stroke: var(--ink);
+  stroke: var(--accent);
   stroke-linecap: round;
   transition: stroke-dasharray 0.8s ease;
 }
@@ -803,7 +808,7 @@
 
 .lib-level.basic {
   background: rgba(74, 222, 128, 0.14);
-  color: #86efac;
+  color: var(--success-ink);
 }
 
 .lib-level.elementary {
@@ -813,7 +818,7 @@
 
 .lib-level.intermediate {
   background: rgba(251, 146, 60, 0.15);
-  color: #fdba74;
+  color: var(--warning-ink);
 }
 
 .lib-spark {
@@ -982,7 +987,7 @@
 }
 
 .lib-week-day.met span {
-  background: var(--ink);
+  background: var(--accent);
 }
 
 .lib-week-day small {
@@ -1324,8 +1329,12 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
-.lib-lesson-row.locked {
+.lib-lesson-row.locked .lib-lesson-state {
   opacity: 0.55;
+}
+
+.lib-lesson-row.locked .lib-lesson-text b {
+  color: var(--body);
 }
 
 .lib-lesson-text {
@@ -1370,7 +1379,7 @@
 }
 
 .lib-unit-outcome.complete {
-  color: #bbf7d0;
+  color: var(--success-ink);
 }
 
 .lib-unit-outcome.complete svg {
@@ -1666,7 +1675,7 @@
 .lib-activity-body em {
   font-style: normal;
   font-weight: 500;
-  color: #fcd34d;
+  color: var(--warning-ink);
 }
 
 .lib-activity-body small {
@@ -1782,7 +1791,7 @@
 }
 
 .account-auth-tabs button.active {
-  background: var(--surface-3);
+  background: var(--sel-bg, var(--surface-3));
   color: var(--lib-fg);
   font-weight: 700;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
@@ -1955,27 +1964,120 @@
   }
 }
 
-.lib-pro-sheet {
+.lib-modal.lib-pro-sheet {
+  --sheet-px: 24px;
+  --sheet-py: 22px;
   width: min(560px, 100%);
+  padding: var(--sheet-py) var(--sheet-px);
+}
+
+/* Có thanh nút ở đáy (màn chọn gói): thanh nút tự lo khoảng đệm dưới để dính sát đáy khung khi cuộn. */
+.lib-modal.lib-pro-sheet.has-foot {
+  padding-bottom: 0;
+}
+
+.lib-pro-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--pro-ink);
+  cursor: pointer;
+}
+
+.lib-pro-x:hover {
+  background: rgba(0, 0, 0, 0.4);
 }
 
 .lib-pro-hero {
-  margin: -28px -28px 18px;
-  padding: 28px;
+  margin: calc(-1 * var(--sheet-py)) calc(-1 * var(--sheet-px)) 14px;
+  padding: 18px 52px 16px var(--sheet-px);
   background: linear-gradient(135deg, rgba(196, 181, 253, 0.26), rgba(249, 168, 212, 0.14));
-  color: #f5f3ff;
+  color: var(--pro-ink);
 }
 
 .lib-pro-hero h2 {
-  margin: 6px 0 4px;
-  font-size: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .lib-pro-hero p {
   margin: 0;
-  color: #ddd6fe;
+  color: var(--pro-ink);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+/* Bảng so sánh thu gọn: bấm mới mở. */
+.lib-plan-compare {
+  margin: 4px 0 0;
+}
+
+.lib-plan-compare > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 0;
+  color: var(--lib-muted);
+  font-size: 13px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.lib-plan-compare > summary::-webkit-details-marker {
+  display: none;
+}
+
+.lib-plan-compare > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.lib-plan-compare[open] > summary::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.lib-plan-compare > summary:hover {
+  color: var(--lib-fg);
+}
+
+.lib-promo-toggle {
+  display: block;
+  margin: 0 auto 4px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--lib-muted);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.lib-promo-toggle:hover {
+  color: var(--lib-fg);
 }
 
 .lib-plan-table {
@@ -1986,7 +2088,8 @@
 
 .lib-plan-table th,
 .lib-plan-table td {
-  padding: 8px 6px;
+  padding: 6px 6px;
+  line-height: 1.35;
   border-bottom: 1px solid var(--lib-line);
   text-align: left;
   vertical-align: middle;
@@ -1998,7 +2101,7 @@
 }
 
 .lib-plan-table .pro {
-  color: #ddd6fe;
+  color: var(--pro-ink);
 }
 
 .lib-plan-table svg {
@@ -2010,7 +2113,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  margin: 16px 0;
+  margin: 18px 0 12px;
 }
 
 .lib-plan-pick {
@@ -2034,7 +2137,7 @@
 }
 
 .lib-plan-pick.on {
-  border-color: var(--ink);
+  border-color: var(--accent);
   background: var(--surface-3);
 }
 
@@ -2057,7 +2160,7 @@
   left: 50%;
   padding: 2px 8px;
   border-radius: var(--r-pill);
-  background: var(--brand);
+  background: color-mix(in srgb, var(--brand) 82%, #000); /* chữ trắng 10.5px cần ≥ 4.5:1 */
   color: #fff;
   font-size: 10.5px;
   font-weight: 800;
@@ -2195,7 +2298,7 @@
   width: 14px;
   height: 14px;
   border: 2px solid var(--surface-3);
-  border-top-color: var(--ink);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: lib-spin 0.9s linear infinite;
 }
@@ -2692,7 +2795,7 @@
 
 .lib-method p {
   margin: 0;
-  color: #c3c5cc;
+  color: var(--body);
   font-size: 13.5px;
 }
 
@@ -2796,7 +2899,7 @@
   border-color: transparent;
   background: var(--primary);
   color: var(--on-primary);
-  box-shadow: 0 0 0 5px rgba(255, 245, 230, 0.08);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .lib-tier-card {
@@ -2804,8 +2907,11 @@
   padding: 20px 22px;
 }
 
+/* Tầng chưa mở: thẻ chìm (nền trong, viền đứt) thay vì làm mờ — chữ hướng dẫn vẫn phải đọc rõ. */
 .lib-tier.locked .lib-tier-card {
-  opacity: 0.6;
+  background: transparent;
+  outline: 1px dashed var(--hairline-strong);
+  outline-offset: -1px;
 }
 
 .lib-tier.current .lib-tier-card {
@@ -3021,7 +3127,7 @@
 }
 
 .hud .hud-library:hover:not(:disabled) {
-  background: rgba(255, 245, 230, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .play-ribbon {
@@ -3097,8 +3203,8 @@
 }
 
 .play-ribbon-dots li.cur button {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(255, 245, 230, 0.12);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .play-ribbon .btn.primary {
@@ -3142,7 +3248,7 @@
 
 .lib-plan-note.ok {
   background: rgba(74, 222, 128, 0.1);
-  color: #bbf7d0;
+  color: var(--success-ink);
 }
 
 .lib-btn.pro {
@@ -3152,11 +3258,11 @@
 }
 
 .lib-locked-note.pro {
-  color: #ddd6fe;
+  color: var(--pro-ink);
 }
 
 .lib-song-tags svg {
-  color: #c4b5fd;
+  color: var(--pro-ink);
 }
 
 /* ---------------------------------------------------------------- nốt rơi (màn đàn) */
@@ -3247,12 +3353,12 @@
 
 .lib-body-state.locked svg {
   flex: none;
-  color: #c4b5fd;
+  color: var(--pro-ink);
 }
 
 .lib-plan-note.error {
   background: rgba(248, 113, 113, 0.12);
-  color: #fecaca;
+  color: var(--danger-ink);
 }
 
 /* ---------------------------------------------------------------- thông báo (chuông + hộp thư, ui/InboxPanel.tsx) */
@@ -3427,7 +3533,7 @@
 }
 
 .lib-inbox-meta {
-  color: var(--faint);
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -3477,7 +3583,7 @@
   border: 0;
   border-radius: var(--r-pill);
   background: transparent;
-  color: var(--faint);
+  color: var(--text-muted);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.15s;
@@ -3645,7 +3751,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 4px;
-  color: #d8b4fe;
+  color: var(--pro-ink);
   font-size: 12px;
   font-weight: 700;
 }
@@ -3673,12 +3779,22 @@
   opacity: 0.75;
 }
 
+/* Thanh nút dính đáy khung: thanh toán (chính) + dùng thử luôn thấy được mà không phải cuộn. */
 .lib-upgrade-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   justify-content: stretch;
+  gap: 8px;
+  margin: 10px calc(-1 * var(--sheet-px)) 0;
+  padding: 12px var(--sheet-px) var(--sheet-py);
+  border-top: 1px solid var(--lib-line);
+  background: var(--surface);
 }
 
 .lib-upgrade-actions .lib-btn:not(.pro) {
-  flex: 1 1 auto;
+  flex: 1 1 100%;
+  min-height: 38px;
 }
 
 /* Thùng rác xoá toàn bộ thông báo (hỏi lại trên nút trước khi xoá). */

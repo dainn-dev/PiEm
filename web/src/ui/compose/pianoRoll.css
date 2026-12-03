@@ -5,7 +5,7 @@
   height: 100%;
   min-height: 160px;
   overflow: hidden;
-  background: #141519;
+  background: var(--stage-bg, #141519);
   border-radius: 8px;
 }
 

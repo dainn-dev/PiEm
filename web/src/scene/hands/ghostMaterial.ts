@@ -89,15 +89,23 @@ export interface GhostMaterials {
   /** Độ sáng đầu ngón 0..1 theo thứ tự ngón cái → ngón út (gán trực tiếp vào mảng). */
   glow: number[];
   setFade(v: number): void;
+  /** Đổi màu tay (người dùng chọn lại màu trong Cài đặt). */
+  setTint(tint: number): void;
   dispose(): void;
 }
 
 /** Tạo cặp vật liệu (pre-pass + color) cho một tay. `tint`: màu tay (0x38bdf8 phải, 0xf59e0b trái). */
 export function createGhostMaterials(tint: number): GhostMaterials {
-  const handTint = new THREE.Color(tint);
-  const body = new THREE.Color(0xe8edf2).lerp(handTint, 0.42);
-  const rimColor = new THREE.Color(0xffffff).lerp(handTint, 0.75);
-  const glowColor = new THREE.Color(0xffffff).lerp(handTint, 0.4);
+  const body = new THREE.Color();
+  const rimColor = new THREE.Color();
+  const glowColor = new THREE.Color();
+  const tintTo = (tint: number) => {
+    const handTint = new THREE.Color(tint);
+    body.set(0xe8edf2).lerp(handTint, 0.42);
+    rimColor.set(0xffffff).lerp(handTint, 0.75);
+    glowColor.set(0xffffff).lerp(handTint, 0.4);
+  };
+  tintTo(tint);
   const glow = [0, 0, 0, 0, 0];
 
   const depth = new THREE.MeshBasicMaterial({
@@ -131,6 +139,7 @@ export function createGhostMaterials(tint: number): GhostMaterials {
     setFade(v) {
       color.uniforms.uFade.value = v;
     },
+    setTint: tintTo,
     dispose() {
       depth.dispose();
       color.dispose();

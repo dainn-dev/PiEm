@@ -20,6 +20,7 @@ import type { PlaybackEngine } from '../../audio/types';
 import type { Hand, Song } from '../../core/song';
 import type { PianoScene } from '../PianoScene';
 import { HAND_COLOR } from '../PlaybackVisualizer';
+import { onAppearanceChange } from '../../appearance';
 import { solveFinger, newSolution, type FingerChainSpec, type FingerSolution } from './fingerIK';
 import { buildTimeline, upperBound, type FingerTimeline, type HandNote } from './fingering';
 import { LiveFingering } from './liveFingering';
@@ -327,7 +328,15 @@ export class HandsController {
   ) {
     this.group.name = 'Hands';
     piano.scene.add(this.group);
-    this.unsubscribe = piano.addLateFrameListener((dt) => this.update(dt));
+    const offFrame = piano.addLateFrameListener((dt) => this.update(dt));
+    // Đổi màu tay trong Cài đặt → nhuộm lại bàn tay ảo.
+    const offColor = onAppearanceChange(() => {
+      for (const hand of ['L', 'R'] as const) this.hands[hand]?.mats.setTint(HAND_COLOR[hand]);
+    });
+    this.unsubscribe = () => {
+      offFrame();
+      offColor();
+    };
     this.ready = this.load();
   }
 

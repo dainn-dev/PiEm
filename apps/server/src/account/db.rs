@@ -455,6 +455,11 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE orders ADD COLUMN discount INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE orders ADD COLUMN bonus_days INTEGER NOT NULL DEFAULT 0;
     "#,
+    // 19: ẩn tin cá nhân thay vì xoá hàng — giữ `dedupe_key` để tác vụ định kỳ (nhắc chuỗi, sắp hết hạn, nhắc buổi học…)
+    // không tạo lại tin người dùng đã xoá. Hàng vẫn bị dọn sau `notify::KEEP_DAYS` như cũ.
+    r#"
+    ALTER TABLE notifications ADD COLUMN hidden_at INTEGER;
+    "#,
 ];
 
 #[derive(Clone)]

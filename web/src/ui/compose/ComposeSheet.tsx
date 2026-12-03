@@ -10,11 +10,12 @@ import type { ComposeController } from '../../compose/ComposeController';
 import { compositionToMusicXml } from '../../core/compose';
 import { withParts } from '../../compose/export';
 import { measureRect, renderScore, ScoreFollower } from '../../score/osmd';
+import { effectiveTheme, handCss, musicInk, useAppearance } from '../../appearance';
 import { t } from '../../i18n';
 import { Btn, useCompose } from './common';
 
-const MUSIC_COLOR = '#d6d3cc';
-const HAND_COLOR = { L: '#f59e0b', R: '#38bdf8' } as const;
+/** Màu tay theo Cài đặt → Giao diện (đọc lúc tô). */
+const HAND_COLOR: Record<'L' | 'R', string> = { get L() { return handCss('L'); }, get R() { return handCss('R'); } };
 const REDRAW_MS = 300;
 const SYNC_MS = 50;
 const SCOPE_KEY = 'piem.compose.sheetScope';
@@ -27,6 +28,8 @@ interface ComposeSheetProps {
 
 export function ComposeSheet({ ctl, onClose, panelRef }: ComposeSheetProps) {
   const snap = useCompose(ctl);
+  // Đổi theme sáng / tối → vẽ lại với màu nốt hợp nền.
+  const theme = effectiveTheme(useAppearance()) === 'light';
   const scrollRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const osmdRef = useRef<{ osmd: OpenSheetMusicDisplay; box: HTMLDivElement; follower: ScoreFollower | null; song: Song | null } | null>(null);
@@ -76,12 +79,12 @@ export function ComposeSheet({ ctl, onClose, panelRef }: ComposeSheetProps) {
           drawPartAbbreviations: false,
           drawMeasureNumbers: true,
           drawLyrics: true,
-          defaultColorMusic: MUSIC_COLOR,
-          defaultColorNotehead: MUSIC_COLOR,
-          defaultColorStem: MUSIC_COLOR,
-          defaultColorRest: MUSIC_COLOR,
-          defaultColorLabel: MUSIC_COLOR,
-          defaultColorTitle: MUSIC_COLOR,
+          defaultColorMusic: musicInk(),
+          defaultColorNotehead: musicInk(),
+          defaultColorStem: musicInk(),
+          defaultColorRest: musicInk(),
+          defaultColorLabel: musicInk(),
+          defaultColorTitle: musicInk(),
           cursorsOptions: [{ type: 0, color: '#38bdf8', alpha: 0.22, follow: false }],
         });
         if (cancelled) {
@@ -113,7 +116,7 @@ export function ComposeSheet({ ctl, onClose, panelRef }: ComposeSheetProps) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [c, partKey, ctl]);
+  }, [c, partKey, ctl, theme]);
 
   // Gỡ bản vẽ khi đóng bảng.
   useEffect(
@@ -262,7 +265,7 @@ export function ComposeSheet({ ctl, onClose, panelRef }: ComposeSheetProps) {
 /** Con trỏ bản nhạc theo Song (Song.measures: thứ tự phát, scoreIndex = ô viết → nhảy về đúng khi lặp). */
 function makeFollower(osmd: OpenSheetMusicDisplay, song: Song | null, time: number): ScoreFollower | null {
   try {
-    const f = song?.measures?.length ? new ScoreFollower(osmd, song, { highlight: HAND_COLOR, baseColor: MUSIC_COLOR }) : null;
+    const f = song?.measures?.length ? new ScoreFollower(osmd, song, { highlight: HAND_COLOR, baseColor: musicInk() }) : null;
     f?.sync(time);
     return f;
   } catch (err) {

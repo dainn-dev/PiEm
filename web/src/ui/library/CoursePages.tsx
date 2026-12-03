@@ -227,21 +227,21 @@ function Stat({ icon, value, label }: { icon: ReactNode; value: string; label: s
   );
 }
 
-/** Hoạ tiết trừu tượng của dải bìa thẻ khoá (chỉ màu ngà mờ): phím đàn (Solo), nốt tròn (Đệm hát), cột nhịp (Kỹ năng). */
+/** Hoạ tiết trừu tượng của dải bìa thẻ khoá (màu chữ của theme, mờ): phím đàn (Solo), nốt tròn (Đệm hát), cột nhịp (Kỹ năng). */
 function CourseCoverArt({ kind }: { kind: string }) {
-  const ivory = '#f4efe6';
+  const ivory = 'var(--ink)'; // qua style (thuộc tính fill của SVG không nhận var())
   const shapes: ReactNode[] = [];
   if (kind === 'solo') {
     for (let i = 0; i < 40; i++) {
-      shapes.push(<rect key={`w${i}`} x={i * 14} y={0} width={13} height={104} fill={ivory} opacity={0.04 + (i % 7 === 3 ? 0.06 : 0)} />);
+      shapes.push(<rect key={`w${i}`} x={i * 14} y={0} width={13} height={104} style={{ fill: ivory }} opacity={0.04 + (i % 7 === 3 ? 0.06 : 0)} />);
       if ([1, 2, 4, 5, 6].includes(i % 7)) shapes.push(<rect key={`b${i}`} x={i * 14 - 4} y={0} width={8} height={62} fill="#0d0d0f" opacity={0.7} />);
     }
   } else if (kind === 'accomp') {
-    for (let i = 0; i < 9; i++) shapes.push(<circle key={i} cx={40 + i * 48} cy={52 + Math.sin(i) * 22} r={10 + (i % 3) * 4} fill={ivory} opacity={0.05 + (i % 3) * 0.03} />);
+    for (let i = 0; i < 9; i++) shapes.push(<circle key={i} cx={40 + i * 48} cy={52 + Math.sin(i) * 22} r={10 + (i % 3) * 4} style={{ fill: ivory }} opacity={0.05 + (i % 3) * 0.03} />);
   } else {
     for (let i = 0; i < 26; i++) {
       const h = 10 + ((i * 37) % 60);
-      shapes.push(<rect key={i} x={i * 18} y={104 - h} width={10} height={h} rx={3} fill={ivory} opacity={0.05 + (i % 4) * 0.02} />);
+      shapes.push(<rect key={i} x={i * 18} y={104 - h} width={10} height={h} rx={3} style={{ fill: ivory }} opacity={0.05 + (i % 4) * 0.02} />);
     }
   }
   return (

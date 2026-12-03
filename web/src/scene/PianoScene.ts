@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { cssColorNumber, HAND_COLOR, onAppearanceChange } from '../appearance';
 
 export const FIRST_KEY = 21; // A0
 export const LAST_KEY = 108; // C8
@@ -83,6 +84,7 @@ export class PianoScene {
   private raf = 0;
   private paused = false;
   private disposed = false;
+  private offAppearance: () => void;
   private resizeObserver: ResizeObserver;
 
   constructor(
@@ -98,7 +100,9 @@ export class PianoScene {
     container.appendChild(renderer.domElement);
     this.renderer = renderer;
 
-    this.scene.background = new THREE.Color(DEFAULT_BACKGROUND);
+    this.scene.background = new THREE.Color(cssColorNumber('--scene-bg', DEFAULT_BACKGROUND));
+    // Đổi theme → nền cảnh theo (trừ khi đang có nền riêng của chế độ Stream).
+    this.offAppearance = onAppearanceChange(() => this.setBackground(this.customBackground));
     const pmrem = new THREE.PMREMGenerator(renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.55;
@@ -143,8 +147,12 @@ export class PianoScene {
    * tuyệt đối, để OBS tách nền (chroma key) ở chế độ dạy online.
    */
   setBackground(color: number | null): void {
-    (this.scene.background as THREE.Color).set(color ?? DEFAULT_BACKGROUND);
+    this.customBackground = color;
+    (this.scene.background as THREE.Color).set(color ?? cssColorNumber('--scene-bg', DEFAULT_BACKGROUND));
   }
+
+  /** Nền riêng (chế độ Stream) — null = theo theme (--scene-bg). */
+  private customBackground: number | null = null;
 
   async load(url: string): Promise<void> {
     const gltf = await new GLTFLoader().loadAsync(url);
@@ -173,8 +181,8 @@ export class PianoScene {
         dimColor: new THREE.Color(shade, shade, shade),
         baseEnvIntensity: material.envMapIntensity,
         dim: this.dimTarget(data.midi),
-        pressColor: new THREE.Color(0x38bdf8),
-        glowColor: new THREE.Color(0x38bdf8),
+        pressColor: new THREE.Color(HAND_COLOR.R),
+        glowColor: new THREE.Color(HAND_COLOR.R),
         glow: 0,
       });
       this.keyMeshes.push(mesh);
@@ -187,7 +195,7 @@ export class PianoScene {
     if (this.autoFrame) this.frameKeys(FIRST_KEY, LAST_KEY);
   }
 
-  press(midi: number, color: THREE.ColorRepresentation = 0x38bdf8): void {
+  press(midi: number, color: THREE.ColorRepresentation = HAND_COLOR.R): void {
     const key = this.keys.get(midi);
     if (!key) return;
     key.down = true;
@@ -301,6 +309,7 @@ export class PianoScene {
 
   dispose(): void {
     this.disposed = true;
+    this.offAppearance();
     cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
     this.container.removeEventListener('pointerdown', this.onPointerDown, { capture: true });

@@ -1,5 +1,6 @@
 // Bàn phím 2D nhỏ (SVG) cho thẻ lý thuyết: tô phím, ghi số ngón / tên nốt. Không phụ thuộc cảnh 3D.
 import { isBlack } from '../../learn/notes';
+import { handCss } from '../../appearance';
 import type { KeyMark, Tone } from '../../learn/courses';
 
 const WHITE_W = 22;
@@ -13,8 +14,12 @@ const TONE_FILL: Record<Tone, string> = {
   accent: '#ef5a5e',
   ok: '#4ade80',
   warn: '#f2c94c',
-  left: '#f59e0b',
-  right: '#38bdf8',
+  get left() {
+    return handCss('L');
+  },
+  get right() {
+    return handCss('R');
+  },
   muted: '#6b6a66',
 };
 

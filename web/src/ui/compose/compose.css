@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   height: clamp(300px, 54vh, 640px);
-  background: rgba(22, 22, 24, 0.94);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
   border: 1px solid var(--border);
@@ -52,7 +52,7 @@
   font: inherit;
   font-size: 13px;
   color: var(--fg);
-  background: rgba(255, 245, 230, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border: 1px solid var(--border);
   border-radius: 10px;
   min-width: 0;
@@ -60,7 +60,7 @@
 
 .cmp-screen select option,
 .cmp-modal select option {
-  background: #1e1e21;
+  background: var(--surface-2);
 }
 
 /* ---- thanh công cụ ---- */
@@ -183,7 +183,7 @@
 }
 
 .btn.cmp-rec svg {
-  color: #ef4444;
+  color: var(--danger-ink);
 }
 
 .btn.cmp-rec.on {
@@ -281,7 +281,7 @@
 }
 
 .cmp-menu-item:hover:not(:disabled) {
-  background: rgba(255, 245, 230, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .cmp-menu-item:disabled {
@@ -319,7 +319,7 @@
 }
 
 .cmp-banner.step {
-  color: #bae6fd;
+  color: var(--info-ink);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
@@ -334,7 +334,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px 12px;
-  color: #ddd6fe;
+  color: var(--pro-ink);
   background: color-mix(in srgb, var(--loop) 12%, transparent);
 }
 
@@ -485,7 +485,7 @@
 }
 
 .cmp-part-pick:hover {
-  background: rgba(255, 245, 230, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .cmp-part-dot {
@@ -522,8 +522,8 @@
   font: inherit;
   font-size: 11px;
   font-weight: 700;
-  color: var(--muted);
-  background: rgba(255, 245, 230, 0.06);
+  color: var(--body);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border: 1px solid transparent;
   border-radius: 12px;
   cursor: pointer;
@@ -902,7 +902,7 @@
 .cmp-sync {
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .cmp-sync.synced {
@@ -1141,7 +1141,7 @@
   padding: 6px 8px 6px 22px;
   font-size: 12px;
   line-height: 1.45;
-  color: #fdba74;
+  color: var(--warning-ink);
   background: color-mix(in srgb, var(--star) 8%, transparent);
   border-radius: 10px;
 }

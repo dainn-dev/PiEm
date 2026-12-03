@@ -5,7 +5,7 @@ import { createCheckout, getOrder, type CheckoutResponse } from '../account/api'
 import { formatMmSs, useCountdown } from './orderTimer';
 import { checkoutQr, QrCode, TransferDetails } from './PaymentQr';
 import { t, type MsgKey } from '../i18n';
-import { IconCheck, IconCrown } from '../ui/library/icons';
+import { IconCheck, IconClose, IconCrown } from '../ui/library/icons';
 import { daysLeft, refreshLicense, startTrial, useLicense } from './entitlements';
 import { PLAN_ROWS, usePlans, type PlanOption } from './plans';
 import { PriceTag, PromoSummary, SaleNote, usePromoCode } from './promo';
@@ -33,6 +33,8 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
   const [checkout, setCheckout] = useState<CheckoutResponse | null>(null);
   const [paidSuccess, setPaidSuccess] = useState(false);
   const [expired, setExpired] = useState(false);
+  // Ô mã ưu đãi thu gọn sau một dòng chữ, trừ khi đã có mã điền sẵn.
+  const [promoOpen, setPromoOpen] = useState(Boolean(initialPromoCode));
   const left = useCountdown(checkout?.expiresAt);
   const isExpired = expired || left === 0;
   const qr = checkout ? checkoutQr(checkout) : null;
@@ -129,10 +131,14 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
 
   return (
     <div className="lib-modal-back" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="lib-modal lib-pro-sheet" role="dialog" aria-label={t('PiEm Pro')} style={{ maxWidth: 640 }}>
+      <div className={`lib-modal lib-pro-sheet${checkout || lic.plan === 'pro' ? '' : ' has-foot'}`} role="dialog" aria-label={t('PiEm Pro')}>
+        <button type="button" className="lib-pro-x" aria-label={t('Đóng')} title={t('Đóng')} onClick={onClose}>
+          <IconClose size={18} />
+        </button>
         <div className="lib-pro-hero">
-          <IconCrown size={28} />
-          <h2>PiEm Pro</h2>
+          <h2>
+            <IconCrown size={22} /> PiEm Pro
+          </h2>
           <p>{reason ?? t('Mở toàn bộ khoá học, Tutor, thư viện bài hát và đồng bộ đám mây.')}</p>
         </div>
 
@@ -216,7 +222,12 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
               </div>
             )}
 
-            {lic.plan !== 'pro' && (
+            {lic.plan !== 'pro' && !promoOpen && !promo.quote && !promo.input && (
+              <button type="button" className="lib-promo-toggle" onClick={() => setPromoOpen(true)}>
+                {t('Có mã ưu đãi?')}
+              </button>
+            )}
+            {lic.plan !== 'pro' && (promoOpen || promo.quote || promo.input) && (
               <div className="lib-promo">
                 <input
                   type="text"
@@ -225,6 +236,7 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
                   onChange={(e) => promo.setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && void promo.apply()}
                   className="lib-promo-input"
+                  autoFocus={promoOpen && !initialPromoCode}
                 />
                 {promo.quote ? (
                   <button type="button" className="lib-btn" onClick={promo.clear}>
@@ -245,41 +257,41 @@ export function UpgradeSheet({ onClose, reason, initialPromoCode, onUnlocked, on
               </div>
             )}
 
-            <table className="lib-plan-table">
-              <thead>
-                <tr>
-                  <th />
-                  <th>{t('Miễn phí')}</th>
-                  <th className="pro">Pro</th>
-                </tr>
-              </thead>
-              <tbody>
-                {PLAN_ROWS.map((r) => (
-                  <tr key={r.feature}>
-                    <td>{t(r.feature)}</td>
-                    <td>{cell(r.free)}</td>
-                    <td className="pro">{cell(r.pro)}</td>
+            <details className="lib-plan-compare" open={lic.plan === 'pro'}>
+              <summary>{t('So sánh Free và Pro')}</summary>
+              <table className="lib-plan-table">
+                <thead>
+                  <tr>
+                    <th />
+                    <th>{t('Miễn phí')}</th>
+                    <th className="pro">Pro</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {PLAN_ROWS.map((r) => (
+                    <tr key={r.feature}>
+                      <td>{t(r.feature)}</td>
+                      <td>{cell(r.free)}</td>
+                      <td className="pro">{cell(r.pro)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
 
-            <div className="lib-modal-actions lib-upgrade-actions">
-              <button type="button" className="lib-btn" onClick={onClose}>
-                {t('Để sau')}
-              </button>
-              {lic.plan === 'free' && !lic.trialUsed && (
-                <button type="button" className="lib-btn" disabled={busy} onClick={() => void trial()}>
-                  {lic.signedIn ? t('Dùng thử {n} ngày miễn phí', { n: lic.trialDays }) : t('Đăng nhập để dùng thử {n} ngày', { n: lic.trialDays })}
-                </button>
-              )}
-              {lic.plan !== 'pro' && (
+            {lic.plan !== 'pro' && (
+              <div className="lib-modal-actions lib-upgrade-actions">
                 <button type="button" className="lib-btn pro" disabled={busy} onClick={() => void startCheckout()}>
                   <span>⚡ {t('Thanh toán qua PayOS')}</span>
                   <small>{t('VietQR / Chuyển khoản')}</small>
                 </button>
-              )}
-            </div>
+                {lic.plan === 'free' && !lic.trialUsed && (
+                  <button type="button" className="lib-btn" disabled={busy} onClick={() => void trial()}>
+                    {lic.signedIn ? t('Dùng thử {n} ngày miễn phí', { n: lic.trialDays }) : t('Đăng nhập để dùng thử {n} ngày', { n: lic.trialDays })}
+                  </button>
+                )}
+              </div>
+            )}
           </>
         )}
       </div>

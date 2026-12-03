@@ -6,6 +6,7 @@ import { renderToWav } from '../audio/renderWav';
 import { compositionPlayOrder, compositionToMidi, compositionToMusicXml } from '../core/compose';
 import { loadOsmd } from '../score/osmd';
 import { t } from '../i18n';
+import { saveFile, type SaveResult } from '../platform/saveFile';
 import { compileComposition, findPart, hasBarMarks, withPianoVolume } from './model';
 import { exportPiem, piemFileName } from './storage';
 import type { Composition } from './types';
@@ -119,23 +120,15 @@ export async function buildExport(c: Composition, kind: ExportKind, opts: Export
   return { kind, fileName, blob, size: blob?.size ?? 0 };
 }
 
-/** Tải tệp về máy (web / Android / desktop: WebView hỏi nơi lưu hoặc lưu vào Tải xuống). */
-export function downloadBlob(blob: Blob, fileName: string): void {
-  const href = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = fileName;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 30_000);
+/** Tải tệp về máy (web / desktop: trình duyệt hỏi nơi lưu hoặc lưu vào Tải xuống; Android: xem platform/saveFile.ts). */
+export function downloadBlob(blob: Blob, fileName: string): Promise<SaveResult> {
+  return saveFile(blob, fileName);
 }
 
 /** Dựng rồi tải về (PDF: mở hộp in). */
 export async function exportAndSave(c: Composition, kind: ExportKind, opts: ExportOptions = {}): Promise<ExportResult> {
   const r = await buildExport(c, kind, opts);
-  if (r.blob) downloadBlob(r.blob, r.fileName);
+  if (r.blob) await downloadBlob(r.blob, r.fileName);
   return r;
 }
 

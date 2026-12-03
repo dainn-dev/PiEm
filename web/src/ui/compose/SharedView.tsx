@@ -10,6 +10,7 @@ import { useSession } from '../../account/session';
 import { compositionToMidi, compositionToMusicXml } from '../../core/compose';
 import { compositionId } from '../../compose/ids';
 import { normalizeComposition } from '../../compose/model';
+import { saveFile } from '../../platform/saveFile';
 import { exportPiem, openComposeStore, piemFileName } from '../../compose/storage';
 import { getComposeSync, startComposeSync } from '../../compose/sync';
 import type { Composition } from '../../compose/types';
@@ -61,16 +62,7 @@ export interface SharedViewProps {
   autoOpen?: boolean;
 }
 
-function download(blob: Blob, name: string): void {
-  const href = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 1000);
-}
+const download = saveFile;
 
 const barStyle = {
   position: 'absolute',
@@ -186,9 +178,9 @@ export function SharedView({ code, onOpen, onCopySaved, onClose, autoOpen = true
     if (!comp) return;
     try {
       const base = piemFileName(comp).replace(/\.piem$/, '');
-      if (kind === 'piem') download(await exportPiem(comp), piemFileName(comp));
-      else if (kind === 'mid') download(new Blob([(await compositionToMidi(comp)) as BlobPart], { type: 'audio/midi' }), base + '.mid');
-      else download(new Blob([await compositionToMusicXml(comp)], { type: 'application/vnd.recordare.musicxml+xml' }), base + '.musicxml');
+      if (kind === 'piem') await download(await exportPiem(comp), piemFileName(comp));
+      else if (kind === 'mid') await download(new Blob([(await compositionToMidi(comp)) as BlobPart], { type: 'audio/midi' }), base + '.mid');
+      else await download(new Blob([await compositionToMusicXml(comp)], { type: 'application/vnd.recordare.musicxml+xml' }), base + '.musicxml');
     } catch (e) {
       setMsg({ text: accountErrorText(e), ok: false });
     }

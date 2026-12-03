@@ -3,13 +3,14 @@
 // Chỉ vẽ vùng thấy: nốt tìm bằng tìm nhị phân theo tick, hàng chỉ duyệt các hàng trong khung.
 
 import { t } from '../../i18n';
+import { cssVar } from '../../appearance';
 import { noteLabel, type NamingStyle } from '../../learn/notes';
 import type { BarLayout, MeasureInfo } from '../../compose/model';
 import type { Composition, Part } from '../../compose/types';
 import {
   BLACK_PCS,
   drumName,
-  HAND_L,
+  handL,
   isBlackKey,
   noteColor,
   partColor,
@@ -24,7 +25,8 @@ import {
   type RowModel,
 } from './pianoRollMath';
 
-const BG = '#141519';
+/** Nền khung (theo theme, xem --stage-bg). */
+const bg = () => cssVar('--stage-bg', '#141519');
 const PANEL = '#1a1b20';
 const ROW_WHITE = '#1d1e23';
 const ROW_BLACK = '#17181c';
@@ -85,7 +87,7 @@ function clip(ctx: CanvasRenderingContext2D, r: Rect) {
 /** Vẽ toàn bộ phần tĩnh. ctx đã setTransform(dpr). */
 export function drawRoll(ctx: CanvasRenderingContext2D, d: DrawInput): void {
   const { layout: l } = d;
-  ctx.fillStyle = BG;
+  ctx.fillStyle = bg();
   ctx.fillRect(0, 0, l.w, l.h);
   ctx.font = FONT;
   ctx.textBaseline = 'middle';
@@ -615,7 +617,7 @@ function drawPedalLane(ctx: CanvasRenderingContext2D, d: DrawInput, r: Rect, t0:
     const x0 = tickToX(v, l, s.start);
     const x1 = Number.isFinite(s.end) ? tickToX(v, l, s.end) : r.x + r.w + 10;
     ctx.globalAlpha = preview ? 0.5 : 0.85;
-    ctx.fillStyle = HAND_L;
+    ctx.fillStyle = handL();
     ctx.fillRect(x0, y, Math.max(2, x1 - x0 - 1), h);
     ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(8, 9, 12, 0.6)';

@@ -7,6 +7,8 @@ declare global {
       setPianoLandscape?: (enabled: boolean) => void;
       downloadUpdate?: (url: string, sha256: string) => boolean;
       installUpdate?: () => string;
+      /** Xem platform/saveFile.ts → "downloads" | "shared" | "error". */
+      saveFile?: (name: string, mime: string, base64: string) => string;
     };
   }
 }

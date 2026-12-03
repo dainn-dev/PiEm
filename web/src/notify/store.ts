@@ -32,8 +32,21 @@ const EMPTY: InboxState = { status: 'signedOut', items: [], unread: 0, more: fal
 let state: InboxState = EMPTY;
 const listeners = new Set<() => void>();
 let lastFetch = 0;
-/** Tăng mỗi lần tải lại / đăng xuất: kết quả của lượt cũ về muộn thì bỏ. */
+/** Tăng mỗi lần tải lại / ẩn tin / đăng xuất: kết quả của lượt cũ về muộn thì bỏ. */
 let generation = 0;
+/** Tin người dùng đã ẩn trong phiên này + mốc "Xoá hết" (`created` lớn nhất lúc bấm). Lượt tải gửi đi trước khi máy chủ kịp
+ *  xử lý lệnh xoá vẫn có thể trả lại các tin đó — lọc bỏ để chúng không hiện lại. Đăng xuất → quên. */
+let hiddenIds = new Set<string>();
+let clearedThrough = -Infinity;
+
+const isHidden = (i: InboxItem) => hiddenIds.has(i.id) || i.created <= clearedThrough;
+
+/** Bỏ tin đã ẩn khỏi một trang; `unread` của máy chủ trừ đi số tin chưa đọc bị bỏ. */
+function visible(page: { items: InboxItem[]; unread: number }): { items: InboxItem[]; unread: number } {
+  const items = page.items.filter((i) => !isHidden(i));
+  const dropped = page.items.filter((i) => !i.read && isHidden(i)).length;
+  return { items, unread: Math.max(0, page.unread - dropped) };
+}
 
 function set(patch: Partial<InboxState>): void {
   state = { ...state, ...patch };
@@ -67,8 +80,9 @@ export async function refreshInbox(): Promise<void> {
     if (gen !== generation) return;
     // Tin mới về lịch học → hẹn lại nhắc buổi học trên máy này.
     const known = new Set(state.items.map((i) => i.id));
-    if (state.status === 'idle' && page.items.some((i) => !known.has(i.id) && i.kind.startsWith('class_session'))) refreshClassReminders();
-    set({ status: 'idle', items: page.items, unread: page.unread, more: page.more, error: null });
+    const { items, unread } = visible(page);
+    if (state.status === 'idle' && items.some((i) => !known.has(i.id) && i.kind.startsWith('class_session'))) refreshClassReminders();
+    set({ status: 'idle', items, unread, more: page.more, error: null });
   } catch (err) {
     if (gen !== generation) return;
     set({ status: state.status === 'loading' ? 'idle' : state.status, error: message(err) });
@@ -85,7 +99,8 @@ export async function loadMoreInbox(): Promise<void> {
     const page = await listNotifications(last.created);
     if (gen !== generation) return;
     const have = new Set(state.items.map((i) => i.id));
-    set({ items: [...state.items, ...page.items.filter((i) => !have.has(i.id))], more: page.more, unread: page.unread, loadingMore: false, error: null });
+    const { items, unread } = visible(page);
+    set({ items: [...state.items, ...items.filter((i) => !have.has(i.id))], more: page.more, unread, loadingMore: false, error: null });
   } catch (err) {
     if (gen === generation) set({ loadingMore: false, error: message(err) });
   }
@@ -117,10 +132,13 @@ export async function markAllRead(): Promise<void> {
 export async function removeItem(id: string): Promise<void> {
   const item = state.items.find((i) => i.id === id);
   if (!item) return;
-  set({ items: state.items.filter((i) => i.id !== id), unread: Math.max(0, state.unread - (item.read ? 0 : 1)) });
+  generation++;
+  hiddenIds.add(id);
+  set({ items: state.items.filter((i) => i.id !== id), unread: Math.max(0, state.unread - (item.read ? 0 : 1)), loadingMore: false });
   try {
     await deleteNotification(id);
   } catch {
+    hiddenIds.delete(id);
     void refreshInbox();
   }
 }
@@ -128,10 +146,14 @@ export async function removeItem(id: string): Promise<void> {
 /** Xoá toàn bộ thông báo trong hộp thư. */
 export async function removeAll(): Promise<void> {
   if (state.items.length === 0) return;
-  set({ items: [], unread: 0, more: false });
+  generation++;
+  const prevCleared = clearedThrough;
+  clearedThrough = Math.max(clearedThrough, ...state.items.map((i) => i.created));
+  set({ items: [], unread: 0, more: false, loadingMore: false });
   try {
     await deleteAllNotifications();
   } catch {
+    clearedThrough = prevCleared;
     void refreshInbox();
   }
 }
@@ -147,6 +169,8 @@ export function startNotifications(): void {
       if (state.status === 'signedOut') void refreshInbox();
     } else if (state.status !== 'signedOut') {
       generation++;
+      hiddenIds = new Set();
+      clearedThrough = -Infinity;
       state = EMPTY;
       for (const l of listeners) l();
     }

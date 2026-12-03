@@ -229,7 +229,7 @@ body,
 }
 
 .top-right .top-cluster .btn:hover:not(:disabled) {
-  background: rgba(255, 245, 230, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .top-right .top-cluster .btn.midi-btn {
@@ -271,7 +271,7 @@ body,
 
 .top-right .top-cluster .mode-switch .seg {
   padding: 2px;
-  background: rgba(255, 245, 230, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .top-right .top-cluster .mode-switch .seg-btn {
@@ -318,7 +318,7 @@ body,
 .btn.update-notice {
   height: 28px;
   font-size: 12px;
-  color: var(--user);
+  color: var(--user-ink);
   border-color: color-mix(in srgb, var(--user) 50%, transparent);
   background: color-mix(in srgb, var(--user) 12%, var(--panel));
   backdrop-filter: blur(8px);
@@ -380,7 +380,7 @@ body,
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -402,7 +402,7 @@ body,
 }
 
 .update-status.ok {
-  color: var(--user);
+  color: var(--user-ink);
 }
 
 .update-notes {
@@ -420,7 +420,7 @@ body,
 
 .update-error {
   font-size: 12px;
-  color: #fca5a5;
+  color: var(--danger-ink);
 }
 
 .update-actions {
@@ -448,7 +448,7 @@ body,
   position: fixed;
   inset: 0;
   z-index: 19;
-  background: rgba(8, 9, 12, 0.18);
+  background: color-mix(in srgb, var(--canvas) 18%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
@@ -468,7 +468,7 @@ body,
   display: flex;
   flex-direction: column;
   width: min(400px, 100vw);
-  background: rgba(22, 22, 24, 0.97);
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
   border-left: 1px solid var(--hairline);
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
   transform: translateX(100%);
@@ -644,7 +644,7 @@ body,
 .seg {
   display: flex;
   padding: 3px;
-  background: rgba(255, 245, 230, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border: 0;
   border-radius: var(--r-pill);
 }
@@ -667,13 +667,13 @@ body,
 
 .seg-btn:hover:not(.active) {
   color: var(--fg);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .seg-btn.active {
-  color: var(--ink);
+  color: var(--sel-ink, var(--ink));
   border-color: transparent;
-  background: var(--surface-3);
+  background: var(--sel-bg, var(--surface-3));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
@@ -687,7 +687,7 @@ kbd {
   font-family: inherit;
   font-size: 12px;
   color: var(--fg);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border: 1px solid var(--border);
   border-radius: 4px;
 }
@@ -772,7 +772,7 @@ kbd {
   padding: 6px 6px 6px 16px;
   font-size: 13.5px;
   color: var(--ink);
-  background: color-mix(in srgb, var(--danger) 18%, rgba(22, 22, 24, 0.92));
+  background: color-mix(in srgb, var(--danger) 18%, color-mix(in srgb, var(--surface) 92%, transparent));
   border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
   border-radius: var(--r-pill);
   backdrop-filter: blur(16px);
@@ -807,7 +807,7 @@ kbd {
 }
 
 .toast-close:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 @keyframes toast-in {
@@ -907,7 +907,7 @@ kbd {
   font-size: 13px;
   font-weight: 500;
   color: var(--fg);
-  background: rgba(255, 245, 230, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border: 1px solid transparent;
   border-radius: var(--r-pill);
   cursor: pointer;
@@ -916,7 +916,7 @@ kbd {
 }
 
 .btn:hover:not(:disabled) {
-  background: rgba(255, 245, 230, 0.11);
+  background: color-mix(in srgb, var(--ink) 11%, transparent);
 }
 
 .btn:active:not(:disabled) {
@@ -930,13 +930,13 @@ kbd {
 }
 
 .btn.active {
-  color: var(--ink);
+  color: var(--sel-ink, var(--ink));
   border-color: transparent;
-  background: rgba(255, 245, 230, 0.16);
+  background: var(--sel-soft, color-mix(in srgb, var(--ink) 16%, transparent));
 }
 
 .segment.loop .btn.active {
-  color: var(--loop);
+  color: var(--loop-ink);
   border-color: color-mix(in srgb, var(--loop) 55%, transparent);
   background: color-mix(in srgb, var(--loop) 12%, transparent);
 }
@@ -1010,7 +1010,7 @@ kbd {
   height: 38px;
   padding: 0 2px 0 14px;
   border-radius: var(--r-pill);
-  background: rgba(255, 245, 230, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .transport .tempo .value {
@@ -1061,22 +1061,22 @@ kbd {
 }
 
 .btn.hand-L .hand-icon {
-  color: var(--hand-l);
+  color: var(--hand-l-ink);
 }
 
 .btn.hand-R .hand-icon {
-  color: var(--hand-r);
+  color: var(--hand-r-ink);
 }
 
 /* Nút tay mang đúng màu tay (ngoại lệ duy nhất cho màu ngữ nghĩa trên nút). */
 .btn.hand-L {
-  color: var(--hand-l);
+  color: var(--hand-l-ink);
   background: color-mix(in srgb, var(--hand-l) 14%, transparent);
   border-color: color-mix(in srgb, var(--hand-l) 40%, transparent);
 }
 
 .btn.hand-R {
-  color: var(--hand-r);
+  color: var(--hand-r-ink);
   background: color-mix(in srgb, var(--hand-r) 14%, transparent);
   border-color: color-mix(in srgb, var(--hand-r) 40%, transparent);
 }
@@ -1091,7 +1091,7 @@ kbd {
 
 .btn.hand.muted {
   color: var(--muted);
-  background: rgba(255, 245, 230, 0.04);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
   border-color: transparent;
   text-decoration: line-through;
 }
@@ -1099,7 +1099,7 @@ kbd {
 /* Luyện tập / Chờ phím: tay app phát (người chơi không đánh) — xám, không gạch ngang (vẫn có tiếng). */
 .btn.hand.app {
   color: var(--muted);
-  background: rgba(255, 245, 230, 0.04);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
   border-color: transparent;
 }
 
@@ -1136,7 +1136,7 @@ kbd {
   max-height: calc(100vh - 190px);
   overflow-y: auto;
   padding: 12px 14px;
-  background: rgba(22, 22, 24, 0.97);
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
@@ -1177,7 +1177,7 @@ kbd {
   font: inherit;
   font-size: 10.5px;
   line-height: 1.15;
-  background: rgba(255, 255, 255, 0.035);
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
@@ -1199,7 +1199,7 @@ kbd {
 
 .learn-categories button:hover {
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.07);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
 /* Ba tab của bảng Học. */
@@ -1212,7 +1212,7 @@ kbd {
   grid-template-columns: repeat(3, 1fr);
   gap: 2px;
   padding: 3px;
-  background: #23242a;
+  background: var(--surface-2);
   border-radius: 9px;
   box-shadow: 0 -12px 0 6px rgb(24, 25, 30);
 }
@@ -1231,7 +1231,7 @@ kbd {
 
 .learn-tabs button.active {
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 /* Hôm nay: chuỗi ngày + mục tiêu phút, danh sách khối. */
@@ -1259,8 +1259,8 @@ kbd {
   color: var(--muted);
   font-size: 11px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
   border-radius: 10px;
 }
 
@@ -1271,13 +1271,13 @@ kbd {
 }
 
 .today-streak.met {
-  color: #fdba74;
+  color: var(--warning-ink);
   background: rgba(251, 146, 60, 0.1);
   border-color: rgba(251, 146, 60, 0.4);
 }
 
 .today-streak.met b {
-  color: #fb923c;
+  color: var(--warning-ink);
 }
 
 .today-goal {
@@ -1298,7 +1298,7 @@ kbd {
 .today-bar {
   height: 7px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   border-radius: 4px;
 }
 
@@ -1324,7 +1324,7 @@ kbd {
   gap: 10px;
   padding: 6px 10px;
   font-size: 13px;
-  background: rgba(255, 255, 255, 0.035);
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
   border: 1px solid transparent;
   border-radius: 9px;
 }
@@ -1356,7 +1356,7 @@ kbd {
 }
 
 .today-blocks li.done .today-check {
-  color: #4ade80;
+  color: var(--success-ink);
 }
 
 .today-block-text {
@@ -1398,7 +1398,7 @@ kbd {
   color: inherit;
   text-align: left;
   font: inherit;
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
   border: 1px solid transparent;
   border-radius: 9px;
   cursor: pointer;
@@ -1406,7 +1406,7 @@ kbd {
 
 .path-chapter-head:hover,
 .path-step:not(:disabled):hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .path-chapter.locked .path-chapter-head {
@@ -1414,7 +1414,7 @@ kbd {
 }
 
 .path-chapter.complete .learn-level-num {
-  color: #4ade80;
+  color: var(--success-ink);
 }
 
 .path-count {
@@ -1429,14 +1429,14 @@ kbd {
   flex-direction: column;
   gap: 3px;
   padding-left: 14px;
-  border-left: 2px solid rgba(255, 255, 255, 0.08);
+  border-left: 2px solid color-mix(in srgb, var(--ink) 8%, transparent);
   margin-left: 11px;
 }
 
 .path-step {
   min-height: 40px;
   padding-block: 4px;
-  background: rgba(255, 255, 255, 0.025);
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
 }
 
 .path-step > span:first-child {
@@ -1458,7 +1458,7 @@ kbd {
 
 .path-stars {
   flex: none;
-  color: #facc15;
+  color: var(--warning-ink);
   font-size: 13px;
   letter-spacing: 1px;
 }
@@ -1485,7 +1485,7 @@ kbd {
 }
 
 .path-result.ok {
-  color: #86efac;
+  color: var(--success-ink);
   background: rgba(74, 222, 128, 0.08);
 }
 
@@ -1610,7 +1610,7 @@ kbd {
   font: inherit;
   font-size: 12.5px;
   font-weight: 500;
-  background: rgba(255, 245, 230, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border: 1px solid transparent;
   border-radius: var(--r-pill);
   cursor: pointer;
@@ -1646,7 +1646,7 @@ kbd {
 }
 
 .song-lesson .finder-line.warn {
-  color: var(--warn);
+  color: var(--warn-ink, var(--warn));
 }
 
 .song-final {
@@ -1756,11 +1756,11 @@ kbd {
 }
 
 .progress-msg.ok {
-  color: #86efac;
+  color: var(--success-ink);
 }
 
 .progress-msg.bad {
-  color: #fca5a5;
+  color: var(--danger-ink);
 }
 
 /* Biểu mẫu tài khoản (SignInForm): link chữ, ô "Hiện mật khẩu". */
@@ -1789,7 +1789,7 @@ kbd {
 
 .btn.progress-reset {
   align-self: flex-start;
-  color: #fca5a5;
+  color: var(--danger-ink);
 }
 
 @media (max-height: 600px) {
@@ -1850,14 +1850,14 @@ kbd {
   color: inherit;
   text-align: left;
   font: inherit;
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
   border: 1px solid transparent;
   border-radius: 9px;
   cursor: pointer;
 }
 
 .learn-level:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .learn-level.last {
@@ -1896,7 +1896,7 @@ kbd {
 .learn-level-best {
   flex: none;
   font-size: 12px;
-  color: var(--user);
+  color: var(--user-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1945,7 +1945,7 @@ kbd {
 .finder-streak {
   font-size: 12px;
   font-weight: 600;
-  color: var(--warn);
+  color: var(--warn-ink, var(--warn));
 }
 
 /* Số câu riêng — chỉ hiện ở bố cục thấp (khi tiêu đề mức bị ẩn). */
@@ -1991,7 +1991,7 @@ kbd {
 }
 
 .finder-line.warn {
-  color: var(--warn);
+  color: var(--warn-ink, var(--warn));
 }
 
 .finder-progress {
@@ -2003,7 +2003,7 @@ kbd {
 
 .finder-progress > div {
   height: 100%;
-  background: var(--ink);
+  background: var(--accent);
   transition: width 0.25s ease;
 }
 
@@ -2019,7 +2019,7 @@ kbd {
 
 .finder-record {
   font-size: 13px;
-  color: var(--warn);
+  color: var(--warn-ink, var(--warn));
 }
 
 .finder-weak {
@@ -2072,7 +2072,7 @@ kbd {
 }
 
 .trainer-lives {
-  color: #fb7185;
+  color: var(--danger-ink);
   letter-spacing: 1px;
 }
 
@@ -2148,7 +2148,7 @@ kbd {
 @keyframes ear-pulse {
   to {
     transform: scale(1.1);
-    box-shadow: 0 0 0 10px rgba(255, 245, 230, 0.1);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--ink) 10%, transparent);
   }
 }
 
@@ -2170,7 +2170,7 @@ kbd {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--muted);
-  background: rgba(255, 245, 230, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border: 1px solid transparent;
   border-radius: var(--r-sm);
 }
@@ -2286,8 +2286,8 @@ kbd {
   font-style: normal;
   font-weight: 650;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
   border-radius: 50%;
   transition: background 0.08s, color 0.08s;
 }
@@ -2347,7 +2347,7 @@ kbd {
 .mic-meter {
   height: 8px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   border-radius: 4px;
 }
 
@@ -2386,11 +2386,11 @@ kbd {
 }
 
 .btn.mic-btn.on {
-  color: var(--user);
+  color: var(--user-ink);
 }
 
 .btn.mic-btn.error {
-  color: #f87171;
+  color: var(--danger-ink);
 }
 
 .mic-dot {
@@ -2464,7 +2464,7 @@ kbd {
   max-height: calc(100vh - 140px);
   overflow-y: auto;
   padding: 16px 18px;
-  background: rgba(22, 22, 24, 0.97);
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
   border: 1px solid var(--hairline);
   border-radius: var(--r-lg);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
@@ -2510,7 +2510,7 @@ kbd {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
   transition:
     background 0.05s,
     transform 0.05s;
@@ -2629,7 +2629,7 @@ kbd {
   right: 0;
   height: 4px;
   overflow: hidden;
-  background: rgba(255, 245, 230, 0.12);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
   border-radius: 2px;
   transition: top 0.1s, height 0.1s;
 }
@@ -2660,7 +2660,7 @@ kbd {
   transform: translateX(-50%);
   font-size: 10px;
   font-weight: 600;
-  color: var(--loop);
+  color: var(--loop-ink);
   pointer-events: none;
 }
 
@@ -2755,7 +2755,7 @@ kbd {
 }
 
 .practice-bar .hands-L .seg-btn.active {
-  color: var(--hand-l);
+  color: var(--hand-l-ink);
   border-color: color-mix(in srgb, var(--hand-l) 50%, transparent);
   background: color-mix(in srgb, var(--hand-l) 14%, transparent);
 }
@@ -2777,7 +2777,7 @@ kbd {
 }
 
 .pb-note.error {
-  color: #fca5a5;
+  color: var(--danger-ink);
 }
 
 .pb-note.waiting {
@@ -2937,7 +2937,7 @@ kbd {
   padding: 0 5px;
   font-size: 10px;
   font-weight: 600;
-  color: var(--loop);
+  color: var(--loop-ink);
   border: 1px solid currentColor;
   border-radius: 4px;
 }
@@ -2946,7 +2946,7 @@ kbd {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #fca5a5;
+  color: var(--danger-ink);
 }
 
 .midi-field {
@@ -2963,13 +2963,13 @@ kbd {
   font: inherit;
   font-size: 13px;
   color: var(--fg);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   border: 1px solid var(--border);
   border-radius: 6px;
 }
 
 .midi-field select option {
-  background: #1d1e23;
+  background: var(--surface-2);
 }
 
 .midi-status {
@@ -2998,8 +2998,16 @@ kbd {
 }
 
 .toggle.disabled {
-  opacity: 0.5;
   cursor: default;
+}
+
+/* Tắt: chỉ công tắc mờ; nhãn chuyển xám nhưng vẫn đọc rõ — dòng gợi ý giải thích vì sao tắt. */
+.toggle.disabled .toggle-track {
+  opacity: 0.45;
+}
+
+.toggle.disabled .toggle-text {
+  color: var(--muted);
 }
 
 .toggle input {
@@ -3014,7 +3022,7 @@ kbd {
   width: 30px;
   height: 17px;
   margin-top: 1px;
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
   border-radius: 999px;
   transition: background 0.15s;
 }
@@ -3081,19 +3089,19 @@ kbd {
 }
 
 .judgment.ok {
-  color: #4ade80;
+  color: var(--success-ink);
 }
 
 .judgment.timing {
-  color: #facc15;
+  color: var(--warning-ink);
 }
 
 .judgment.bad {
-  color: #ef4444;
+  color: var(--danger-ink);
 }
 
 .judgment.miss {
-  color: #f87171;
+  color: var(--danger-ink);
   font-weight: 500;
 }
 
@@ -3331,7 +3339,7 @@ kbd {
 }
 
 .btn.ear-btn.on {
-  color: #60a5fa;
+  color: var(--info-ink);
 }
 
 .btn.ear-btn.error {
@@ -3496,7 +3504,7 @@ kbd {
 
 .sheet-msg.error,
 .pane-msg.error {
-  color: #fca5a5;
+  color: var(--danger-ink);
 }
 
 .osmd-host {
@@ -3610,7 +3618,7 @@ kbd {
   display: block;
   position: relative;
   overflow: hidden;
-  background: rgba(22, 22, 24, 0.96);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
 }
 
 .sheet-panel.turn .sheet-ahead {
@@ -3651,7 +3659,7 @@ kbd {
   gap: 14px;
   width: min(460px, calc(100% - 32px));
   padding: 16px 18px;
-  background: rgba(22, 22, 24, 0.96);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-xl);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
@@ -3717,7 +3725,7 @@ kbd {
   position: relative;
   height: 6px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   border-radius: 3px;
 }
 
@@ -3788,7 +3796,7 @@ kbd {
   gap: 16px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
 }
 
 .review-summary {
@@ -3822,11 +3830,11 @@ kbd {
 }
 
 .fact.hand-l b {
-  color: var(--hand-l);
+  color: var(--hand-l-ink);
 }
 
 .fact.hand-r b {
-  color: var(--hand-r);
+  color: var(--hand-r-ink);
 }
 
 .review-actions {
@@ -3838,13 +3846,13 @@ kbd {
 .review-note {
   padding: 7px 16px;
   font-size: 13px;
-  color: #bae6fd;
+  color: var(--info-ink);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   border-bottom: 1px solid var(--border);
 }
 
 .review-note.ok {
-  color: #bbf7d0;
+  color: var(--success-ink);
   background: rgba(74, 222, 128, 0.06);
 }
 
@@ -3936,12 +3944,12 @@ kbd {
 }
 
 .ai-verdict.ok {
-  color: #bbf7d0;
+  color: var(--success-ink);
   border-color: rgba(74, 222, 128, 0.4);
 }
 
 .ai-verdict.fix {
-  color: #fde68a;
+  color: var(--warning-ink);
   border-color: rgba(250, 204, 21, 0.45);
 }
 
@@ -4447,7 +4455,7 @@ kbd {
     gap: 2px;
     width: min(280px, calc(100vw - 24px));
     padding: 8px;
-    background: rgba(22, 22, 24, 0.97);
+    background: color-mix(in srgb, var(--surface) 97%, transparent);
     border: 1px solid var(--hairline);
     border-radius: var(--r-lg);
     box-shadow: var(--shadow-sheet);
@@ -4644,7 +4652,7 @@ kbd {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(13, 13, 15, 0.95);
+  background: color-mix(in srgb, var(--canvas) 95%, transparent);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
@@ -5373,7 +5381,7 @@ kbd {
   padding: 0 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-pill);
-  background: rgba(255, 245, 230, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   color: var(--fg);
   font: inherit;
   font-size: 13px;
@@ -5561,14 +5569,14 @@ kbd {
   padding: 2px 12px;
   border-radius: var(--r-sm);
   background: rgba(192, 132, 252, 0.16);
-  color: #e9d5ff;
+  color: var(--pro-ink);
   font-size: 20px;
   font-weight: 800;
   text-align: center;
 }
 
 .live-chord.empty {
-  color: var(--faint);
+  color: var(--text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5640,7 +5648,7 @@ kbd {
   width: 280px;
   max-width: calc(100% - 2 * var(--edge));
   max-height: calc(100% - var(--top-bottom, 64px) - 8px - var(--live-bottom, 120px));
-  background: rgba(18, 18, 20, 0.9);
+  background: color-mix(in srgb, var(--canvas) 90%, transparent);
   border: 1px solid var(--hairline-strong);
   backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
@@ -5672,13 +5680,24 @@ kbd {
 .live-panel-count {
   padding: 1px 8px;
   border-radius: var(--r-pill);
-  background: rgba(255, 245, 230, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   color: var(--body);
   font-size: 12px;
 }
 
 .live-panel-spacer {
   flex: 1;
+}
+
+/* Android: giơ tay + chia sẻ chỉ còn biểu tượng, nằm ngay bên trái nút đóng. */
+.live-head-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.live-note.head {
+  display: block;
+  padding: 4px 12px 0;
 }
 
 .live-people {
@@ -5706,7 +5725,7 @@ kbd {
 }
 
 .live-person:hover {
-  background: rgba(255, 245, 230, 0.04);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 
 .live-avatar {
@@ -5725,7 +5744,7 @@ kbd {
 .live-person.teacher .live-avatar,
 .live-person.sharing .live-avatar {
   background: rgba(192, 132, 252, 0.22); /* TEACHER_COLOR: cùng màu phím của người đang phát */
-  color: #e9d5ff;
+  color: var(--pro-ink);
 }
 
 .live-person-name {
@@ -5745,18 +5764,18 @@ kbd {
 .live-tag {
   padding: 0 7px;
   border-radius: var(--r-pill);
-  background: rgba(255, 245, 230, 0.07);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
   font-size: 11px;
 }
 
 .live-tag.sharing {
   background: rgba(192, 132, 252, 0.18);
-  color: #e9d5ff !important;
+  color: var(--pro-ink) !important;
 }
 
 .live-tag.asked {
   background: rgba(245, 158, 11, 0.16);
-  color: #fcd34d !important;
+  color: var(--warning-ink) !important;
 }
 
 /* Tay đang giơ: hổ phách, nổi bật trong danh sách (giáo viên bấm để hạ giúp). */
@@ -5812,14 +5831,16 @@ button.live-hand:hover {
   justify-content: center;
 }
 
-.live-actions .live-act-hand.active {
+.live-actions .live-act-hand.active,
+.live-head-actions .live-act-hand.active {
   background: rgba(245, 158, 11, 0.2);
-  color: #fcd34d;
+  color: var(--warning-ink);
 }
 
-.live-actions .live-act-share.active {
+.live-actions .live-act-share.active,
+.live-head-actions .live-act-share.active {
   background: rgba(192, 132, 252, 0.2);
-  color: #e9d5ff;
+  color: var(--pro-ink);
 }
 
 .live-note {
@@ -5846,7 +5867,7 @@ button.live-hand:hover {
 }
 
 .live-chat-empty {
-  color: var(--faint);
+  color: var(--text-muted);
   font-size: 12px;
   text-align: center;
   padding: 12px 4px;
@@ -5873,7 +5894,7 @@ button.live-hand:hover {
 }
 
 .live-chat-line.teacher .live-chat-meta b {
-  color: #e9d5ff;
+  color: var(--pro-ink);
 }
 
 .live-chat-line.mine .live-chat-meta b {
@@ -5925,7 +5946,7 @@ button.live-hand:hover {
 .live-peek {
   max-width: 100%;
   padding: 7px 12px;
-  background: rgba(18, 18, 20, 0.9);
+  background: color-mix(in srgb, var(--canvas) 90%, transparent);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--r-md);
   box-shadow: var(--shadow-float);
@@ -5972,12 +5993,12 @@ button.live-hand:hover {
 
 .live-fab-badge.hand {
   background: rgba(245, 158, 11, 0.22);
-  color: #fcd34d;
+  color: var(--warning-ink);
 }
 
 .live-fab-badge.share {
   background: rgba(192, 132, 252, 0.22);
-  color: #e9d5ff;
+  color: var(--pro-ink);
 }
 
 .live-fab-badge.chat {
@@ -6049,7 +6070,7 @@ button.live-hand:hover {
   padding: 6px 6px 6px 14px;
   font-size: 13.5px;
   color: var(--ink);
-  background: rgba(22, 22, 24, 0.94);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   border: 1px solid rgba(192, 132, 252, 0.5);
   border-radius: var(--r-pill);
   backdrop-filter: blur(16px);
@@ -6151,7 +6172,7 @@ button.live-hand:hover {
 }
 
 .top-cluster .btn.camera-lock.locked {
-  color: #fb923c;
+  color: var(--warning-ink);
   background: rgba(251, 146, 60, 0.16);
 }
 
@@ -6167,7 +6188,7 @@ button.live-hand:hover {
 }
 
 .tempo .value.value-edit:hover {
-  background: rgba(255, 245, 230, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .tempo .value.value-input {
@@ -6179,4 +6200,167 @@ button.live-hand:hover {
   background: var(--surface-2);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--r-xs);
+}
+
+/* ---------------------------------------------------------------- Cài đặt → Giao diện */
+
+.look-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.look-themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 10px;
+}
+
+.look-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 6px 8px;
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--body);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.look-theme:hover {
+  background: var(--surface-3);
+}
+
+.look-theme.on {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.look-theme:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Khung xem trước: nền + 2 thẻ + nút màu nhấn. */
+.look-preview {
+  position: relative;
+  display: block;
+  height: 54px;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.25);
+  overflow: hidden;
+}
+
+.look-preview i {
+  position: absolute;
+  left: 8px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.look-preview i:nth-child(1) {
+  top: 8px;
+  width: 58%;
+}
+
+.look-preview i:nth-child(2) {
+  top: 24px;
+  width: 40%;
+}
+
+.look-preview b {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 30px;
+  height: 14px;
+  border-radius: var(--r-pill);
+}
+
+.look-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.look-theme.locked .look-name svg {
+  color: var(--pro-ink);
+}
+
+.look-theme.on .look-name svg {
+  color: var(--accent);
+}
+
+.look-hands {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.look-hand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.look-hand-label {
+  min-width: 72px;
+  color: var(--body);
+  font-size: 13.5px;
+}
+
+.look-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.look-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition: transform 0.12s var(--ease), box-shadow 0.12s;
+}
+
+.look-swatch:hover {
+  transform: scale(1.1);
+}
+
+.look-swatch.on {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+
+.look-swatch:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.look-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.look-reset {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }

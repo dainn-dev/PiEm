@@ -39,6 +39,7 @@ import org.json.JSONObject
  *   `PiEmNative.downloadUpdate(url, sha256)` tải về cache/updates/ (báo tiến độ qua sự kiện `piem-update`), kiểm
  *   SHA-256 (GitHub công bố cho từng file) + tên gói + chữ ký trùng bản đang cài; `PiEmNative.installUpdate()` mở
  *   trình cài đặt hệ thống (lần đầu: trang cho phép "cài ứng dụng không rõ nguồn" cho PiEm).
+ * - Lưu tệp do trang web tạo (`PiEmNative.saveFile`, xem web/src/platform/saveFile.ts): WebView bỏ qua link tải `blob:`.
  */
 class MainActivity : TauriActivity() {
   private var webView: WebView? = null
@@ -224,6 +225,59 @@ class MainActivity : TauriActivity() {
       Thread({ download(url, sha256) }, "piem-update").start()
       return true
     }
+
+    /**
+     * Lưu tệp trang web tạo ra (dữ liệu tài khoản, bản nhạc xuất ra…) — WebView không tự tải được link `blob:`.
+     * Android 10+: ghi vào thư mục Tải xuống (MediaStore, không cần quyền) → "downloads". Android 7–9: ghi vào cache
+     * rồi mở bảng chia sẻ để người dùng chọn nơi lưu / ứng dụng → "shared". Lỗi → "error".
+     */
+    @JavascriptInterface
+    fun saveFile(name: String, mime: String, base64: String): String =
+      try {
+        val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+        val safeName = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "piem-file" }
+        val type = mime.ifBlank { "application/octet-stream" }
+        if (Build.VERSION.SDK_INT >= 29) {
+          val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safeName)
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, type)
+            put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+          }
+          val resolver = contentResolver
+          val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IOException("MediaStore không tạo được tệp")
+          try {
+            resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: throw IOException("không mở được tệp để ghi")
+            values.clear()
+            values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+          } catch (e: Exception) {
+            resolver.delete(uri, null, null)
+            throw e
+          }
+          "downloads"
+        } else {
+          val dir = File(cacheDir, "shared").apply { mkdirs() }
+          val file = File(dir, safeName)
+          file.writeBytes(bytes)
+          val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", file)
+          runOnUiThread {
+            startActivity(
+              Intent.createChooser(
+                Intent(Intent.ACTION_SEND)
+                  .setType(type)
+                  .putExtra(Intent.EXTRA_STREAM, uri)
+                  .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                safeName,
+              ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+          }
+          "shared"
+        }
+      } catch (e: Exception) {
+        android.util.Log.w("PiEm", "saveFile thất bại", e)
+        "error"
+      }
 
     /** "started" (đã mở trình cài đặt) · "permission" (đã mở trang cấp quyền cài) · "missing" (chưa tải). */
     @JavascriptInterface

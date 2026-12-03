@@ -135,8 +135,51 @@ export function buildTimeline(song: Song): FingerTimeline {
       byFinger[hand][hn.finger - 1].push(hn);
       maxDuration = Math.max(maxDuration, n.end - n.start);
     });
+    releaseUnreachable(byHand[hand], hand);
   }
   return { byFinger, byHand, maxDuration, fallbackCount };
+}
+
+/**
+ * Tầm [MinPrac, MaxPrac] của cặp ngón (lo, hi), lo < hi, theo "nửa cung vật lý" (phím trắng = 12/7)
+ * hướng tay phải — bảng Parncutt như piano-core (crates/piano-core/src/fingering/cost.rs).
+ */
+const PRAC: Record<string, [number, number]> = {
+  '12': [-5, 10], '13': [-4, 12], '14': [-3, 14], '15': [-1, 15],
+  '23': [1, 5], '24': [1, 7], '25': [2, 10],
+  '34': [1, 4], '35': [1, 7],
+  '45': [1, 5],
+};
+
+/** Hai phím có thể cùng được giữ bởi 2 ngón của một tay không. */
+function canHoldBoth(a: HandNote, b: HandNote, R: boolean): boolean {
+  if (a.finger === b.finger || a.midi === b.midi) return false;
+  const [lo, hi] = a.finger < b.finger ? [a, b] : [b, a];
+  const [minP, maxP] = PRAC[`${lo.finger}${hi.finger}`];
+  const x = ((whiteIndex(hi.midi) - whiteIndex(lo.midi)) * 12) / 7 * (R ? 1 : -1);
+  const near = x > 0 ? Math.max(x, Math.abs(hi.midi - lo.midi)) : x;
+  return near >= minP && x <= maxP;
+}
+
+/**
+ * Độ dài note trong file thường gồm cả phần ngân nhờ pedal (nhất là hợp âm rải tay trái), nhưng
+ * bàn tay thật không giữ được: khi tay phải dời đi bấm note mới mà không thể vẫn giữ note cũ (cùng
+ * ngón, ngón bắt chéo, hoặc quá tầm tay) thì nhả note cũ ngay trước đó — âm thanh vẫn ngân như
+ * pedal, chỉ bàn tay ảo thôi giữ. Chỉ sửa HandNote.end (bài gốc không đổi).
+ */
+function releaseUnreachable(list: HandNote[], hand: Hand): void {
+  const R = hand === 'R';
+  let active: HandNote[] = [];
+  for (const b of list) {
+    active = active.filter((a) => a.end > b.start);
+    for (const a of active) {
+      if (b.start - a.start < CHORD_EPS) continue; // cùng hợp âm: đã chia ngón cùng nhau
+      if (canHoldBoth(a, b, R)) continue;
+      const lead = Math.min(0.1, 0.4 * (b.start - a.start));
+      a.end = Math.min(a.end, Math.max(a.start + 0.02, b.start - lead));
+    }
+    active.push(b);
+  }
 }
 
 /** Chỉ số đầu tiên có start > t. */

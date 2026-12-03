@@ -14,12 +14,14 @@ import {
 } from 'react';
 import type { PlaybackEngine } from '../audio/types';
 import type { Hand, SongNote } from '../core/song';
-import { HAND_COLOR, USER_COLOR } from '../scene/PlaybackVisualizer';
+import { USER_COLOR } from '../scene/PlaybackVisualizer';
+import { cssVar, handCss } from '../appearance';
 import { cellExtentX, fallingRange, isBlack, keyExtentX, WHITE_PITCH, type Range } from '../scene/framing';
 import { t } from '../i18n';
 
 const css = (hex: number) => `#${hex.toString(16).padStart(6, '0')}`;
-const HAND_CSS: Record<Hand, string> = { L: css(HAND_COLOR.L), R: css(HAND_COLOR.R) };
+/** Màu tay theo Cài đặt → Giao diện (đọc lúc vẽ). */
+const HAND_CSS: Record<Hand, string> = { get L() { return handCss('L'); }, get R() { return handCss('R'); } };
 const USER_CSS = css(USER_COLOR);
 /** Giây (thời gian bài) hiện phía trên vạch "bây giờ". */
 const LOOKAHEAD = 3.2;
@@ -460,7 +462,7 @@ export function FallingNotes({ player, userKeys, practiceHands, onClose, panelRe
       const hands = practiceHands();
 
       // nền làn: vạch mờ ở mỗi phím Đô, phím đen tối hơn
-      ctx.fillStyle = '#0d0e12';
+      ctx.fillStyle = cssVar('--stage-bg', '#0d0e12');
       ctx.fillRect(0, 0, cssW, lane);
       for (const k of L.values()) {
         if (k.black) {

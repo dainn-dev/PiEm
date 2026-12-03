@@ -68,7 +68,7 @@
 
   .lib-appbar-btn:active,
   .lib-appbar-btn.active {
-    background: var(--surface-2);
+    background: var(--sel-bg, var(--surface-2));
   }
 
   .lib-appbar-btn .lib-dot {
@@ -79,7 +79,7 @@
   }
 
   .lib-appbar-plan svg {
-    color: #c4b5fd;
+    color: var(--pro-ink);
   }
 
   .lib-appbar-plan.trial svg,
@@ -152,12 +152,12 @@
   }
 
   .lib-tabbar button.active {
-    color: var(--lib-fg) !important;
+    color: var(--sel-ink, var(--lib-fg)) !important;
     font-weight: 700;
   }
 
   .lib-tabbar button.active .lib-tab-pill {
-    background: var(--surface-3);
+    background: var(--sel-bg, var(--surface-3));
   }
 
   /* ---------------------------------------------------------- trang */
@@ -448,7 +448,7 @@
     width: 100%;
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px dashed var(--lib-line, rgba(255, 255, 255, 0.12));
+    border-top: 1px dashed var(--lib-line, color-mix(in srgb, var(--ink) 12%, transparent));
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -480,7 +480,11 @@
     padding: 22px 18px;
   }
 
-  .lib-pro-hero,
+  .lib-modal.lib-pro-sheet {
+    --sheet-px: 16px;
+    --sheet-py: 18px;
+  }
+
   .lib-campaign-banner {
     margin: -22px -18px 16px;
     padding: 22px 18px;

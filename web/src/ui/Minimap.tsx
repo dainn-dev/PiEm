@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import type { PlaybackEngine } from '../audio/types';
 import type { Hand, SongNote } from '../core/song';
 import type { CameraRigApi } from '../scene/cameraTypes';
-import { HAND_COLOR, USER_COLOR } from '../scene/PlaybackVisualizer';
+import { USER_COLOR } from '../scene/PlaybackVisualizer';
+import { handCss } from '../appearance';
 import { FIRST_KEY, LAST_KEY } from '../scene/PianoScene';
 import { t } from '../i18n';
 
@@ -89,7 +90,8 @@ function upperBound(notes: SongNote[], t: number): number {
 }
 
 const css = (hex: number) => `#${hex.toString(16).padStart(6, '0')}`;
-const HAND_CSS: Record<Hand, string> = { L: css(HAND_COLOR.L), R: css(HAND_COLOR.R) };
+/** Màu tay theo Cài đặt → Giao diện (đọc lúc vẽ). */
+const HAND_CSS: Record<Hand, string> = { get L() { return handCss('L'); }, get R() { return handCss('R'); } };
 const USER_CSS = css(USER_COLOR);
 
 const LOOKAHEAD = 3; // giây (theo tempo gốc) hiện ở piano roll "note sắp tới"

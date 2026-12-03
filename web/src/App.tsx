@@ -108,6 +108,7 @@ import { gate } from './license/upgrade';
 import './fonts.css';
 import './theme.css';
 import './styles.css';
+import './appearance';
 
 const DEMO_URL = '/songs/demo.mid';
 

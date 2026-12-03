@@ -19,9 +19,11 @@ import { ContentSettings } from './ContentSettings';
 import { AccountPanel } from './AccountPanel';
 import { t, setLang, useLang, type Lang } from '../i18n';
 import { StreamSettingsPanel, type StreamSettings } from './StreamMode';
+import { AppearanceSettings } from './AppearanceSettings';
 
 export type SettingsSection =
   | 'lang'
+  | 'look'
   | 'account'
   | 'view'
   | 'stream'
@@ -172,6 +174,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
               value={lang}
               onSelect={(l: Lang) => setLang(l)}
             />
+          </Section>
+
+          <Section id="look" title={t('Giao diện')}>
+            <AppearanceSettings />
           </Section>
 
           <Section id="account" title={t('Tài khoản & đồng bộ')}>

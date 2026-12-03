@@ -2,7 +2,8 @@
 //!
 //! Hai nguồn, gộp lại khi đọc hộp thư:
 //! - **Tin cá nhân** (`notifications`, mã `n_…`): mỗi người một dòng, tạo bằng [`emit`] ở chỗ sự kiện xảy ra (giao bài,
-//!   thanh toán… — N3), có `dedupe_key` để job chạy lại không gửi trùng. Dọn sau [`KEEP_DAYS`] ngày.
+//!   thanh toán… — N3), có `dedupe_key` để job chạy lại không gửi trùng. Người dùng xoá tin thì chỉ đặt `hidden_at`
+//!   (giữ hàng để `dedupe_key` vẫn chặn tạo lại). Dọn sau [`KEEP_DAYS`] ngày.
 //! - **Tin quản trị** (`broadcasts`, mã `b_…`): lưu **một** bản; đối tượng (gói, danh sách email) xét **lúc đọc**, nên
 //!   người mới đăng ký / vừa lên Pro vẫn thấy tin còn hạn. Đã đọc / đã ẩn của từng người nằm ở `broadcast_reads`.
 //!   Huỷ tin (`status = 'cancelled'`) là thu hồi: tin biến khỏi mọi hộp thư.
@@ -244,7 +245,7 @@ pub fn emit(c: &Connection, user_id: &str, n: &NewNotification, now: i64) -> rus
 /// Tin cá nhân của một người cho `GET /api/me/export` (cũ → mới).
 pub fn export_data(c: &Connection, uid: &str) -> rusqlite::Result<Vec<Value>> {
     let mut st = c.prepare(
-        "SELECT kind, title_vi, body_vi, title_en, body_en, created, read_at FROM notifications
+        "SELECT kind, title_vi, body_vi, title_en, body_en, created, read_at, hidden_at FROM notifications
          WHERE user_id = ?1 ORDER BY created ASC",
     )?;
     st.query_map([uid], |r| {
@@ -256,6 +257,7 @@ pub fn export_data(c: &Connection, uid: &str) -> rusqlite::Result<Vec<Value>> {
             "bodyEn": r.get::<_, Option<String>>(4)?,
             "created": r.get::<_, i64>(5)?,
             "readAt": r.get::<_, Option<i64>>(6)?,
+            "hiddenAt": r.get::<_, Option<i64>>(7)?,
         }))
     })?
     .collect()
@@ -317,7 +319,7 @@ fn translate((mut item, texts): (Item, Texts), en: bool) -> Item {
 }
 
 fn personal_unread(c: &Connection, uid: &str) -> rusqlite::Result<i64> {
-    c.query_row("SELECT COUNT(*) FROM notifications WHERE user_id = ?1 AND read_at IS NULL", [uid], |r| r.get(0))
+    c.query_row("SELECT COUNT(*) FROM notifications WHERE user_id = ?1 AND read_at IS NULL AND hidden_at IS NULL", [uid], |r| r.get(0))
 }
 
 fn unread_count(c: &Connection, uid: &str, email: &str, now: i64) -> rusqlite::Result<i64> {
@@ -342,7 +344,8 @@ pub async fn list(State(state): State<AccountState>, user: AuthUser, Query(q): Q
         .call(move |c| {
             let mut st = c.prepare(
                 "SELECT id, kind, title_vi, body_vi, title_en, body_en, action, image_url, created, read_at
-                 FROM notifications WHERE user_id = ?1 AND created < ?2 ORDER BY created DESC, rowid DESC LIMIT ?3",
+                 FROM notifications WHERE user_id = ?1 AND hidden_at IS NULL AND created < ?2
+                 ORDER BY created DESC, rowid DESC LIMIT ?3",
             )?;
             let mut items: Vec<Item> = st
                 .query_map(params![user.id, before, (limit + 1) as i64], |r| {
@@ -432,13 +435,24 @@ pub async fn read(State(state): State<AccountState>, user: AuthUser, body: Bytes
     Ok(Json(json!({ "unread": unread })))
 }
 
+/// Ẩn tin cá nhân (`WHERE` thêm vào sau; `?1` = now). **Không xoá hàng** — còn hàng thì `dedupe_key` còn, tác vụ định kỳ
+/// chạy lại không tạo lại tin người dùng đã xoá. Tin chưa kịp đẩy / gửi email thì thôi không gửi nữa.
+fn hide_personal_sql(filter: &str) -> String {
+    format!(
+        "UPDATE notifications SET hidden_at = ?1, read_at = COALESCE(read_at, ?1),
+             push_state = CASE push_state WHEN 'pending' THEN 'skipped' ELSE push_state END,
+             email_state = CASE email_state WHEN 'pending' THEN 'skipped' ELSE email_state END
+         WHERE hidden_at IS NULL AND {filter}"
+    )
+}
+
 pub async fn remove(State(state): State<AccountState>, user: AuthUser, Path(id): Path<String>) -> ApiResult<Response> {
     let now = state.now();
     let found = state
         .db
         .call(move |c| {
             if id.starts_with("n_") {
-                Ok(c.execute("DELETE FROM notifications WHERE id = ?1 AND user_id = ?2", params![id, user.id])? > 0)
+                Ok(c.execute(&hide_personal_sql("id = ?2 AND user_id = ?3"), params![now, id, user.id])? > 0)
             } else if id.starts_with("b_") && broadcast_exists(c, &id)? {
                 mark_broadcast(c, &id, &user.id, now, true)?;
                 Ok(true)
@@ -453,15 +467,15 @@ pub async fn remove(State(state): State<AccountState>, user: AuthUser, Path(id):
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-/// `DELETE /api/notifications` — xoá mọi tin trong hộp thư của người dùng (tin cá nhân xoá hẳn; tin quản trị chỉ ẩn với riêng
-/// người này) → 204.
+/// `DELETE /api/notifications` — xoá mọi tin trong hộp thư của người dùng (ẩn chứ không xoá hàng, xem [`hide_personal_sql`];
+/// tin quản trị chỉ ẩn với riêng người này) → 204.
 pub async fn remove_all(State(state): State<AccountState>, user: AuthUser) -> ApiResult<Response> {
     let now = state.now();
     state
         .db
         .call(move |c| {
             let tx = c.transaction()?;
-            tx.execute("DELETE FROM notifications WHERE user_id = ?1", [&user.id])?;
+            tx.execute(&hide_personal_sql("user_id = ?2"), params![now, user.id])?;
             for (item, _) in live_broadcasts_for(&tx, &user.id, &user.email, now)? {
                 mark_broadcast(&tx, &item.id, &user.id, now, true)?;
             }

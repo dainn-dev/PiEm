@@ -15,7 +15,7 @@
   /* chữ */
   --ink: #f4efe6;
   --body: #cfcac1;
-  --text-muted: #8d8a84;
+  --text-muted: #969289;
   --faint: #5f5d59;
 
   /* hành động: phím ngà */
@@ -31,6 +31,24 @@
   --danger: #f2555a;
   --star: #f2c94c;
   --pro: linear-gradient(135deg, #c4b5fd, #f9a8d4);
+  /* chữ màu trạng thái trên nền thường (nền tối: màu nhạt; theme sáng: màu đậm) */
+  --success-ink: #86efac;
+  --danger-ink: #fca5a5;
+  --warning-ink: #fcd34d;
+  --pro-ink: #ddd6fe;
+  --info-ink: #bae6fd;
+
+  /* màu ngữ nghĩa dùng làm CHỮ (màu tô giữ nguyên --hand-l…): nền tối = chính màu đó; theme sáng pha đậm */
+  --hand-l-ink: var(--hand-l);
+  --hand-r-ink: var(--hand-r);
+  --user-ink: var(--user);
+  --loop-ink: var(--loop);
+
+  /* nền cảnh 3D (màn đàn) — PianoScene đọc biến này */
+  --scene-bg: #141519;
+  /* mục đang chọn (menu, tab, nút chế độ): không khai báo = nền xám như cũ; theme màu nhuộm theo màu nhấn */
+  /* --sel-bg, --sel-soft, --sel-ink */
+  /* nền các khung vẽ tối (nốt rơi, piano roll): không khai báo = màu tối riêng của từng khung; theme nhuộm qua --stage-bg */
 
   /* hình khối */
   --r-xs: 6px;
@@ -45,6 +63,141 @@
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   --font: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* ------------------------------------------------------------------ theme (appearance.ts gắn data-theme lên <html>)
+   Theme tối có màu: pha nhẹ màu nhấn vào nền + nút chính / mục đang chọn mang màu nhấn. Màu tay, phím người chơi,
+   vòng lặp KHÔNG đổi theo theme (người dùng tự chọn màu tay trong Cài đặt). Tránh màu nhấn trùng màu tay mặc định
+   (cam, xanh dương) và xanh lá của phím người chơi. */
+
+:root[data-theme='violet'],
+:root[data-theme='ocean'],
+:root[data-theme='forest'],
+:root[data-theme='sunset'] {
+  --sel-bg: color-mix(in srgb, var(--primary) 22%, var(--surface));
+  --sel-soft: color-mix(in srgb, var(--primary) 22%, transparent);
+  --sel-ink: color-mix(in srgb, var(--primary) 45%, #fff);
+  --scrim: color-mix(in srgb, var(--canvas) 75%, transparent);
+  --glass: color-mix(in srgb, var(--surface) 75%, transparent);
+  --stage-bg: #150e0e;
+}
+
+/* Tím đêm */
+:root[data-theme='violet'] {
+  --canvas: #0e0c15;
+  --surface: #17141f;
+  --surface-2: #201b2b;
+  --surface-3: #2a2438;
+  --hairline: rgba(225, 210, 255, 0.08);
+  --hairline-strong: rgba(225, 210, 255, 0.16);
+  --ink: #f3efff;
+  --body: #cfc8e0;
+  --text-muted: #8f87a3;
+  --faint: #615a73;
+  --primary: #b69cff;
+  --primary-hover: #cbb8ff;
+  --on-primary: #170d2e;
+  --scene-bg: #15111f;
+  --stage-bg: #100d18;
+}
+
+/* Đại dương: xanh ngọc (không trùng xanh dương tay phải) */
+:root[data-theme='ocean'] {
+  --canvas: #091113;
+  --surface: #10191c;
+  --surface-2: #162327;
+  --surface-3: #1e2e33;
+  --hairline: rgba(200, 245, 240, 0.08);
+  --hairline-strong: rgba(200, 245, 240, 0.16);
+  --ink: #ecfaf7;
+  --body: #c3d9d5;
+  --text-muted: #82a09b;
+  --faint: #55706b;
+  --primary: #3ddbb5;
+  --primary-hover: #6ce8ca;
+  --on-primary: #032019;
+  --scene-bg: #0e1a1d;
+  --stage-bg: #0a1315;
+}
+
+/* Rừng thông: xanh xô thơm nhạt (khác xanh lá đậm của phím người chơi) */
+:root[data-theme='forest'] {
+  --canvas: #0c100c;
+  --surface: #141a14;
+  --surface-2: #1b231b;
+  --surface-3: #242e23;
+  --hairline: rgba(225, 245, 210, 0.08);
+  --hairline-strong: rgba(225, 245, 210, 0.16);
+  --ink: #f1f6ea;
+  --body: #cbd5c2;
+  --text-muted: #8a9781;
+  --faint: #5c6855;
+  --primary: #c9e29b;
+  --primary-hover: #dcefb8;
+  --on-primary: #18220a;
+  --scene-bg: #121811;
+  --stage-bg: #0d120d;
+}
+
+/* Hoàng hôn: hồng cam (khác cam hổ phách tay trái) */
+:root[data-theme='sunset'] {
+  --canvas: #130d0d;
+  --surface: #1c1414;
+  --surface-2: #261b1a;
+  --surface-3: #322321;
+  --hairline: rgba(255, 220, 210, 0.08);
+  --hairline-strong: rgba(255, 220, 210, 0.16);
+  --ink: #fff1ec;
+  --body: #e0cbc4;
+  --text-muted: #a3887f;
+  --faint: #735b54;
+  --primary: #ff9e8c;
+  --primary-hover: #ffb8aa;
+  --on-primary: #2e0d07;
+  --scene-bg: #1b1212;
+}
+
+/* Sáng: giấy ngà, nút chính là "phím mun" */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #f5f3ee;
+  --surface: #ffffff;
+  --surface-2: #efece5;
+  --surface-3: #e4e0d7;
+  --scrim: rgba(40, 36, 30, 0.4);
+  --hairline: rgba(40, 30, 15, 0.1);
+  --hairline-strong: rgba(40, 30, 15, 0.2);
+  --ink: #1d1b17;
+  --body: #3e3a34;
+  --text-muted: #6e6960;
+  --faint: #9b958a;
+  --primary: #1d1b17;
+  --primary-hover: #000000;
+  --on-primary: #fbfaf6;
+  --brand: #d9343a;
+  /* trạng thái dùng cả làm chữ → đủ đậm trên nền trắng (≥ 4.5:1) */
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #c81e1e;
+  --star: #8f6a00;
+  --success-ink: #15803d;
+  --danger-ink: #b91c1c;
+  --warning-ink: #a14a06;
+  --warn-ink: #a16207;
+  --hand-l-ink: color-mix(in srgb, var(--hand-l) 50%, #000);
+  --hand-r-ink: color-mix(in srgb, var(--hand-r) 50%, #000);
+  --user-ink: #15803d;
+  --loop-ink: #6d28d9;
+  --pro-ink: #6d28d9;
+  --info-ink: #0369a1;
+  --shadow-float: 0 8px 24px rgba(40, 30, 15, 0.14);
+  --shadow-sheet: 0 -12px 40px rgba(40, 30, 15, 0.16);
+  --glass: rgba(255, 255, 255, 0.82);
+  --scene-bg: #e8e5de;
+  --sel-bg: #ffffff;
+  --sel-soft: rgba(29, 27, 23, 0.1);
+  /* khung vẽ (nốt rơi, piano roll) vẫn tối như màn hình thiết bị — chữ / vạch trong đó viết cho nền tối */
+  --stage-bg: #1b1a18;
 }
 
 button,
@@ -74,9 +227,9 @@ textarea {
 }
 
 :where(input, textarea)::placeholder {
-  color: var(--faint);
+  color: var(--text-muted);
 }
 
 :where(input[type='checkbox'], input[type='radio'], input[type='range']) {
-  accent-color: var(--ink);
+  accent-color: var(--primary);
 }

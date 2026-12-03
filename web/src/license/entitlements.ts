@@ -18,7 +18,7 @@ export type Plan = 'free' | 'trial' | 'pro';
 /** Nhóm quyền. 'learn.pro' = nội dung học Pro; 'compose' = cả chế độ Sáng tác (Free không dùng; xem link chia sẻ chỉ-xem
  *  vẫn mở); 'omr' = mở bản nhạc PDF / ảnh (nhận dạng OMR — Free không dùng; máy chủ
  *  cũng chặn và đếm hạn mức trang của Pro); 'sync' = đồng bộ bài sáng tác (máy chủ chặn). */
-export type Feature = 'learn.pro' | 'compose' | 'compose.multiPart' | 'omr' | 'sync';
+export type Feature = 'learn.pro' | 'compose' | 'compose.multiPart' | 'omr' | 'sync' | 'themes';
 
 export interface LicenseState {
   plan: Plan;
@@ -117,8 +117,8 @@ export async function refreshLicense(): Promise<void> {
   if (session.status === 'unknown') return; // chưa biết đăng nhập hay chưa
   if (session.status !== 'signedIn' || !session.user) {
     clearSavedLicenseToken();
-    markSettled();
     update();
+    markSettled();
     return;
   }
   try {
@@ -150,8 +150,10 @@ export async function refreshLicense(): Promise<void> {
       }
     }
   }
-  markSettled();
+  // Tính lại gói TRƯỚC khi báo "đã chốt": người nghe (popup nâng cấp lúc mở app) đọc gói ngay khi được báo — báo trước thì
+  // họ đọc phải trạng thái cũ (`free`, tính lúc phiên đăng nhập chưa khôi phục) và hiện popup cho cả người đã Pro.
   update();
+  markSettled();
 }
 
 function markSettled(): void {
@@ -198,5 +200,8 @@ export const devLicense = {
 };
 
 // Đăng nhập / đăng xuất → hỏi lại máy chủ; gói có hạn → kiểm lại mỗi phút.
-onSessionChange(() => void refreshLicense());
+onSessionChange(() => {
+  update(); // phiên vừa khôi phục → dùng ngay gói đã lưu của tài khoản này trong lúc chờ máy chủ
+  void refreshLicense();
+});
 if (typeof window !== 'undefined') window.setInterval(update, 60_000);
